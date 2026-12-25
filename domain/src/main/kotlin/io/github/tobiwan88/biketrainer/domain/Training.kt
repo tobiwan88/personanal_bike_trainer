@@ -11,8 +11,18 @@ enum class TrainingGoal { FTP, FITNESS }
 enum class Condition { GOOD, TIRED, ILL }
 
 /** A finished ride, reduced to what decides the next suggestion. */
-data class PastRide(val day: LocalDate, val hardSeconds: Int, val effort: Int? = null) {
-    val isHard: Boolean get() = hardSeconds >= HARD_SECONDS || (effort ?: 0) >= HARD_EFFORT
+data class PastRide(
+    val day: LocalDate,
+    val hardSeconds: Int,
+    val effort: Int? = null,
+    val title: String = "",
+    val isFtpTest: Boolean = false,
+) {
+    /** Measured power alone, which is what moves a plan up. */
+    val hasHardPower: Boolean get() = hardSeconds >= HARD_SECONDS
+
+    /** For the safety rules. A ramp test is all-out, however short its hard part. */
+    val isHard: Boolean get() = hasHardPower || isFtpTest || (effort ?: 0) >= HARD_EFFORT
 
     companion object {
         /** Power from this share of FTP counts as hard. Just below sweet spot, so that it counts. */

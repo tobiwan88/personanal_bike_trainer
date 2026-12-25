@@ -4,7 +4,9 @@ import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.FtpTest
 import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.RideSample
+import io.github.tobiwan88.biketrainer.domain.RideStats
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
+import io.github.tobiwan88.biketrainer.domain.StepTarget
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +43,24 @@ class TrainingAdvisorTest {
     @Test
     fun `a high effort rating makes a ride hard`() {
         assertEquals(Reason.AFTER_HARD_DAY, today(easy(1).copy(effort = 8)).reason)
+    }
+
+    @Test
+    fun `an FTP test makes a ride hard, however short its hard part`() {
+        assertEquals(Reason.AFTER_HARD_DAY, today(easy(1).copy(isFtpTest = true)).reason)
+    }
+
+    @Test
+    fun `sweet spot 2 x 7 counts as hard even ridden a little under its target`() {
+        val workout = WorkoutCatalogue.pick(WorkoutKind.SWEET_SPOT, minutesPerRide = 30)
+        val watts = workout.steps.flatMap { step ->
+            val percent = (step.target as StepTarget.FtpPercent).start
+            List(step.duration.inWholeSeconds.toInt()) { (percent * 0.97 / 100 * settings.ftpWatts).toInt() }
+        }
+        val stats = RideStats.of(watts.mapIndexed { second, it -> RideSample(second * 1000L, powerWatts = it) }, 200)
+
+        assertEquals("Sweet spot 2 × 7", workout.name)
+        assertTrue(PastRide(thursday, stats.hardSeconds).isHard)
     }
 
     @Test

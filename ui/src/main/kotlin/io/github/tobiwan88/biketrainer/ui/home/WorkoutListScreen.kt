@@ -77,7 +77,8 @@ fun WorkoutListScreen(content: HomeContent, actions: WorkoutListActions) {
         WorkoutCategory.entries.forEach { category ->
             group(category.label, fitting.filter { it.kind?.category == category }, actions)
         }
-        group(R.string.ftp_tests, content.ftpTests, actions)
+        // The tests are all-out efforts.
+        if (!content.needsMedicalClearance) group(R.string.ftp_tests, content.ftpTests, actions)
     }
 }
 

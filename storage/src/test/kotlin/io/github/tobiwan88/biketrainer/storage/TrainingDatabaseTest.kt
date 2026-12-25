@@ -8,6 +8,7 @@ import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.RoutePoint
 import io.github.tobiwan88.biketrainer.domain.StepTarget
+import io.github.tobiwan88.biketrainer.domain.TrainingGoal
 import io.github.tobiwan88.biketrainer.domain.TrainingPlan
 import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
@@ -306,12 +307,25 @@ class TrainingDatabaseTest {
     }
 
     @Test
+    fun `rides carry their title and whether they were an FTP test`() = runBlocking {
+        database.sessions().insert(session().copy(title = "FTP ramp test", ftpTest = "RAMP", endedAtMs = 600_000))
+
+        val ride = database.sessions().observeRides(minimumMs = 0).first().single()
+
+        assertEquals("FTP ramp test", ride.title)
+        assertEquals("RAMP", ride.ftpTest)
+    }
+
+    @Test
     fun `there is one training plan until it is stopped`() = runBlocking {
-        val plan = TrainingPlan(LocalDate.of(2027, 1, 6), weeks = 4)
+        val plan = TrainingPlan(LocalDate.of(2027, 1, 6), 4, TrainingGoal.FITNESS, ridesPerWeek = 2, minutesPerRide = 90)
         database.trainingPlan().savePlan(plan)
         database.trainingPlan().savePlan(plan.copy(start = plan.start.plusDays(3), weeks = 6))
 
-        assertEquals(TrainingPlan(LocalDate.of(2027, 1, 9), 6), database.trainingPlan().observePlan().first())
+        assertEquals(
+            plan.copy(start = LocalDate.of(2027, 1, 9), weeks = 6),
+            database.trainingPlan().observePlan().first(),
+        )
 
         database.trainingPlan().delete()
 
@@ -332,10 +346,35 @@ class TrainingDatabaseTest {
         assertNotNull(database.sessions().find(sessionId))
     }
 
+    @Test
+    fun `a plan from before it kept its settings takes them over and ride stats are computed again`() = runBlocking {
+        val settings = RiderSettings(230, 75.0, goal = TrainingGoal.FITNESS, ridesPerWeek = 4, minutesPerRide = 90)
+        database.riderSettings().saveSettings(settings)
+        val start = LocalDate.of(2027, 1, 6)
+        database.trainingPlan().savePlan(TrainingPlan.of(RiderSettings(230, 75.0), start, weeks = 6))
+        val sessionId = database.sessions().insert(session().copy(endedAtMs = 59_000))
+        database.sessions().insert(List(60) { sample(sessionId).copy(recordedAtMs = it * 1000L, powerWatts = 250) })
+        database.sessions().summarizeFinishedRides()
+        database.close()
+        val planSettings = listOf("goal", "rides_per_week", "minutes_per_ride").map { "training_plan" to it }
+        downgrade(version = 7, VERSION_7_HASH, *planSettings.toTypedArray())
+
+        database = TrainingDatabase.open(context)
+
+        assertEquals(TrainingPlan.of(settings, start, weeks = 6), database.trainingPlan().observePlan().first())
+        assertEquals(emptyList(), database.sessions().observeRidingTimes().first())
+        assertEquals(emptyMap(), database.sessions().observeBestWatts().first())
+
+        database.sessions().summarizeFinishedRides()
+
+        assertEquals(250, database.sessions().observeBestWatts().first()[1.minutes])
+        assertEquals(60, database.sessions().observeRides(minimumMs = 0).first().single().hardSeconds)
+    }
+
     private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.execSQL("DROP TABLE training_plan")
+            if (version < 7) it.execSQL("DROP TABLE training_plan")
             if (version < 6) TABLES_SINCE_5.forEach { table -> it.execSQL("DROP TABLE $table") }
             addedColumns.forEach { (table, column) -> it.execSQL("ALTER TABLE $table DROP COLUMN $column") }
             it.execSQL("UPDATE room_master_table SET identity_hash = '$identityHash'")
@@ -354,5 +393,6 @@ private const val VERSION_3_HASH = "529db4b5ef9c43673a03fb4e8b4b4019"
 private const val VERSION_4_HASH = "baa10b8b8c2467e1c3ee825b655ef663"
 private const val VERSION_5_HASH = "aefc2bc73abaade50ba3526bb0d26b20"
 private const val VERSION_6_HASH = "cfee93f010acb6f1b2ce23a2fac60d22"
+private const val VERSION_7_HASH = "34609d692b091c7406dd7245f1c0249c"
 private val TABLES_SINCE_5 = listOf("ride_stats", "best_efforts", "ftp_history")
 private val SETTINGS_SINCE_2 = arrayOf("rider_settings" to "online_map", "rider_settings" to "interval_sounds")

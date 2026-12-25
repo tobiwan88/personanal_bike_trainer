@@ -48,7 +48,7 @@ object WorkoutCatalogue {
         intervals(TEMPO, "Tempo 3 × 8", 3, hold(8.minutes, 80.0), hold(3.minutes, 55.0)),
         intervals(TEMPO, "Tempo 2 × 15", 2, hold(15.minutes, 80.0), hold(5.minutes, 55.0)),
         intervals(TEMPO, "Tempo 2 × 18", 2, hold(18.minutes, 83.0), hold(4.minutes, 55.0)),
-        intervals(SWEET_SPOT, "Sweet spot 2 × 7", 2, hold(7.minutes, 89.0), hold(3.minutes, 55.0)),
+        intervals(SWEET_SPOT, "Sweet spot 2 × 7", 2, hold(7.minutes, 91.0), hold(3.minutes, 55.0)),
         intervals(SWEET_SPOT, "Sweet spot 3 × 8", 3, hold(8.minutes, 89.0), hold(3.minutes, 55.0)),
         intervals(SWEET_SPOT, "Sweet spot 3 × 10", 3, hold(10.minutes, 90.0), hold(4.minutes, 55.0)),
         intervals(SWEET_SPOT, "Sweet spot 3 × 12", 3, hold(12.minutes, 90.0), hold(4.minutes, 55.0)),

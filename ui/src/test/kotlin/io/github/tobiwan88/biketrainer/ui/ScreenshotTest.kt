@@ -280,6 +280,8 @@ class ScreenshotTest {
     private val planSettings = RiderSettings(ftpWatts = 250, weightKg = 75.0, minutesPerRide = 60)
     private val planStart = LocalDate.of(2027, 1, 4)
 
+    private fun startedPlan(weeks: Int) = TrainingPlan.of(planSettings, planStart, weeks)
+
     /** Week 1 done, one ride in week 2. */
     private val planRides = listOf(
         PastRide(planStart, hardSeconds = 900),
@@ -288,14 +290,14 @@ class ScreenshotTest {
         PastRide(planStart.plusDays(7), hardSeconds = 900),
     )
 
-    @Test fun homePlan() = capture("home-plan") { HomeWithPlan(TrainingPlan(planStart, 5), planStart.plusDays(9)) }
+    @Test fun homePlan() = capture("home-plan") { HomeWithPlan(startedPlan(5), planStart.plusDays(9)) }
 
     @Test fun homePlanEasierWeek() = capture("home-plan-easier", scrollTo = "Training plan") {
-        HomeWithPlan(TrainingPlan(planStart, 4), planStart.plusDays(22))
+        HomeWithPlan(startedPlan(4), planStart.plusDays(22))
     }
 
     @Test fun homePlanFinished() = capture("home-plan-finished", scrollTo = "Your plan is finished.") {
-        HomeWithPlan(TrainingPlan(planStart, 4), planStart.plusDays(29))
+        HomeWithPlan(startedPlan(4), planStart.plusDays(29))
     }
 
     @Test fun planPreview() = capture("plan-preview") { Plan(null, planStart, emptyList()) }
@@ -304,21 +306,25 @@ class ScreenshotTest {
         Plan(null, planStart, emptyList())
     }
 
-    @Test fun planRunning() = capture("plan-running") { Plan(TrainingPlan(planStart, 5), planStart.plusDays(9)) }
+    @Test fun planRunning() = capture("plan-running") { Plan(startedPlan(5), planStart.plusDays(9)) }
 
     @Test fun planRunningWeeks() = capture("plan-running-weeks", scrollTo = "Week 5") {
-        Plan(TrainingPlan(planStart, 5), planStart.plusDays(9))
+        Plan(startedPlan(5), planStart.plusDays(9))
     }
 
-    @Test fun planFinished() = capture("plan-finished") { Plan(TrainingPlan(planStart, 4), planStart.plusDays(29)) }
+    @Test fun planFinished() = capture("plan-finished") { Plan(startedPlan(4), planStart.plusDays(29)) }
 
     @Test fun planRestart() = capture("plan-restart", tap = "Restart from today") {
-        Plan(TrainingPlan(planStart, 5), planStart.plusDays(9))
+        Plan(startedPlan(5), planStart.plusDays(9))
     }
 
     @Test
     @Config(qualifiers = SMALL_PHONE)
-    fun planRunningSmallPhone() = capture("plan-running-small") { Plan(TrainingPlan(planStart, 5), planStart.plusDays(9)) }
+    fun planRunningSmallPhone() = capture("plan-running-small") { Plan(startedPlan(5), planStart.plusDays(9)) }
+
+    @Test fun planSettingsChanged() = capture("plan-settings-changed") {
+        Plan(startedPlan(5), planStart.plusDays(9), settings = planSettings.copy(minutesPerRide = 90))
+    }
 
     @Test fun planMedicalClearance() = capture("plan-medical") {
         Plan(null, planStart, emptyList(), planSettings.copy(needsMedicalClearance = true))
@@ -337,6 +343,7 @@ class ScreenshotTest {
             rides,
             today,
             FtpTest.entries.map { WorkoutEntry(null, WorkoutCatalogue.ftpTest(it), it) },
+            TrainingAdvisor.advise(settings, rides, null, today, plan).today.reason,
         ),
         PlanScreenActions({}, {}, {}, {}),
     )

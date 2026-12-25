@@ -69,6 +69,7 @@ data class HomeContent(
     val sessions: List<SessionEntry> = emptyList(),
     val ftpTests: List<WorkoutEntry> = emptyList(),
     val today: Today? = null,
+    val needsMedicalClearance: Boolean = false,
 )
 
 class HomeActions(

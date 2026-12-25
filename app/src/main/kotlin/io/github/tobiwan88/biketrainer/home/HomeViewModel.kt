@@ -169,16 +169,23 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val catalogue = WorkoutCatalogue.workouts.map { WorkoutEntry(null, it.workout, kind = it.kind) }
     private val ftpTests = FtpTest.entries.map { WorkoutEntry(null, WorkoutCatalogue.ftpTest(it), it) }
 
-    val content: StateFlow<HomeContent> = combine(overview, todayCard) { content, today ->
-        content.copy(today = today, workouts = content.workouts + catalogue, ftpTests = ftpTests)
+    val content: StateFlow<HomeContent> = combine(overview, todayCard, settings) { content, today, settings ->
+        content.copy(
+            today = today,
+            workouts = content.workouts + catalogue,
+            ftpTests = ftpTests,
+            needsMedicalClearance = (settings as? SettingsState.Loaded)?.settings?.needsMedicalClearance == true,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeContent())
 
     val planContent: StateFlow<PlanContent?> = combine(
         database.riderSettings().observeSettings().filterNotNull(),
         database.trainingPlan().observePlan(),
         pastRides,
-    ) { settings, plan, rides -> PlanContent(settings, plan, rides, LocalDate.now(), ftpTests) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+        todayCard,
+    ) { settings, plan, rides, today ->
+        PlanContent(settings, plan, rides, LocalDate.now(), ftpTests, today.advice.today.reason)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     val progress: StateFlow<ProgressContent> = combine(
         database.sessions().observeRidingTimes(),
@@ -231,7 +238,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startPlan(weeks: Int) = launchReporting {
-        database.trainingPlan().savePlan(TrainingPlan(LocalDate.now(), weeks))
+        val settings = currentSettings() ?: return@launchReporting
+        database.trainingPlan().savePlan(TrainingPlan.of(settings, LocalDate.now(), weeks))
     }
 
     fun stopPlan() = launchReporting { database.trainingPlan().delete() }
@@ -444,6 +452,7 @@ private fun RiderSettings.gradeSettings() = GradeSettings(
     maxGradePercent = maxGradePercent,
 )
 
-private fun RideRow.toPastRide() = PastRide(dayOf(startedAtMs), hardSeconds, effort)
+private fun RideRow.toPastRide() =
+    PastRide(dayOf(startedAtMs), hardSeconds, effort, title, isFtpTest = ftpTest != null)
 
 private fun dayOf(epochMs: Long): LocalDate = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()

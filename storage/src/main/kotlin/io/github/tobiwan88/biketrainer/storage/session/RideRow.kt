@@ -3,8 +3,10 @@ package io.github.tobiwan88.biketrainer.storage.session
 import androidx.room3.ColumnInfo
 
 data class RideRow(
+    val title: String,
     @ColumnInfo("started_at_ms") val startedAtMs: Long,
     val effort: Int?,
+    @ColumnInfo("ftp_test") val ftpTest: String?,
     @ColumnInfo("hard_seconds") val hardSeconds: Int,
 )
 

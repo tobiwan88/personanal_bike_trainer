@@ -36,6 +36,7 @@ import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutRow
 import io.github.tobiwan88.biketrainer.workout.plan.PlanSlot
 import io.github.tobiwan88.biketrainer.workout.plan.PlanWeek
+import io.github.tobiwan88.biketrainer.workout.plan.Reason
 import io.github.tobiwan88.biketrainer.workout.plan.TrainingPlanner
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -48,6 +49,8 @@ data class PlanContent(
     val rides: List<PastRide>,
     val today: LocalDate,
     val ftpTests: List<WorkoutEntry>,
+    /** Why today's suggestion is what it is. */
+    val todayReason: Reason,
 )
 
 /** [start] also restarts a running plan. */
@@ -64,7 +67,7 @@ fun PlanScreen(content: PlanContent, actions: PlanScreenActions) {
     val running = content.plan?.takeIf { it.weekOf(content.today) != null }
     val isOver = content.plan != null && running == null
     // Without a running plan, the weeks show what starting today would look like.
-    val shown = running ?: TrainingPlan(content.today, chosenWeeks)
+    val shown = running ?: TrainingPlan.of(content.settings, content.today, chosenWeeks)
     val weeks = TrainingPlanner.weeks(shown, content.settings, content.rides, content.today)
     val current = running?.weekOf(content.today)
     Page(
@@ -90,7 +93,10 @@ fun PlanScreen(content: PlanContent, actions: PlanScreenActions) {
             }
         },
     ) {
-        Quiet(content.settings.summary())
+        Quiet(shown.summary())
+        if (!shown.isBasedOn(content.settings)) {
+            Text(stringResource(R.string.plan_settings_changed), style = MaterialTheme.typography.titleLarge)
+        }
         if (isOver) Text(stringResource(R.string.plan_over), style = MaterialTheme.typography.titleLarge)
         if (running == null) {
             val choices = TrainingPlan.WEEKS.map { it to stringResource(R.string.weeks, it) }
@@ -98,17 +104,18 @@ fun PlanScreen(content: PlanContent, actions: PlanScreenActions) {
         }
         Quiet(stringResource(R.string.plan_rules))
         val isFirstWeek = current == null || (current == 0 && weeks.first().slots.none { it.isDone })
-        // The tests are all-out efforts.
+        // The tests are all-out efforts, so only for a day without a reason to hold back.
+        val isFresh = content.todayReason == Reason.NEXT_IN_WEEK || content.todayReason == Reason.WEEK_DONE
         when {
             content.settings.needsMedicalClearance -> Quiet(stringResource(R.string.reason_medical))
-            isFirstWeek || current == shown.weeks - 1 -> FtpTests(content.ftpTests, actions.openWorkout)
+            isFresh && (isFirstWeek || current == shown.weeks - 1) -> FtpTests(content.ftpTests, actions.openWorkout)
         }
         weeks.forEach { WeekBlock(it, isCurrent = it.index == current, actions.openWorkout) }
     }
 }
 
 @Composable
-private fun RiderSettings.summary(): String {
+private fun TrainingPlan.summary(): String {
     val goal = stringResource(if (goal == TrainingGoal.FTP) R.string.goal_ftp else R.string.goal_fitness)
     return stringResource(R.string.plan_based_on, goal, ridesPerWeek, minutesPerRide)
 }

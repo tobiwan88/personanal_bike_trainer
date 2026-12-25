@@ -281,8 +281,9 @@
     <string name="this_week_mark">this week</string>
     <string name="easier_mark">easier</string>
     <string name="easier_week">Easier week, a rule of thumb.</string>
-    <string name="plan_based_on">%1$s · rides per week: %2$d · up to %3$d min. Set in Settings; the plan follows changes.</string>
-    <string name="plan_rules">Hard rides get longer first and harder after that; the last week is shorter and easier. These are rules of thumb. A week moves you up only if you rode in it, and missed rides are not made up.</string>
+    <string name="plan_based_on">%1$s · rides per week: %2$d · up to %3$d min</string>
+    <string name="plan_rules">Hard rides get longer first and harder after that; the last week is shorter and easier. These are rules of thumb. A week moves you up only if you rode in it. Hard rides move up only after a week with a hard ride. A week without rides takes one step back, and missed rides are not made up.</string>
+    <string name="plan_settings_changed">Your training settings have changed. Restart the plan to use them.</string>
     <string name="plan_ftp_test">Optional: an FTP test shows where you stand. Your FTP only changes if you accept the result.</string>
     <string name="start_plan">Start plan today</string>
     <string name="restart_plan">Restart from today</string>

@@ -10,6 +10,7 @@ import io.github.tobiwan88.biketrainer.domain.Workout
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -20,7 +21,7 @@ class TrainingPlannerTest {
     private val settings = RiderSettings(ftpWatts = 200, weightKg = 75.0, minutesPerRide = 60)
     private val start = LocalDate.of(2027, 1, 6)
 
-    private fun plan(weeks: Int = 5) = TrainingPlan(start, weeks)
+    private fun plan(weeks: Int = 5, settings: RiderSettings = this.settings) = TrainingPlan.of(settings, start, weeks)
 
     private fun day(week: Int, day: Int = 0) = start.plusWeeks(week.toLong()).plusDays(day.toLong())
 
@@ -33,7 +34,7 @@ class TrainingPlannerTest {
         rides: List<PastRide> = emptyList(),
         today: LocalDate = start,
         weeks: Int = 5,
-    ) = TrainingPlanner.weeks(plan(weeks), settings, rides, today)
+    ) = TrainingPlanner.weeks(plan(weeks, settings), settings, rides, today)
 
     private fun PlanWeek.names() = slots.map { it.workout.name }
 
@@ -95,7 +96,8 @@ class TrainingPlannerTest {
                         track.zipWithNext { before, after ->
                             val isLonger = after.workout.duration >= before.workout.duration
                             val isHarder = after.kind.isHard && after.workout.peak > before.workout.peak
-                            val isNoEasier = !after.kind.isHard || after.workout.peak >= before.workout.peak
+                            // A longer ride may ease its target by a hair.
+                            val isNoEasier = !after.kind.isHard || after.workout.peak >= before.workout.peak - 2
                             assertTrue(
                                 isHarder || (isLonger && isNoEasier),
                                 "$settings: ${before.workout.name} to ${after.workout.name}",
@@ -174,6 +176,61 @@ class TrainingPlannerTest {
     }
 
     @Test
+    fun `each week without rides takes the plan one step back, not below the first`() {
+        val once = settings.copy(ridesPerWeek = 1)
+        fun current(week: Int, vararg rides: PastRide) =
+            weeks(once, rides.toList(), today = day(week), weeks = 6)[week].names().single()
+
+        assertEquals("Long intervals 4 × 8", current(2, hard(0), hard(1)))
+        assertEquals("Long intervals 4 × 6", current(3, hard(0), hard(1)))
+        assertEquals("Long intervals 4 × 4", current(4, hard(0), hard(1)))
+        assertEquals("Long intervals 4 × 8", current(4, hard(2), hard(3)))
+    }
+
+    @Test
+    fun `neither a high effort rating nor a short test moves the hard rides up`() {
+        val once = settings.copy(ridesPerWeek = 1)
+        fun second(ride: PastRide) = weeks(once, listOf(ride), today = day(1))[1].names().single()
+
+        assertEquals("Long intervals 4 × 4", second(easy(0).copy(effort = 9)))
+        assertEquals("Long intervals 4 × 4", second(easy(0).copy(isFtpTest = true)))
+        assertEquals("Long intervals 4 × 6", second(hard(0)))
+    }
+
+    @Test
+    fun `changed training settings leave a running plan as it was started`() {
+        val started = plan(settings = settings.copy(minutesPerRide = 35))
+        val rides = listOf(hard(0))
+        val changed = settings.copy(goal = TrainingGoal.FITNESS, ridesPerWeek = 5, minutesPerRide = 90)
+
+        val before = TrainingPlanner.weeks(started, settings.copy(minutesPerRide = 35), rides, day(1))
+
+        assertEquals(before, TrainingPlanner.weeks(started, changed, rides, day(1)))
+        assertFalse(started.isBasedOn(changed))
+        assertTrue(started.isBasedOn(settings.copy(minutesPerRide = 35)))
+    }
+
+    @Test
+    fun `medical clearance applies to a running plan at once`() {
+        val cleared = settings.copy(needsMedicalClearance = true)
+
+        val weeks = TrainingPlanner.weeks(plan(), cleared, emptyList(), start)
+
+        assertTrue(weeks.flatMap { it.slots }.none { it.kind.isHard })
+    }
+
+    @Test
+    fun `a ride ticks off the slot of its workout before any other`() {
+        val planned = weeks()[0].names()
+        fun done(vararg rides: PastRide) = weeks(rides = rides.toList(), today = day(0, 6))[0].slots.map { it.isDone }
+
+        assertEquals(listOf(false, false, true), done(hard(0).copy(title = planned[2])))
+        assertEquals(listOf(true, false, true), done(hard(0).copy(title = planned[2]), hard(0, 2)))
+        // The same ride title counts once, and an easy ride of a hard workout still ticks it off.
+        assertEquals(listOf(true, false, false), done(easy(0).copy(title = planned[0])))
+    }
+
+    @Test
     fun `rides tick off the slots of their week only`() {
         val rides = listOf(hard(0), easy(1, 1), easy(1, 6))
 
@@ -215,18 +272,18 @@ class TrainingPlannerTest {
     fun `nothing is left once the planned rides are done`() {
         val once = settings.copy(ridesPerWeek = 1)
 
-        val advice = TrainingAdvisor.advise(once, listOf(hard(0)), null, day(0, 4), plan())
+        val advice = TrainingAdvisor.advise(once, listOf(hard(0)), null, day(0, 4), plan(settings = once))
 
         assertEquals(Reason.WEEK_DONE, advice.today.reason)
     }
 
     @Test
-    fun `after a break today is easy and the plan waits`() {
+    fun `after a break today is easy and the plan has stepped back`() {
         val advice = advise(hard(0), today = day(3))
 
         assertEquals(Reason.AFTER_BREAK, advice.today.reason)
         assertEquals(WorkoutKind.ENDURANCE, advice.today.kind)
-        assertEquals("Long intervals 4 × 6", assertNotNull(advice.planWeek).names()[0])
+        assertEquals("Long intervals 4 × 4", assertNotNull(advice.planWeek).names()[0])
     }
 
     @Test

@@ -64,7 +64,7 @@ interface SessionDao {
 
     /** Finished rides long enough to count as training. */
     @Query(
-        "SELECT started_at_ms, effort, IFNULL(hard_seconds, 0) AS hard_seconds FROM sessions " +
+        "SELECT title, started_at_ms, effort, ftp_test, IFNULL(hard_seconds, 0) AS hard_seconds FROM sessions " +
             "LEFT JOIN ride_stats ON session_id = id WHERE ended_at_ms - started_at_ms >= :minimumMs",
     )
     fun observeRides(minimumMs: Long): Flow<List<RideRow>>

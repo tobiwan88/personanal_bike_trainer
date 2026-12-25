@@ -47,10 +47,11 @@ object TrainingAdvisor {
     ): Advice {
         val planWeek = plan?.weekOf(today)?.let { TrainingPlanner.weeks(plan, settings, rides, today)[it] }
         val week = planWeek?.slots ?: calendarWeek(settings, rides, today)
+        val minutes = plan?.takeIf { planWeek != null }?.minutesPerRide ?: settings.minutesPerRide
         val suggestion = suggest(settings, rides, condition, today, week)
         val workout = suggestion.kind?.let { kind ->
             val slot = week.firstOrNull { it.kind == kind && !it.isDone } ?: week.firstOrNull { it.kind == kind }
-            slot?.workout ?: WorkoutCatalogue.pick(kind, settings.minutesPerRide)
+            slot?.workout ?: WorkoutCatalogue.pick(kind, minutes)
         }
         return Advice(suggestion, workout, week, planWeek)
     }
