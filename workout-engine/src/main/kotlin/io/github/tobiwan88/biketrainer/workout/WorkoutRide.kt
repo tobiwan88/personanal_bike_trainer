@@ -66,7 +66,8 @@ class WorkoutRide(
                 current.playback.step.target,
                 playback.position - current.playback.position,
                 current.isErgOn,
-                playback.intensityPercent,
+                isReleased = loadState is LoadState.CadenceProtection || loadState == LoadState.LinkLost,
+                intensityPercent = playback.intensityPercent,
             )
             current.copy(playback = playback, loadState = loadState, outcome = outcome)
         }

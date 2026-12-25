@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import io.github.tobiwan88.biketrainer.domain.Adaptation
 import io.github.tobiwan88.biketrainer.domain.Comeback
+import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.FtpChange
 import io.github.tobiwan88.biketrainer.domain.ProposalKind
 import io.github.tobiwan88.biketrainer.domain.RideSample
@@ -34,6 +35,7 @@ import io.github.tobiwan88.biketrainer.storage.session.observeRecords
 import io.github.tobiwan88.biketrainer.storage.session.profilePercents
 import io.github.tobiwan88.biketrainer.storage.session.summarizeFinishedRides
 import io.github.tobiwan88.biketrainer.storage.session.toEntity
+import io.github.tobiwan88.biketrainer.storage.settings.CheckInEntity
 import io.github.tobiwan88.biketrainer.storage.settings.RiderSettingsEntity
 import io.github.tobiwan88.biketrainer.storage.settings.observeFtpHistory
 import io.github.tobiwan88.biketrainer.storage.settings.saveSettings
@@ -443,9 +445,44 @@ class TrainingDatabaseTest {
         assertEquals(200, database.sessions().observeBestWatts().first()[5.seconds])
     }
 
+    @Test
+    fun `rides on the simulated trainer are no training`() = runBlocking {
+        val simulated = database.sessions().insert(session().copy(endedAtMs = 599_000, simulated = true))
+        database.sessions().insert(List(600) { sample(simulated).copy(recordedAtMs = it * 1000L) })
+        database.sessions().summarizeFinishedRides()
+
+        assertEquals(emptyList(), database.sessions().observeRides(minimumMs = 0).first())
+        assertEquals(emptyList(), database.sessions().observeRecords(sinceMs = 0).first())
+        assertEquals(1, database.sessions().observeFinished().first().size)
+    }
+
+    @Test
+    fun `the last day the rider was ill is known`() = runBlocking {
+        assertNull(database.checkIns().observeLastIllDay().first())
+
+        database.checkIns().save(CheckInEntity(10, Condition.ILL.name))
+        database.checkIns().save(CheckInEntity(12, Condition.ILL.name))
+        database.checkIns().save(CheckInEntity(13, Condition.GOOD.name))
+
+        assertEquals(12, database.checkIns().observeLastIllDay().first())
+    }
+
+    @Test
+    fun `a database from before the simulator mark keeps its rides as real ones`() = runBlocking {
+        val sessionId = database.sessions().insert(session().copy(endedAtMs = 599_000))
+        database.close()
+        downgrade(version = 9, VERSION_9_HASH)
+
+        database = TrainingDatabase.open(context)
+
+        assertEquals(false, database.sessions().find(sessionId)?.simulated)
+        assertEquals(1, database.sessions().observeRides(minimumMs = 0).first().size)
+    }
+
     private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            if (version < 10) it.execSQL("ALTER TABLE sessions DROP COLUMN simulated")
             if (version < 9) TABLES_SINCE_8.forEach { table -> it.execSQL("DROP TABLE $table") }
             if (version < 7) it.execSQL("DROP TABLE training_plan")
             if (version < 6) TABLES_SINCE_5.forEach { table -> it.execSQL("DROP TABLE $table") }
@@ -468,6 +505,7 @@ private const val VERSION_5_HASH = "aefc2bc73abaade50ba3526bb0d26b20"
 private const val VERSION_6_HASH = "cfee93f010acb6f1b2ce23a2fac60d22"
 private const val VERSION_7_HASH = "34609d692b091c7406dd7245f1c0249c"
 private const val VERSION_8_HASH = "131c8716cc6165a799022d6463b7a77e"
+private const val VERSION_9_HASH = "2dfe531d8ea835aa17d87155f8159953"
 private val TABLES_SINCE_8 = listOf("workout_outcomes", "adaptation", "answered_proposals")
 private val TABLES_SINCE_5 = listOf("ride_stats", "best_efforts", "ftp_history")
 private val SETTINGS_SINCE_2 = arrayOf("rider_settings" to "online_map", "rider_settings" to "interval_sounds")

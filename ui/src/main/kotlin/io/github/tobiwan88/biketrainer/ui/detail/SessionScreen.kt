@@ -52,6 +52,8 @@ fun SessionScreen(
     estimatedFtpWatts: Int?,
     isImported: Boolean,
     actions: SessionActions,
+    /** Set if using the estimate takes workouts down from this to 100 % of their targets. */
+    endsIntensityPercent: Int? = null,
 ) = Page(
     title,
     actions.back,
@@ -74,6 +76,7 @@ fun SessionScreen(
     estimatedFtpWatts?.let { watts ->
         Text(stringResource(R.string.ftp_estimate, watts, ftpWatts), style = MaterialTheme.typography.titleLarge)
         Quiet(stringResource(R.string.ftp_estimate_hint))
+        endsIntensityPercent?.let { Quiet(stringResource(R.string.ftp_rise_intensity, it)) }
         OutlineButton(stringResource(R.string.use_ftp, watts), Modifier.fillMaxWidth()) { actions.useFtp(watts) }
     }
     Text(stringResource(R.string.effort), style = MaterialTheme.typography.titleLarge)

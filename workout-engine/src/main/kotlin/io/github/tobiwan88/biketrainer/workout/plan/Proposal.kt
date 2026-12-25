@@ -13,12 +13,16 @@ sealed interface Proposal {
         override val kind: ProposalKind get() = ProposalKind.EASE_BACK_IN
     }
 
-    /** [rides] are the hard workouts that were a struggle, or easy. */
+    /**
+     * [rides] are the hard workouts that were a struggle, or easy. With [restartsComeback] only the easing
+     * back in starts over at [toPercent], and the chosen intensity stays.
+     */
     data class Intensity(
         override val kind: ProposalKind,
         val fromPercent: Int,
         val toPercent: Int,
         val rides: List<RideRecord>,
+        val restartsComeback: Boolean = false,
     ) : Proposal
 
     data class Ftp(override val kind: ProposalKind, val fromWatts: Int, val toWatts: Int, val basis: FtpBasis) : Proposal

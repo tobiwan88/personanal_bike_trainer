@@ -194,6 +194,10 @@ private fun SessionRoute(viewModel: HomeViewModel, session: HomeDestination.Sess
     val fitPicker = rememberLauncherForActivityResult(CreateDocument(BINARY)) { document ->
         document?.let { viewModel.exportSession(session.id, it) }
     }
+    val intensity by viewModel.intensity.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val ftpWatts = (settings as? SettingsState.Loaded)?.settings?.ftpWatts
+    val estimate = session.estimatedFtpWatts
     SessionScreen(
         session.title,
         session.startedAt,
@@ -209,6 +213,9 @@ private fun SessionRoute(viewModel: HomeViewModel, session: HomeDestination.Sess
             delete = { viewModel.deleteSession(session.id) },
             back = back,
         ),
+        endsIntensityPercent = intensity.chosen.takeIf {
+            it > 100 && estimate != null && ftpWatts != null && estimate > ftpWatts
+        },
     )
 }
 

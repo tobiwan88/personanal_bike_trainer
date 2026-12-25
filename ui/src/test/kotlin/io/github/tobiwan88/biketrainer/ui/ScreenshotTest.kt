@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import io.github.tobiwan88.biketrainer.domain.Activity
 import io.github.tobiwan88.biketrainer.domain.Adaptation
+import io.github.tobiwan88.biketrainer.domain.Comeback
 import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.FtpChange
 import io.github.tobiwan88.biketrainer.domain.FtpTest
@@ -379,6 +380,14 @@ class ScreenshotTest {
 
     @Test fun proposalStruggleFtp() = capture("proposal-ftp-struggle") {
         HomeWithProposal(struggles, Adaptation(intensityPercent = 90))
+    }
+
+    @Test fun proposalRaiseFtpAboveTargets() = capture("proposal-ftp-raise-105", scrollTo = "Use 231 W") {
+        HomeWithProposal(listOf(record(3, "Morning ride", 20.minutes to 251)), Adaptation(intensityPercent = 105))
+    }
+
+    @Test fun proposalEasierComeback() = capture("proposal-easier-comeback", scrollTo = "Start at 90 %") {
+        HomeWithProposal(struggles, Adaptation(comeback = Comeback(proposalToday.minusDays(8), 95)))
     }
 
     @Test fun proposalHarder() = capture("proposal-harder") {

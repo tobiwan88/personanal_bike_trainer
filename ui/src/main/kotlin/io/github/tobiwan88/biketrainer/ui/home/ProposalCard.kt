@@ -47,13 +47,22 @@ internal fun ProposalCard(proposal: Proposal, intensityPercent: Int, accept: () 
                 Quiet(stringResource(R.string.ease_back_note))
             }
             is Proposal.Intensity -> IntensityReason(proposal)
-            is Proposal.Ftp -> FtpReason(proposal)
+            is Proposal.Ftp -> {
+                FtpReason(proposal)
+                if (proposal.toWatts > proposal.fromWatts && intensityPercent > 100) {
+                    Quiet(stringResource(R.string.ftp_rise_intensity, intensityPercent))
+                }
+            }
         }
         val (keep, take) = when (proposal) {
             is Proposal.EaseBackIn -> stringResource(R.string.keep_percent, intensityPercent) to
                 stringResource(R.string.start_percent, proposal.percent)
-            is Proposal.Intensity -> stringResource(R.string.keep_percent, proposal.fromPercent) to
-                stringResource(R.string.use_percent, proposal.toPercent)
+            is Proposal.Intensity -> if (proposal.restartsComeback) {
+                stringResource(R.string.keep_rising) to stringResource(R.string.start_percent, proposal.toPercent)
+            } else {
+                stringResource(R.string.keep_percent, proposal.fromPercent) to
+                    stringResource(R.string.use_percent, proposal.toPercent)
+            }
             is Proposal.Ftp -> stringResource(R.string.keep_watts, proposal.fromWatts) to
                 stringResource(R.string.use_ftp, proposal.toWatts)
         }
@@ -78,7 +87,13 @@ private fun IntensityReason(proposal: Proposal.Intensity) {
     val isHarder = proposal.kind == ProposalKind.HARDER
     Body(stringResource(if (isHarder) R.string.harder_why else R.string.easier_why))
     proposal.rides.forEach { RideLine(it, showSigns = !isHarder) }
-    Quiet(stringResource(R.string.intensity_change, proposal.toPercent, proposal.fromPercent))
+    Quiet(
+        if (proposal.restartsComeback) {
+            stringResource(R.string.comeback_restart, proposal.toPercent)
+        } else {
+            stringResource(R.string.intensity_change, proposal.toPercent, proposal.fromPercent)
+        },
+    )
 }
 
 @Composable

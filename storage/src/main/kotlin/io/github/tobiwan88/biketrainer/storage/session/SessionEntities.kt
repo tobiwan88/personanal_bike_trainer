@@ -32,6 +32,8 @@ data class SessionEntity(
     @ColumnInfo("ftp_test") val ftpTest: String? = null,
     /** Read from a file, not recorded by this app. */
     @ColumnInfo(defaultValue = "0") val imported: Boolean = false,
+    /** Ridden on the simulated trainer, so it is no training. */
+    @ColumnInfo(defaultValue = "0") val simulated: Boolean = false,
 )
 
 @Entity(

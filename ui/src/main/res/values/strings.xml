@@ -323,6 +323,7 @@
     <string name="harder_title">Make workouts harder?</string>
     <string name="harder_why">Your last 3 hard workouts were finished as planned and felt easy:</string>
     <string name="intensity_change">Workout targets would start at %1$d %% instead of %2$d %%. You can change this in Settings.</string>
+    <string name="comeback_restart">Easing back in would start over: workout targets at %1$d %%, rising by 5 %% each week from your next ride.</string>
     <string name="rated">rated %1$d</string>
     <string name="sign_cut_short">cut short</string>
     <string name="sign_eased">intensity −%1$d %%</string>
@@ -344,6 +345,8 @@
     <string name="start_percent">Start at %1$d %%</string>
     <string name="use_percent">Use %1$d %%</string>
     <string name="keep_watts">Keep %1$d W</string>
+    <string name="keep_rising">Keep rising</string>
+    <string name="ftp_rise_intensity">With the higher FTP, workout targets start at 100 %% instead of %1$d %%.</string>
     <string name="workouts_start_at">Workouts start at %1$d %% of their targets.</string>
     <string name="targets_at">Targets at %1$d %%, as you chose.</string>
     <string name="workout_intensity">Workouts start at this share of their targets</string>

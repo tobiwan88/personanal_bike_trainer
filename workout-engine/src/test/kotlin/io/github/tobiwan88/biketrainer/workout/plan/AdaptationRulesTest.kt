@@ -52,7 +52,8 @@ class AdaptationRulesTest {
         drop: Int = 0,
         effort: Int? = 7,
         start: Int = 100,
-    ) = ride(daysAgo, effort = effort, outcome = WorkoutOutcome(start, 24.minutes, ridden, ergOff, drop))
+        hard: Duration = 24.minutes,
+    ) = ride(daysAgo, effort = effort, outcome = WorkoutOutcome(start, hard, ridden, ergOff, drop))
 
     private fun struggled(daysAgo: Long) = workout(daysAgo, ridden = 10.minutes)
 
@@ -65,8 +66,9 @@ class AdaptationRulesTest {
         rideDays: List<LocalDate> = records.map { it.day },
         ftpChanges: List<FtpChange> = listOf(FtpChange(day(300), settings.ftpWatts)),
         condition: Condition? = null,
+        lastIll: LocalDate? = null,
     ) = AdaptationRules.propose(
-        AdaptationInput(settings, adaptation, rideDays, records.toList(), ftpChanges, condition, today),
+        AdaptationInput(settings, adaptation, rideDays, records.toList(), ftpChanges, condition, today, lastIll),
     )
 
     private fun breakOf(days: Long, adaptation: Adaptation = Adaptation()) =
@@ -312,5 +314,108 @@ class AdaptationRulesTest {
         assertIs<Proposal.Intensity>(propose(*struggles, condition = Condition.TIRED))
         assertIs<Proposal.Intensity>(propose(*struggles, settings = settings.copy(needsMedicalClearance = true)))
         assertNull(propose(*struggles, condition = Condition.ILL))
+    }
+
+    @Test
+    fun `after a break only the rides since then speak for more`() {
+        val beforeBreak = arrayOf(ride(30, 20.minutes to 230), ride(2))
+        val easyAroundBreak = arrayOf(easy(35), easy(32), easy(2))
+
+        assertNull(propose(*beforeBreak))
+        assertNull(propose(*easyAroundBreak))
+        // The same rides without a break between them do.
+        val steady = (2L..35L step 3).map { day(it) }
+        assertIs<Proposal.Ftp>(propose(*beforeBreak, rideDays = steady + day(2)))
+        assertIs<Proposal.Intensity>(propose(*easyAroundBreak, rideDays = steady + day(2)))
+        assertIs<Proposal.Ftp>(propose(ride(30), ride(2, 20.minutes to 230)))
+    }
+
+    @Test
+    fun `a higher FTP takes workouts that started above their targets back to them`() {
+        val raised = Adaptation(intensityPercent = 105)
+
+        assertEquals(
+            Adaptation(intensityPercent = 100, intensitySince = today),
+            AdaptationRules.afterFtpChange(raised, 200, 210, today),
+        )
+        assertEquals(raised, AdaptationRules.afterFtpChange(raised, 200, 190, today))
+        val eased = Adaptation(intensityPercent = 95)
+        assertEquals(eased, AdaptationRules.afterFtpChange(eased, 200, 210, today))
+    }
+
+    @Test
+    fun `a workout needs eight hard minutes to say something`() {
+        fun short(daysAgo: Long, hard: Duration) = workout(daysAgo, ridden = Duration.ZERO, hard = hard)
+
+        assertNull(propose(short(1, 7.minutes), short(3, 7.minutes)))
+        assertIs<Proposal.Intensity>(propose(short(1, 8.minutes), short(3, 8.minutes)))
+    }
+
+    @Test
+    fun `the newest FTP test counts, not the best one, and no efforts from before it`() {
+        val best = ride(20, 1.minutes to 300, ridingTime = 14.minutes, ftpTest = FtpTest.RAMP)
+        val newest = ride(5, 1.minutes to 276, ridingTime = 14.minutes, ftpTest = FtpTest.RAMP)
+
+        for (older in listOf(best, ride(10, 20.minutes to 250))) {
+            val proposal = assertIs<Proposal.Ftp>(propose(older, newest))
+            assertEquals(207, proposal.toWatts)
+            assertIs<FtpBasis.Test>(proposal.basis)
+        }
+        val since = assertIs<Proposal.Ftp>(propose(newest, ride(2, 20.minutes to 230)))
+        assertIs<FtpBasis.Efforts>(since.basis)
+    }
+
+    @Test
+    fun `easier steps down from the intensity in effect`() {
+        val cleared = settings.copy(needsMedicalClearance = true)
+        val struggles = arrayOf(struggled(1), struggled(3))
+
+        val proposal = propose(*struggles, settings = cleared, adaptation = Adaptation(intensityPercent = 105))
+
+        val intensity = assertIs<Proposal.Intensity>(proposal)
+        assertEquals(100 to 95, intensity.fromPercent to intensity.toPercent)
+    }
+
+    @Test
+    fun `during a comeback easier starts it over lower, or holds it`() {
+        val struggles = arrayOf(struggled(1), struggled(3))
+        fun comingBack(percent: Int) = Adaptation(comeback = Comeback(day(8), percent))
+
+        val lower = assertIs<Proposal.Intensity>(propose(*struggles, adaptation = comingBack(95)))
+        val held = assertIs<Proposal.Intensity>(propose(*struggles, adaptation = comingBack(90)))
+
+        assertEquals(Triple(95, 90, true), Triple(lower.fromPercent, lower.toPercent, lower.restartsComeback))
+        assertEquals(Triple(90, 90, true), Triple(held.fromPercent, held.toPercent, held.restartsComeback))
+        assertEquals(
+            Adaptation(comeback = Comeback(today, 90)),
+            AdaptationRules.accept(comingBack(95), lower, today),
+        )
+        val atLowest = comingBack(95).copy(intensityPercent = 90)
+        assertIs<Proposal.Ftp>(propose(*struggles, adaptation = atLowest))
+    }
+
+    @Test
+    fun `accepting harder workouts changes the chosen intensity`() {
+        val harder = assertIs<Proposal.Intensity>(propose(easy(1), easy(3), easy(5)))
+
+        assertEquals(
+            Adaptation(intensityPercent = 105, intensitySince = today),
+            AdaptationRules.accept(Adaptation(), harder, today),
+        )
+    }
+
+    @Test
+    fun `harder needs the last three hard workouts, not just three easy ones at full intensity`() {
+        assertNull(propose(easy(1), easy(3), easy(5, start = 95), easy(7)))
+    }
+
+    @Test
+    fun `nothing goes up within a week of being ill`() {
+        val tests = listOf(arrayOf(strong), arrayOf(easy(1), easy(3), easy(5)))
+        tests.forEach { rides ->
+            assertNull(propose(*rides, lastIll = day(6)))
+            assertEquals(propose(*rides), propose(*rides, lastIll = day(7)))
+        }
+        assertIs<Proposal.Intensity>(propose(struggled(1), struggled(3), lastIll = day(2)))
     }
 }

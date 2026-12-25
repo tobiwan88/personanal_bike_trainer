@@ -235,7 +235,7 @@ class WorkoutRideOnSimulatorTest {
         ride.adjustIntensity(-5)
         advanceTimeBy(30.seconds)
         ride.setErg(false)
-        advanceTimeBy(30.seconds)
+        advanceTimeBy(35.seconds)
         ride.skipStep()
         advanceTimeBy(2.seconds)
 
@@ -245,7 +245,23 @@ class WorkoutRideOnSimulatorTest {
         // Lowered during the easy step only counts for the hard part while it lasts.
         assertEquals(5, outcome.intensityDropPercent)
         assertEquals(90.0, outcome.hardRidden.toDouble(DurationUnit.SECONDS), absoluteTolerance = 5.0)
-        assertEquals(30.0, outcome.hardErgOff.toDouble(DurationUnit.SECONDS), absoluteTolerance = 2.0)
+        assertEquals(35.0, outcome.hardErgOff.toDouble(DurationUnit.SECONDS), absoluteTolerance = 2.0)
+    }
+
+    @Test
+    fun `time with the load released does not count as ridden`() = runTest {
+        val ride = startRide()
+        advanceTimeBy(20.seconds)
+        transport.rider.sustainablePowerWatts = 200
+        advanceTimeBy(4.seconds)
+        assertIs<LoadState.CadenceProtection>(ride.state.value.loadState)
+        val released = ride.state.value
+
+        advanceTimeBy(1.seconds)
+
+        assertIs<LoadState.CadenceProtection>(ride.state.value.loadState)
+        assertTrue(ride.state.value.playback.position > released.playback.position)
+        assertEquals(released.outcome.hardRidden, ride.state.value.outcome.hardRidden)
     }
 
     @Test

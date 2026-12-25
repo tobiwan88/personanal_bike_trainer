@@ -20,6 +20,9 @@ interface CheckInDao {
     @Query("SELECT * FROM check_ins WHERE epoch_day = :epochDay")
     fun observe(epochDay: Long): Flow<CheckInEntity?>
 
+    @Query("SELECT MAX(epoch_day) FROM check_ins WHERE condition = 'ILL'")
+    fun observeLastIllDay(): Flow<Long?>
+
     @Upsert
     suspend fun save(checkIn: CheckInEntity)
 }

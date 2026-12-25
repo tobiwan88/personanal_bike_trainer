@@ -62,10 +62,10 @@ interface SessionDao {
     )
     fun observeFinished(): Flow<List<HistoryRow>>
 
-    /** Finished rides long enough to count as training. */
+    /** Finished real rides long enough to count as training. */
     @Query(
         "SELECT title, started_at_ms, effort, ftp_test, IFNULL(hard_seconds, 0) AS hard_seconds FROM sessions " +
-            "LEFT JOIN ride_stats ON session_id = id WHERE ended_at_ms - started_at_ms >= :minimumMs",
+            "LEFT JOIN ride_stats ON session_id = id WHERE ended_at_ms - started_at_ms >= :minimumMs AND simulated = 0",
     )
     fun observeRides(minimumMs: Long): Flow<List<RideRow>>
 
@@ -118,7 +118,8 @@ interface SessionDao {
         "SELECT id, title, started_at_ms, effort, ftp_test, imported, riding_ms, start_intensity_percent, " +
             "hard_planned_ms, hard_ridden_ms, hard_erg_off_ms, intensity_drop_percent FROM sessions " +
             "JOIN ride_stats ON ride_stats.session_id = id " +
-            "LEFT JOIN workout_outcomes ON workout_outcomes.session_id = id WHERE started_at_ms >= :sinceMs",
+            "LEFT JOIN workout_outcomes ON workout_outcomes.session_id = id " +
+            "WHERE started_at_ms >= :sinceMs AND simulated = 0",
     )
     fun observeRecordRows(sinceMs: Long): Flow<List<RecordRow>>
 

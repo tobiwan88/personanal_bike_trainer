@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-/** Finished rides since [sinceMs] whose stats are computed. */
+/** Finished real rides since [sinceMs] whose stats are computed. */
 fun SessionDao.observeRecords(sinceMs: Long): Flow<List<RideRecord>> =
     combine(observeRecordRows(sinceMs), observeRecordEfforts(sinceMs)) { rides, efforts ->
         val bestWatts = efforts.groupBy { it.sessionId }

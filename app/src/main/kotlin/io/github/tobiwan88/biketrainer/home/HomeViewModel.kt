@@ -11,11 +11,13 @@ import io.github.tobiwan88.biketrainer.BikeTrainerApplication
 import io.github.tobiwan88.biketrainer.domain.Adaptation
 import io.github.tobiwan88.biketrainer.domain.Comeback
 import io.github.tobiwan88.biketrainer.domain.Condition
+import io.github.tobiwan88.biketrainer.domain.FtpChange
 import io.github.tobiwan88.biketrainer.domain.FtpTest
 import io.github.tobiwan88.biketrainer.domain.HealthData
 import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.ProposalKind
 import io.github.tobiwan88.biketrainer.domain.Ride
+import io.github.tobiwan88.biketrainer.domain.RideRecord
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.TimeSpan
@@ -115,6 +117,14 @@ sealed interface SettingsState {
     data class Loaded(val settings: RiderSettings?) : SettingsState
 }
 
+/** What the proposals are built from, besides today's rides and check-in. */
+private data class Evidence(
+    val adaptation: Adaptation,
+    val records: List<RideRecord>,
+    val ftpChanges: List<FtpChange>,
+    val lastIllDay: LocalDate?,
+)
+
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as BikeTrainerApplication
     private val database = app.database
@@ -166,7 +176,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             database.adaptation().observeAdaptation(),
             database.sessions().observeRecords(oldestEvidence.toInstant().toEpochMilli()),
             database.riderSettings().observeFtpHistory(),
-            ::Triple,
+            database.checkIns().observeLastIllDay().map { it?.let(LocalDate::ofEpochDay) },
+            ::Evidence,
         )
         val advised = combine(
             database.riderSettings().observeSettings().filterNotNull(),
@@ -179,8 +190,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             val advice = TrainingAdvisor.advise(settings, rides, condition, today, plan, health)
             val suggested = advice.workout?.let { WorkoutEntry(null, it, kind = advice.today.kind) }
             val rideDays = rides.map { it.day }
-            val (adaptation, records, ftpChanges) = evidence
-            val input = AdaptationInput(settings, adaptation, rideDays, records, ftpChanges, condition, today)
+            val (adaptation, records, ftpChanges, lastIllDay) = evidence
+            val input =
+                AdaptationInput(settings, adaptation, rideDays, records, ftpChanges, condition, today, lastIllDay)
             val intensity = AdaptationRules.intensityPercent(settings, adaptation, rideDays, today)
             Today(condition, advice, suggested, plan, AdaptationRules.propose(input), intensity, health)
         }
@@ -349,13 +361,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             is Proposal.EaseBackIn ->
                 database.adaptation().saveAdaptation(adaptation.copy(comeback = Comeback(today, proposal.percent)))
             is Proposal.Intensity -> {
-                val changed = adaptation.copy(intensityPercent = proposal.toPercent, intensitySince = today)
-                database.adaptation().saveAdaptation(changed)
+                database.adaptation().saveAdaptation(AdaptationRules.accept(adaptation, proposal, today))
                 database.adaptation().answer(proposal.kind, today)
             }
             is Proposal.Ftp -> {
-                val settings = currentSettings() ?: return@launchReporting
-                database.riderSettings().saveSettings(settings.copy(ftpWatts = proposal.toWatts))
+                changeFtp(proposal.toWatts)
                 // The rides behind it must not move the new FTP again right away.
                 listOf(ProposalKind.EASIER, ProposalKind.LOWER_FTP, ProposalKind.RAISE_FTP)
                     .forEach { database.adaptation().answer(it, today) }
@@ -373,9 +383,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun useFtp(ftpWatts: Int) = launchReporting {
-        val settings = currentSettings() ?: return@launchReporting
-        database.riderSettings().saveSettings(settings.copy(ftpWatts = ftpWatts))
+        changeFtp(ftpWatts)
         navigateTo(HomeDestination.Overview)
+    }
+
+    private suspend fun changeFtp(ftpWatts: Int) {
+        val settings = currentSettings() ?: return
+        database.riderSettings().saveSettings(settings.copy(ftpWatts = ftpWatts))
+        val adaptation = currentAdaptation()
+        val changed = AdaptationRules.afterFtpChange(adaptation, settings.ftpWatts, ftpWatts, LocalDate.now())
+        if (changed != adaptation) database.adaptation().saveAdaptation(changed)
     }
 
     fun newWorkout() = navigateTo(HomeDestination.Editor(null, "", emptyList(), HomeDestination.Workouts))
@@ -542,6 +559,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 ftpWatts = settings.ftpWatts,
                 weightKg = settings.weightKg,
                 ftpTest = ftpTest?.name,
+                simulated = trainerAddress == null,
             ),
         )
     }

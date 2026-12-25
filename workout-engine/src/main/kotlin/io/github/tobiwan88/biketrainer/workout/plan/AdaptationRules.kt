@@ -1,9 +1,11 @@
 package io.github.tobiwan88.biketrainer.workout.plan
 
 import io.github.tobiwan88.biketrainer.domain.Adaptation
+import io.github.tobiwan88.biketrainer.domain.Comeback
 import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.FtpChange
 import io.github.tobiwan88.biketrainer.domain.FtpTest
+import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.ProposalKind
 import io.github.tobiwan88.biketrainer.domain.RideRecord
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
@@ -25,11 +27,13 @@ data class AdaptationInput(
     val ftpChanges: List<FtpChange>,
     val condition: Condition?,
     val today: LocalDate,
+    val lastIllDay: LocalDate? = null,
 )
 
 /**
  * Plain rules of thumb over the rider's own rides, one proposal at a time. They are careful, most of all
- * upwards: nothing harder is proposed to a rider who is ill, tired, coming back or not medically cleared.
+ * upwards: nothing harder is proposed to a rider who is or recently was ill, is tired, coming back or not
+ * medically cleared.
  */
 object AdaptationRules {
     const val LOOKBACK_DAYS = 42L
@@ -40,6 +44,7 @@ object AdaptationRules {
     private const val BREAK_DAYS = 14L
     private const val LONG_BREAK_DAYS = 28L
     private const val COMEBACK_STEP = 5
+    private const val DAYS_HELD_BACK_AFTER_ILLNESS = 7L
 
     private const val FTP_RISE_NEEDED = 1.03
     private const val FTP_FALL_NEEDED = 0.95
@@ -80,6 +85,21 @@ object AdaptationRules {
         return (comeback.percent + weeks * COMEBACK_STEP).coerceAtMost(100)
     }
 
+    fun accept(adaptation: Adaptation, proposal: Proposal.Intensity, today: LocalDate): Adaptation =
+        if (proposal.restartsComeback) {
+            adaptation.copy(comeback = Comeback(today, proposal.toPercent))
+        } else {
+            adaptation.copy(intensityPercent = proposal.toPercent, intensitySince = today)
+        }
+
+    /** A higher FTP raises every target already, so workouts no longer start above 100 % on top of that. */
+    fun afterFtpChange(adaptation: Adaptation, fromWatts: Int, toWatts: Int, today: LocalDate): Adaptation =
+        if (toWatts > fromWatts && adaptation.intensityPercent > 100) {
+            adaptation.copy(intensityPercent = 100, intensitySince = today)
+        } else {
+            adaptation
+        }
+
     fun propose(input: AdaptationInput): Proposal? {
         if (input.condition == Condition.ILL) return null
         return easeBackIn(input)
@@ -91,7 +111,9 @@ object AdaptationRules {
 
     private fun mayGoUp(input: AdaptationInput): Boolean {
         val daysSinceRide = daysSinceRide(input)
+        val daysSinceIll = input.lastIllDay?.let { ChronoUnit.DAYS.between(it, input.today) }
         return !input.settings.needsMedicalClearance &&
+            (daysSinceIll == null || daysSinceIll >= DAYS_HELD_BACK_AFTER_ILLNESS) &&
             input.condition != Condition.TIRED &&
             comebackPercent(input.adaptation, input.rideDays, input.today) == 100 &&
             (daysSinceRide == null || daysSinceRide < BREAK_DAYS)
@@ -126,9 +148,18 @@ object AdaptationRules {
         return input.records.filter { it.day >= oldest && it.day <= input.today && (after == null || it.day > after) }
     }
 
+    /** Rides from before the latest break say nothing about going up. */
+    private fun sinceLastBreak(input: AdaptationInput, records: List<RideRecord>): List<RideRecord> {
+        val backSince = input.rideDays.sorted()
+            .zipWithNext()
+            .lastOrNull { (before, after) -> ChronoUnit.DAYS.between(before, after) >= BREAK_DAYS }
+            ?.second
+        return records.filter { backSince == null || it.day >= backSince }
+    }
+
     private fun hardWorkouts(records: List<RideRecord>) = records
         .filter { it.ftpTest == null && it.ridingTime >= SHORTEST_WORKOUT }
-        .filter { it.outcome?.hardPlanned?.isPositive() == true }
+        .filter { ride -> ride.outcome.let { it != null && it.hardPlanned >= PastRide.HARD_SECONDS.seconds } }
         .sortedByDescending { it.startedAtMs }
 
     private fun isStruggling(input: AdaptationInput): Boolean =
@@ -157,15 +188,20 @@ object AdaptationRules {
         val records = evidence(input, ProposalKind.EASIER, input.adaptation.intensitySince)
         val struggles = hardWorkouts(records).take(RECENT_HARD_WORKOUTS).filter { struggleSigns(it).isNotEmpty() }
         if (struggles.size < STRUGGLES_NEEDED) return null
-        val percent = input.adaptation.intensityPercent
-        val lower = percent - INTENSITY_STEP
-        if (lower >= Adaptation.INTENSITY_CHOICES.first()) {
-            return Proposal.Intensity(ProposalKind.EASIER, percent, lower, struggles)
+        val lowest = Adaptation.INTENSITY_CHOICES.first()
+        val current = intensityPercent(input.settings, input.adaptation, input.rideDays, input.today)
+        val lower = current - INTENSITY_STEP
+        val isComingBack = comebackPercent(input.adaptation, input.rideDays, input.today) < 100
+        // A comeback is temporary, so it is what starts over or holds, as long as the chosen intensity can still drop.
+        if (isComingBack && input.adaptation.intensityPercent > lowest) {
+            val held = maxOf(lower, lowest)
+            return Proposal.Intensity(ProposalKind.EASIER, current, held, struggles, restartsComeback = true)
         }
+        if (lower >= lowest) return Proposal.Intensity(ProposalKind.EASIER, current, lower, struggles)
         // Easing further would not help, so the FTP itself is probably too high.
         val ftp = input.settings.ftpWatts
         val watts = (ftp * FTP_STRUGGLE_FALL).roundToInt()
-        return Proposal.Ftp(ProposalKind.EASIER, ftp, watts, FtpBasis.Struggles(struggles, percent))
+        return Proposal.Ftp(ProposalKind.EASIER, ftp, watts, FtpBasis.Struggles(struggles, current))
             .takeIf { watts in RiderSettings.FTP_RANGE_WATTS }
     }
 
@@ -174,11 +210,10 @@ object AdaptationRules {
         val higher = percent + INTENSITY_STEP
         if (higher > Adaptation.INTENSITY_CHOICES.last()) return null
         val records = evidence(input, ProposalKind.HARDER, input.adaptation.intensitySince)
+        val recent = hardWorkouts(sinceLastBreak(input, records)).take(RECENT_HARD_WORKOUTS)
         // A ride that started easier says nothing about going harder.
-        val recent = hardWorkouts(records)
-            .filter { (it.outcome?.startIntensityPercent ?: 0) >= percent }
-            .take(RECENT_HARD_WORKOUTS)
-        if (recent.size < RECENT_HARD_WORKOUTS || !recent.all(::isEasy)) return null
+        val allEasy = recent.all { isEasy(it) && (it.outcome?.startIntensityPercent ?: 0) >= percent }
+        if (recent.size < RECENT_HARD_WORKOUTS || !allEasy) return null
         return Proposal.Intensity(ProposalKind.HARDER, percent, higher, recent)
     }
 
@@ -222,18 +257,18 @@ object AdaptationRules {
     }
 
     private fun raiseFtp(input: AdaptationInput): Proposal? {
-        val records = evidence(input, ProposalKind.RAISE_FTP)
+        val records = sinceLastBreak(input, evidence(input, ProposalKind.RAISE_FTP))
         val ftp = input.settings.ftpWatts
-        val tests = tests(records)
-        // A newer test below the FTP outweighs older efforts.
-        if (tests.maxByOrNull { it.ride.startedAtMs }?.let { it.estimateWatts < ftp } == true) return null
-        val bestTest = tests.maxByOrNull { it.estimateWatts }
-        val efforts = efforts(records)
-        val testWatts = bestTest?.estimateWatts ?: 0
+        val newestTest = tests(records).maxByOrNull { it.ride.startedAtMs }
+        // A newer test below the FTP outweighs other efforts.
+        if (newestTest != null && newestTest.estimateWatts < ftp) return null
+        // Efforts from before the newest test are outdated by it.
+        val efforts = efforts(records.filter { it.startedAtMs >= (newestTest?.ride?.startedAtMs ?: 0) })
+        val testWatts = newestTest?.estimateWatts ?: 0
         val effortWatts = efforts?.estimateWatts ?: 0
         val estimate = maxOf(testWatts, effortWatts)
         if (estimate < ftp * FTP_RISE_NEEDED || estimate - ftp < SMALLEST_FTP_RISE_WATTS) return null
-        val basis = if (testWatts >= effortWatts) bestTest else efforts
+        val basis = if (testWatts >= effortWatts) newestTest else efforts
         val watts = minOf(estimate, (ftp * LARGEST_FTP_RISE).toInt(), RiderSettings.FTP_RANGE_WATTS.last)
         return basis?.let { Proposal.Ftp(ProposalKind.RAISE_FTP, ftp, watts, it) }.takeIf { watts > ftp }
     }
