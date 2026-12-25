@@ -38,6 +38,7 @@ import io.github.tobiwan88.biketrainer.ui.detail.SessionScreen
 import io.github.tobiwan88.biketrainer.ui.detail.WorkoutPlanScreen
 import io.github.tobiwan88.biketrainer.ui.editor.EditorActions
 import io.github.tobiwan88.biketrainer.ui.editor.WorkoutEditorScreen
+import io.github.tobiwan88.biketrainer.ui.home.AboutScreen
 import io.github.tobiwan88.biketrainer.ui.home.DevicePickerActions
 import io.github.tobiwan88.biketrainer.ui.home.DevicePickerScreen
 import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
@@ -389,6 +390,8 @@ class ScreenshotTest {
     }
 
     @Test fun firstStart() = capture("first-start") { SettingsScreen(null, SettingsActions({}, {}, {}, {})) }
+
+    @Test fun about() = capture("about") { AboutScreen {} }
 
     @Test fun settings() = capture("settings") {
         SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({}, {}, {}, {}))

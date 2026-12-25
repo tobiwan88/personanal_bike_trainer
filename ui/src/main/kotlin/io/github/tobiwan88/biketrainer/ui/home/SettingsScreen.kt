@@ -53,6 +53,9 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
     var needsClearance by rememberSaveable { mutableStateOf(settings?.needsMedicalClearance ?: false) }
     var intervalSounds by rememberSaveable { mutableStateOf(settings?.intervalSounds ?: true) }
     var onlineMap by rememberSaveable { mutableStateOf(settings?.onlineMap ?: false) }
+    var isAboutShown by rememberSaveable { mutableStateOf(false) }
+    // Shown from here, so that what is typed above survives a look at it.
+    if (isAboutShown) return AboutScreen { isAboutShown = false }
     val edited = parseSettings(ftp.value, weight.value, difficulty.value, smoothing.value, maxGrade.value)
         .mapCatching {
             it.copy(
@@ -102,6 +105,9 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
             OutlineButton(stringResource(R.string.export_backup), Modifier.fillMaxWidth(), actions.exportBackup)
             OutlineButton(stringResource(R.string.restore_backup), Modifier.fillMaxWidth(), actions.restoreBackup)
             Quiet(stringResource(R.string.restore_hint))
+        }
+        TextButton({ isAboutShown = true }, Modifier.offset(x = (-12).dp)) {
+            Text(stringResource(R.string.about_privacy_licences))
         }
     }
 }

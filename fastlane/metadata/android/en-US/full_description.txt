@@ -1,0 +1,24 @@
+Bike Trainer controls your smart trainer over Bluetooth (FTMS) for structured workouts and route rides. Everything stays on your phone: no account, no ads, no tracking.
+
+Train
+• Today's suggestion, with its reason, from your goal, your recent rides and how you feel
+• Workouts grouped by goal, sized to your FTP, and an editor for your own
+• FTP tests
+• Free ride with a grade or fixed watts
+• ERG off, interval beeps, touch lock, portrait and landscape
+• Heart rate strap support
+
+Ride routes
+• Import .gpx files and feel their climbs, with adjustable difficulty
+• Optional online map behind the route, off until you turn it on
+
+Keep track
+• History, weekly riding time, best power and FTP history
+• Import rides from .fit and .fit.gz files, export your rides as .fit
+• Import .zwo, .erg and .mrc workouts
+• Back up and restore everything
+
+No trainer at hand? A simulated trainer lets you try the app.
+
+Privacy
+The app works offline. Only the optional map uses the network: its server (openfreemap.org) then sees your IP address, your app and Android version and which area your route is in.

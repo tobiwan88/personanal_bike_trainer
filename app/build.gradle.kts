@@ -1,3 +1,5 @@
+import com.android.build.api.variant.FilterConfiguration
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,6 +7,16 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
+}
+
+val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
+
+/** Each APK needs its own version code: 10 * versionCode + the ABI's digit. */
+androidComponents.onVariants { variant ->
+    variant.outputs.forEach { output ->
+        val abi = output.filters.single { it.filterType == FilterConfiguration.FilterType.ABI }.identifier
+        output.versionCode.set(10 * requireNotNull(android.defaultConfig.versionCode) + abiCodes.getValue(abi))
+    }
 }
 
 android {
@@ -16,7 +28,29 @@ android {
         minSdk = libs.versions.min.sdk.get().toInt()
         targetSdk = libs.versions.compile.sdk.get().toInt()
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
+    }
+
+    // The map library's native code is most of the download, so each phone only gets its own.
+    splits.abi {
+        isEnable = true
+        reset()
+        include(*abiCodes.keys.toTypedArray())
+        isUniversalApk = false
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    // A block only Google can read, which F-Droid rejects.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     buildFeatures.compose = true

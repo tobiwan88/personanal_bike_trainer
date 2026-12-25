@@ -21,6 +21,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.ui.R
+import io.github.tobiwan88.biketrainer.ui.component.MapSources
+import io.github.tobiwan88.biketrainer.ui.component.linked
 
 /** Draws the map behind a route. Without one the route stands alone and nothing is loaded. */
 typealias MapBackdrop = @Composable (MapCamera, Modifier) -> Unit
@@ -64,7 +66,7 @@ internal fun RouteMap(route: Route, backdrop: MapBackdrop?, distanceMeters: Doub
 /** The licences of the map data require it wherever the map is shown. */
 @Composable
 internal fun MapAttribution() = Text(
-    stringResource(R.string.map_attribution),
+    linked(stringResource(R.string.map_attribution), *MapSources),
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     style = MaterialTheme.typography.labelSmall,
 )

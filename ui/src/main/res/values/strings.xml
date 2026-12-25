@@ -159,6 +159,25 @@
     <string name="restore_existing">Restore an existing backup</string>
     <string name="restore_hint">Restoring replaces everything in the app and restarts it.</string>
 
+    <string name="about">About</string>
+    <string name="about_privacy_licences">About, privacy and licences</string>
+    <string name="version">Version %1$s</string>
+    <string name="about_detail">Free and open source under the Apache License 2.0.</string>
+    <string name="source_code">Source code on GitHub</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_local">Your settings, rides, workouts and routes stay on this phone. There is no account, no advertising, no analytics and no tracking. Android’s cloud backup is turned off for this app.</string>
+    <string name="privacy_bluetooth">Bluetooth is only used to find and control your trainer and heart rate strap. Your location is never used.</string>
+    <string name="privacy_map">The online map is off unless you turn it on in the settings. It loads map tiles from openfreemap.org, whose server then sees your IP address, your app and Android version and which area your route is in. Turning it off deletes the loaded tiles.</string>
+    <string name="privacy_sharing">Apart from that map, data only leaves the phone when you export a ride or a backup, to a place you choose. Files are only read when you pick them.</string>
+    <string name="privacy_deleting">Delete single rides, workouts and routes in the app. Uninstalling removes everything except the files you exported.</string>
+    <string name="map_data">Map data</string>
+    <string name="map_data_detail">Maps come from OpenFreeMap, built with OpenMapTiles from OpenStreetMap data, which is available under the Open Database License (ODbL).</string>
+    <string name="licences">Licences</string>
+    <string name="licence_app">Bike Trainer</string>
+    <string name="licence_libraries">Android and Java libraries</string>
+    <string name="licence_maplibre">MapLibre map library</string>
+    <string name="licence_font">Roboto Condensed font</string>
+
     <string name="today">Today</string>
     <string name="this_week">This week</string>
     <string name="done">done</string>
