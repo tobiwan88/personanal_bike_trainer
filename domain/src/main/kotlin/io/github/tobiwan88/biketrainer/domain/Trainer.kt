@@ -24,4 +24,7 @@ data class TrainerTelemetry(
     val cadenceRpm: Double? = null,
     val speedKph: Double? = null,
     val heartRateBpm: Int? = null,
-)
+) {
+    /** Power stands in for trainers that report no cadence. */
+    val isPedaling: Boolean get() = cadenceRpm?.let { it > 0 } ?: ((powerWatts ?: 0) > 0)
+}

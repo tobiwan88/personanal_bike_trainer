@@ -19,5 +19,9 @@ internal fun rideNotice(ride: RideState, link: TrainerLink): Instruction.Notice?
             stringResource(R.string.trainer_lost_running, ride.clock.timeUntilOutagePause.inWholeSeconds),
         )
     ride.clock.isPaused -> Instruction.Notice(stringResource(R.string.paused), stringResource(R.string.paused_detail))
+    ride.clock.isStandingStill && ride.clock.ridden == Duration.ZERO ->
+        Instruction.Notice(stringResource(R.string.start_pedaling), stringResource(R.string.start_pedaling_detail))
+    ride.clock.isStandingStill ->
+        Instruction.Notice(stringResource(R.string.paused), stringResource(R.string.standstill_detail))
     else -> null
 }

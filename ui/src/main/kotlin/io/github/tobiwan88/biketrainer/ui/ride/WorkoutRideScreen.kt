@@ -53,8 +53,8 @@ fun WorkoutRideScreen(
         },
     ) {
         IntensityControls(playback.intensityPercent, workoutActions.adjustIntensity)
-        if (playback.isPaused) {
-            PausedControls(actions)
+        if (playback.clock.isHalted) {
+            HaltedControls(playback.clock, actions)
         } else {
             ControlRow {
                 QuietButton(stringResource(R.string.pause), Modifier.weight(PRIMARY_WEIGHT), actions.pause)

@@ -28,11 +28,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.tobiwan88.biketrainer.domain.RideClock
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.component.DigitFigure
 import io.github.tobiwan88.biketrainer.ui.component.Figure
 import io.github.tobiwan88.biketrainer.ui.component.OutlineButton
 import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
+import io.github.tobiwan88.biketrainer.ui.component.QuietButton
 import io.github.tobiwan88.biketrainer.ui.component.digitSizeFor
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -109,14 +111,18 @@ internal fun ControlRow(content: @Composable RowScope.() -> Unit) = Row(
 )
 
 @Composable
-internal fun PausedControls(actions: RideActions) {
+internal fun HaltedControls(clock: RideClock, actions: RideActions) {
     var isArmed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(DOUBLE_TAP_GUARD)
         isArmed = true
     }
     ControlRow {
-        PrimaryButton(stringResource(R.string.resume), Modifier.weight(PRIMARY_WEIGHT)) { if (isArmed) actions.resume() }
+        if (clock.isPaused) {
+            PrimaryButton(stringResource(R.string.resume), Modifier.weight(PRIMARY_WEIGHT)) { if (isArmed) actions.resume() }
+        } else {
+            QuietButton(stringResource(R.string.pause), Modifier.weight(PRIMARY_WEIGHT), actions.pause)
+        }
         OutlineButton(stringResource(R.string.end_ride), Modifier.weight(1f)) { if (isArmed) actions.end() }
     }
 }

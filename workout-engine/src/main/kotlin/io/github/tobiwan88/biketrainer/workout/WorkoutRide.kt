@@ -51,7 +51,7 @@ class WorkoutRide(
     private fun tick(elapsed: Duration, linkReady: Boolean): Boolean {
         val telemetry = trainer.telemetry.value
         val next = mutableState.updateAndGet { current ->
-            val playback = current.playback.advance(elapsed, linkReady)
+            val playback = current.playback.advance(elapsed, linkReady, telemetry.isPedaling)
             val target = playback.targetLoad(ftpWatts)
             val loadState = loadController.next(current.loadState, target, linkReady, telemetry, elapsed)
             WorkoutRideState(playback, ftpWatts, loadState)

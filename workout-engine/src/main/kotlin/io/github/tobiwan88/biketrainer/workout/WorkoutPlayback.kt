@@ -20,8 +20,8 @@ data class WorkoutPlayback(
     val step: WorkoutStep get() = workout.steps[stepIndex]
     val stepRemaining: Duration get() = workout.stepEnds[stepIndex] - position
 
-    fun advance(elapsed: Duration, linkReady: Boolean): WorkoutPlayback {
-        val nextClock = clock.advance(elapsed, linkReady)
+    fun advance(elapsed: Duration, linkReady: Boolean, isPedaling: Boolean): WorkoutPlayback {
+        val nextClock = clock.advance(elapsed, linkReady, isPedaling)
         val nextPosition = position + (nextClock.ridden - clock.ridden)
         return copy(clock = nextClock, position = nextPosition.coerceAtMost(workout.duration))
     }
@@ -36,7 +36,7 @@ data class WorkoutPlayback(
         copy(intensityPercent = (intensityPercent + deltaPercent).coerceIn(INTENSITY_RANGE_PERCENT))
 
     fun targetLoad(ftpWatts: Int): TrainerLoad {
-        if (isPaused || isFinished) return TrainerLoad.Free
+        if (clock.isHalted || isFinished) return TrainerLoad.Free
         return when (val target = step.target) {
             StepTarget.FreeRide -> TrainerLoad.Free
             is StepTarget.FtpPercent -> {

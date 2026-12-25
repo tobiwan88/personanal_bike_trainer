@@ -34,8 +34,8 @@ fun RouteRideScreen(ride: RouteRideState, link: TrainerLink, telemetry: TrainerT
             ElevationProfile(ride.route, chart, ride.distanceMeters)
         },
     ) {
-        if (ride.clock.isPaused) {
-            PausedControls(actions)
+        if (ride.clock.isHalted) {
+            HaltedControls(ride.clock, actions)
         } else {
             ControlRow { QuietButton(stringResource(R.string.pause), Modifier.weight(1f), actions.pause) }
         }

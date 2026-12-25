@@ -47,6 +47,7 @@ import java.io.File
 import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
@@ -101,11 +102,11 @@ class ScreenshotTest {
     }
 
     @Test fun paused() = capture("ride-paused") {
-        WorkoutRide(LoadState.PowerHold(275), RideClock(17.minutes, isPaused = true), telemetry = riding.copy(powerWatts = 0, cadenceRpm = 0.0))
+        WorkoutRide(LoadState.PowerHold(275), RideClock(17.minutes, standstill = Duration.ZERO, isPaused = true), telemetry = riding.copy(powerWatts = 0, cadenceRpm = 0.0))
     }
 
     @Test fun trainerLost() = capture("ride-trainer-lost") {
-        WorkoutRide(LoadState.LinkLost, RideClock(18.minutes, linkOutage = 8.seconds), link = TrainerLink.LOST, telemetry = TrainerTelemetry(heartRateBpm = 161))
+        WorkoutRide(LoadState.LinkLost, RideClock(18.minutes, standstill = Duration.ZERO, linkOutage = 8.seconds), link = TrainerLink.LOST, telemetry = TrainerTelemetry(heartRateBpm = 161))
     }
 
     @Test fun routeRide() = capture("ride-route") { RouteRide() }
@@ -161,7 +162,7 @@ class ScreenshotTest {
     @Composable
     private fun WorkoutRide(
         loadState: LoadState,
-        clock: RideClock = RideClock(18.minutes),
+        clock: RideClock = RideClock(18.minutes, standstill = Duration.ZERO),
         link: TrainerLink = TrainerLink.READY,
         telemetry: TrainerTelemetry = riding,
     ) = WorkoutRideScreen(
@@ -174,7 +175,7 @@ class ScreenshotTest {
 
     @Composable
     private fun RouteRide() = RouteRideScreen(
-        RouteRideState(route, RideClock(24.minutes), distanceMeters = 5_800.0, gradePercent = 7.8, metersPerSecond = 3.9),
+        RouteRideState(route, RideClock(24.minutes, standstill = Duration.ZERO), distanceMeters = 5_800.0, gradePercent = 7.8, metersPerSecond = 3.9),
         TrainerLink.READY,
         riding,
         rideActions,

@@ -6,6 +6,7 @@ import io.github.tobiwan88.biketrainer.domain.RideState
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.Trainer
 import io.github.tobiwan88.biketrainer.domain.TrainerLoad
+import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
 import io.github.tobiwan88.biketrainer.domain.driveRide
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
@@ -49,17 +50,17 @@ class RouteRide(
     override fun resume() = mutableState.update { it.copy(clock = it.clock.copy(isPaused = false)) }
 
     private fun tick(elapsed: Duration, linkReady: Boolean): Boolean {
-        val power = trainer.telemetry.value.powerWatts ?: 0
-        val next = mutableState.updateAndGet { it.advance(elapsed, linkReady, power) }
+        val telemetry = trainer.telemetry.value
+        val next = mutableState.updateAndGet { it.advance(elapsed, linkReady, telemetry) }
         trainer.apply(next.load)
         return next.isFinished
     }
 
-    private fun RouteRideState.advance(elapsed: Duration, linkReady: Boolean, powerWatts: Int): RouteRideState {
-        val nextClock = clock.advance(elapsed, linkReady)
-        if (nextClock.isPaused) return copy(clock = nextClock, load = TrainerLoad.Free, metersPerSecond = 0.0)
+    private fun RouteRideState.advance(elapsed: Duration, linkReady: Boolean, telemetry: TrainerTelemetry): RouteRideState {
+        val nextClock = clock.advance(elapsed, linkReady, telemetry.isPedaling)
+        if (nextClock.isHalted) return copy(clock = nextClock, load = TrainerLoad.Free, metersPerSecond = 0.0)
 
-        val nextSpeed = bike.nextSpeed(metersPerSecond, powerWatts, gradePercent, elapsed)
+        val nextSpeed = bike.nextSpeed(metersPerSecond, telemetry.powerWatts ?: 0, gradePercent, elapsed)
         val travelled = nextSpeed * elapsed.toDouble(DurationUnit.SECONDS)
         val nextDistance = (distanceMeters + travelled).coerceAtMost(route.distanceMeters)
         return copy(

@@ -100,7 +100,7 @@ class RideController(
     private suspend fun recordEverySecond(activeRide: ActiveRide, sessionId: Long) {
         while (true) {
             delay(1.seconds)
-            val isRiding = activeRide.trainer.link.value == TrainerLink.READY && !activeRide.ride.state.value.clock.isPaused
+            val isRiding = activeRide.trainer.link.value == TrainerLink.READY && !activeRide.ride.state.value.clock.isHalted
             if (isRiding) sessions.record(sessionId, activeRide.sample(System.currentTimeMillis()))
         }
     }

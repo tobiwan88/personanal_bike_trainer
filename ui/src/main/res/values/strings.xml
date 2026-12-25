@@ -43,6 +43,9 @@
     <string name="spin_up_detail">Resistance returns above 55 rpm.</string>
     <string name="paused">Paused</string>
     <string name="paused_detail">Resistance is released.</string>
+    <string name="standstill_detail">Pedal to carry on.</string>
+    <string name="start_pedaling">Start pedaling</string>
+    <string name="start_pedaling_detail">The ride begins with your first stroke.</string>
 
     <string name="intensity">intensity</string>
     <string name="pause">Pause</string>
