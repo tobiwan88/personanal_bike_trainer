@@ -13,10 +13,15 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import io.github.tobiwan88.biketrainer.domain.Activity
 import io.github.tobiwan88.biketrainer.domain.Adaptation
 import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.FtpChange
 import io.github.tobiwan88.biketrainer.domain.FtpTest
+import io.github.tobiwan88.biketrainer.domain.HealthAccess
+import io.github.tobiwan88.biketrainer.domain.HealthData
+import io.github.tobiwan88.biketrainer.domain.RestingHeartRate
+import io.github.tobiwan88.biketrainer.domain.TimeSpan
 import io.github.tobiwan88.biketrainer.domain.RideStats
 import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.RideClock
@@ -48,6 +53,8 @@ import io.github.tobiwan88.biketrainer.ui.home.AboutScreen
 import io.github.tobiwan88.biketrainer.ui.home.DevicePickerActions
 import io.github.tobiwan88.biketrainer.ui.home.DevicePickerScreen
 import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
+import io.github.tobiwan88.biketrainer.ui.home.HealthAvailability
+import io.github.tobiwan88.biketrainer.ui.home.HealthSetting
 import io.github.tobiwan88.biketrainer.ui.home.HomeActions
 import io.github.tobiwan88.biketrainer.ui.home.HomeContent
 import io.github.tobiwan88.biketrainer.ui.home.HomeScreen
@@ -98,6 +105,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -424,6 +432,58 @@ class ScreenshotTest {
     @Test fun homePlanFinished() = capture("home-plan-finished", scrollTo = "Your plan is finished.") {
         HomeWithPlan(startedPlan(4), planStart.plusDays(29))
     }
+
+    @Composable
+    private fun HomeWithHealth(health: HealthData) {
+        val today = planStart.plusDays(9)
+        val rides = listOf(PastRide(today.minusDays(5), hardSeconds = 0))
+        val advice = TrainingAdvisor.advise(planSettings, rides, null, today, health = health)
+        HomeScreen(
+            HomeContent(
+                today = Today(null, advice, advice.workout?.let { WorkoutEntry(null, it) }, health = health),
+            ),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+        )
+    }
+
+    private fun outsideRide(daysAgo: Long, minutes: Int) =
+        Activity(planStart.plusDays(9 - daysAgo), TimeSpan(0, minutes * 60_000L), isRide = true)
+
+    @Test fun homeShortSleep() = capture("home-health-sleep") {
+        HomeWithHealth(HealthData(listOf(outsideRide(2, 45)), lastNightSleep = 4.hours + 40.minutes))
+    }
+
+    @Test fun homeRaisedHeartRate() = capture("home-health-heart-rate") {
+        HomeWithHealth(HealthData(restingHeartRate = RestingHeartRate(61, 51)))
+    }
+
+    @Test fun homeLongRideYesterday() = capture("home-health-ride") {
+        HomeWithHealth(HealthData(listOf(outsideRide(1, 135))))
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun homeExercisedTodaySmallPhone() = capture("home-health-today-small") {
+        HomeWithHealth(HealthData(listOf(outsideRide(0, 80))))
+    }
+
+    private fun settingsWithHealth(name: String, health: HealthSetting) = capture(name, scrollTo = "Restore backup") {
+        SettingsScreen(
+            RiderSettings(ftpWatts = 250, weightKg = 75.0),
+            SettingsActions({ _, _ -> }, {}, {}, {}),
+            health = health,
+        )
+    }
+
+    @Test fun settingsHealthOff() = settingsWithHealth("settings-health-off", HealthSetting(HealthAvailability.AVAILABLE))
+
+    @Test fun settingsHealthOn() = settingsWithHealth(
+        "settings-health-on",
+        HealthSetting(HealthAvailability.AVAILABLE, isOn = true, setOf(HealthAccess.EXERCISE, HealthAccess.SLEEP)),
+    )
+
+    @Test fun settingsHealthMissing() =
+        settingsWithHealth("settings-health-missing", HealthSetting(HealthAvailability.UNSUPPORTED))
 
     @Test fun planPreview() = capture("plan-preview") { Plan(null, planStart, emptyList()) }
 

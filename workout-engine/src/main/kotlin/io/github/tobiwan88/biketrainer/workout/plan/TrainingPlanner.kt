@@ -21,6 +21,12 @@ data class PlanSlot(val kind: WorkoutKind, val workout: Workout, val isDone: Boo
 /** [index] counts from 0. */
 data class PlanWeek(val index: Int, val firstDay: LocalDate, val slots: List<PlanSlot>, val isEasier: Boolean)
 
+/** Ticks off rides made outside, which count in the week but do not move the plan up. */
+fun PlanWeek.withOutsideRides(days: List<LocalDate>): PlanWeek {
+    val inWeek = days.count { it >= firstDay && it < firstDay.plusWeeks(1) }
+    return copy(slots = WeekShape.tickEasy(slots, inWeek))
+}
+
 /**
  * Builds the weeks of a plan. Hard rides get longer first and harder after that, and the last week is
  * easier, with shorter rides. Both are rules of thumb.

@@ -40,13 +40,19 @@ class SettingsActions(
     val restoreBackup: () -> Unit,
     val back: () -> Unit,
     val endComeback: () -> Unit = {},
+    val health: HealthActions = HealthActions(),
 )
 
 /** [comebackPercent] is set while workouts start lower after a break. */
 data class IntensitySetting(val percent: Int = 100, val comebackPercent: Int? = null)
 
 @Composable
-fun SettingsScreen(settings: RiderSettings, actions: SettingsActions, intensity: IntensitySetting = IntensitySetting()) {
+fun SettingsScreen(
+    settings: RiderSettings,
+    actions: SettingsActions,
+    intensity: IntensitySetting = IntensitySetting(),
+    health: HealthSetting = HealthSetting(),
+) {
     val ftp = rememberSaveable { mutableStateOf(settings.ftpWatts.toString()) }
     val weight = rememberSaveable { mutableStateOf(settings.weightKg.toInput()) }
     val difficulty = rememberSaveable { mutableStateOf("${settings.trainerDifficultyPercent}") }
@@ -97,6 +103,7 @@ fun SettingsScreen(settings: RiderSettings, actions: SettingsActions, intensity:
         NumberField(R.string.grade_smoothing, R.string.grade_smoothing_hint, smoothing)
         NumberField(R.string.max_grade, R.string.max_grade_hint, maxGrade)
         CheckRow(R.string.online_map, onlineMap) { onlineMap = it }
+        HealthSection(health, actions.health)
         Text(stringResource(R.string.backup), style = MaterialTheme.typography.titleLarge)
         OutlineButton(stringResource(R.string.export_backup), Modifier.fillMaxWidth(), actions.exportBackup)
         OutlineButton(stringResource(R.string.restore_backup), Modifier.fillMaxWidth(), actions.restoreBackup)

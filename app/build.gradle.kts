@@ -66,9 +66,11 @@ dependencies {
     implementation(project(":ui"))
     implementation(project(":workout-engine"))
     implementation(libs.activity.compose)
+    implementation(libs.health.connect)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.maplibre)
+    testImplementation(libs.coroutines.test)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.robolectric)
 }

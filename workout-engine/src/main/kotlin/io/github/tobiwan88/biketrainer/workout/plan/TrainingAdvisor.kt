@@ -1,6 +1,7 @@
 package io.github.tobiwan88.biketrainer.workout.plan
 
 import io.github.tobiwan88.biketrainer.domain.Condition
+import io.github.tobiwan88.biketrainer.domain.HealthData
 import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.TrainingPlan
@@ -9,6 +10,7 @@ import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind.ENDURANCE
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind.RECOVERY
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind.SHORT_INTERVALS
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind.SWEET_SPOT
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind.TEMPO
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -25,13 +27,31 @@ enum class Reason {
     AFTER_BREAK,
     NEXT_IN_WEEK,
     WEEK_DONE,
+
+    /** These come from Health Connect. */
+    EXERCISED_TODAY,
+    AFTER_LONG_ACTIVITY,
+    ACTIVE_ENOUGH,
+    SHORT_SLEEP,
+    RAISED_HEART_RATE,
 }
 
 /** [kind] is null for a rest day. */
 data class Suggestion(val kind: WorkoutKind?, val reason: Reason)
 
-/** [workout] is null for a rest day, [planWeek] without a running plan. */
-data class Advice(val today: Suggestion, val workout: Workout?, val week: List<PlanSlot>, val planWeek: PlanWeek?)
+/**
+ * [workout] is null for a rest day, [planWeek] without a running plan. [isHeldBack] if Health Connect
+ * gives a reason against anything hard today, whether or not it changed the suggestion.
+ * [hasOutsideRides] if rides known from there alone are ticked off in [week].
+ */
+data class Advice(
+    val today: Suggestion,
+    val workout: Workout?,
+    val week: List<PlanSlot>,
+    val planWeek: PlanWeek?,
+    val isHeldBack: Boolean = false,
+    val hasOutsideRides: Boolean = false,
+)
 
 /**
  * Plain rules, first match wins. Keeping most rides easy with one or two hard ones is backed by trials;
@@ -44,17 +64,42 @@ object TrainingAdvisor {
         condition: Condition?,
         today: LocalDate,
         plan: TrainingPlan? = null,
+        health: HealthData? = null,
     ): Advice {
-        val planWeek = plan?.weekOf(today)?.let { TrainingPlanner.weeks(plan, settings, rides, today)[it] }
-        val week = planWeek?.slots ?: calendarWeek(settings, rides, today)
+        val ownPlanWeek = plan?.weekOf(today)?.let { TrainingPlanner.weeks(plan, settings, rides, today)[it] }
+        val ownWeek = ownPlanWeek?.slots ?: calendarWeek(settings, rides, today)
+        val outsideRides = health?.let(HealthRules::outsideRideDays).orEmpty()
+        val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val planWeek = ownPlanWeek?.withOutsideRides(outsideRides.filter { it <= today })
+        val week = planWeek?.slots ?: WeekShape.tickEasy(ownWeek, outsideRides.count { it in monday..today })
         val minutes = plan?.takeIf { planWeek != null }?.minutesPerRide ?: settings.minutesPerRide
-        val suggestion = suggest(settings, rides, condition, today, week)
+
+        val own = suggest(settings, rides, condition, today, ownWeek)
+        // Health Connect never speaks over how the rider feels, and never makes today harder.
+        val hints = if (health == null || condition == Condition.ILL || condition == Condition.TIRED) {
+            emptyList()
+        } else {
+            val hardRideDays = rides.filter { it.isHard }.map { it.day }
+            HealthRules.suggestions(health, hardRideDays, today) + suggest(settings, rides, condition, today, week)
+        }
+        val suggestion = (listOf(own) + hints).minBy { it.demand }
         val workout = suggestion.kind?.let { kind ->
             val slot = week.firstOrNull { it.kind == kind && !it.isDone } ?: week.firstOrNull { it.kind == kind }
             slot?.workout ?: WorkoutCatalogue.pick(kind, minutes)
         }
-        return Advice(suggestion, workout, week, planWeek)
+        val isHeldBack = hints.any { it.reason in HELD_BACK }
+        return Advice(suggestion, workout, week, planWeek, isHeldBack, hasOutsideRides = week != ownWeek)
     }
+
+    /** How much a suggestion asks of the rider, from nothing on a rest day to a hard ride. */
+    internal val Suggestion.demand: Int
+        get() = when {
+            kind == null -> 0
+            kind.isHard -> 4
+            kind == TEMPO -> 3
+            kind == ENDURANCE -> 2
+            else -> 1
+        }
 
     private fun suggest(
         settings: RiderSettings,
@@ -89,6 +134,13 @@ object TrainingAdvisor {
         return WeekShape.tick(planned, rides.filter { it.day in monday..today })
     }
 
-    private const val MAX_HARD_PER_WEEK = 2
+    internal const val MAX_HARD_PER_WEEK = 2
     private const val BREAK_DAYS = 14
+    private val HELD_BACK = setOf(
+        Reason.EXERCISED_TODAY,
+        Reason.AFTER_LONG_ACTIVITY,
+        Reason.ACTIVE_ENOUGH,
+        Reason.SHORT_SLEEP,
+        Reason.RAISED_HEART_RATE,
+    )
 }

@@ -38,6 +38,7 @@ import io.github.tobiwan88.biketrainer.workout.plan.PlanSlot
 import io.github.tobiwan88.biketrainer.workout.plan.PlanWeek
 import io.github.tobiwan88.biketrainer.workout.plan.Reason
 import io.github.tobiwan88.biketrainer.workout.plan.TrainingPlanner
+import io.github.tobiwan88.biketrainer.workout.plan.withOutsideRides
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -51,6 +52,10 @@ data class PlanContent(
     val ftpTests: List<WorkoutEntry>,
     /** Why today's suggestion is what it is. */
     val todayReason: Reason,
+    /** Days of rides known from Health Connect alone. */
+    val outsideRideDays: List<LocalDate> = emptyList(),
+    /** Health Connect gives a reason against anything hard today. */
+    val isHeldBack: Boolean = false,
 )
 
 /** [start] also restarts a running plan. */
@@ -68,7 +73,9 @@ fun PlanScreen(content: PlanContent, actions: PlanScreenActions) {
     val isOver = content.plan != null && running == null
     // Without a running plan, the weeks show what starting today would look like.
     val shown = running ?: TrainingPlan.of(content.settings, content.today, chosenWeeks)
+    val outside = content.outsideRideDays.filter { it <= content.today }
     val weeks = TrainingPlanner.weeks(shown, content.settings, content.rides, content.today)
+        .map { it.withOutsideRides(outside) }
     val current = running?.weekOf(content.today)
     Page(
         stringResource(R.string.training_plan),
@@ -105,7 +112,8 @@ fun PlanScreen(content: PlanContent, actions: PlanScreenActions) {
         Quiet(stringResource(R.string.plan_rules))
         val isFirstWeek = current == null || (current == 0 && weeks.first().slots.none { it.isDone })
         // The tests are all-out efforts, so only for a day without a reason to hold back.
-        val isFresh = content.todayReason == Reason.NEXT_IN_WEEK || content.todayReason == Reason.WEEK_DONE
+        val isFresh = !content.isHeldBack &&
+            (content.todayReason == Reason.NEXT_IN_WEEK || content.todayReason == Reason.WEEK_DONE)
         when {
             content.settings.needsMedicalClearance -> Quiet(stringResource(R.string.reason_medical))
             isFresh && (isFirstWeek || current == shown.weeks - 1) -> FtpTests(content.ftpTests, actions.openWorkout)

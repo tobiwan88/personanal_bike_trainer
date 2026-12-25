@@ -12,11 +12,13 @@ import io.github.tobiwan88.biketrainer.domain.Adaptation
 import io.github.tobiwan88.biketrainer.domain.Comeback
 import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.FtpTest
+import io.github.tobiwan88.biketrainer.domain.HealthData
 import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.ProposalKind
 import io.github.tobiwan88.biketrainer.domain.Ride
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
+import io.github.tobiwan88.biketrainer.domain.TimeSpan
 import io.github.tobiwan88.biketrainer.domain.Trainer
 import io.github.tobiwan88.biketrainer.domain.TrainingPlan
 import io.github.tobiwan88.biketrainer.domain.TrainingWeek
@@ -25,6 +27,7 @@ import io.github.tobiwan88.biketrainer.ftms.FtmsTrainer
 import io.github.tobiwan88.biketrainer.ftms.GattFtmsTransport
 import io.github.tobiwan88.biketrainer.gatt.BluetoothPeripheral
 import io.github.tobiwan88.biketrainer.gatt.BluetoothScanner
+import io.github.tobiwan88.biketrainer.health.HealthConnect
 import io.github.tobiwan88.biketrainer.heartrate.HeartRateStrap
 import io.github.tobiwan88.biketrainer.map.forgetMapTiles
 import io.github.tobiwan88.biketrainer.ride.ActiveRide
@@ -55,6 +58,7 @@ import io.github.tobiwan88.biketrainer.storage.workout.load
 import io.github.tobiwan88.biketrainer.storage.workout.update
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
+import io.github.tobiwan88.biketrainer.ui.home.HealthSetting
 import io.github.tobiwan88.biketrainer.ui.home.HomeContent
 import io.github.tobiwan88.biketrainer.ui.home.NearbyDevice
 import io.github.tobiwan88.biketrainer.ui.home.RouteEntry
@@ -67,6 +71,7 @@ import io.github.tobiwan88.biketrainer.workout.FreeRide
 import io.github.tobiwan88.biketrainer.workout.WorkoutRide
 import io.github.tobiwan88.biketrainer.workout.plan.AdaptationInput
 import io.github.tobiwan88.biketrainer.workout.plan.AdaptationRules
+import io.github.tobiwan88.biketrainer.workout.plan.HealthRules
 import io.github.tobiwan88.biketrainer.workout.plan.Proposal
 import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCatalogue
@@ -118,6 +123,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val scanner = BluetoothScanner(application)
     private val backup = DatabaseBackup(application, database)
     private val importer = FileImporter(application, database)
+    private val healthConnect = HealthConnect.of(application)
+    private val health = MutableStateFlow(healthConnect.current())
+    private var readingHealth: Job? = null
 
     /** Imported routes never change, so their thumbnails are only read once. */
     private val routeOutlines = mutableMapOf<Long, Route>()
@@ -143,6 +151,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         .observeRides(SHORTEST_RIDE.inWholeMilliseconds)
         .map { rows -> rows.map { it.toPastRide() } }
 
+    val healthSetting: StateFlow<HealthSetting> = health.map { it.setting }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), health.value.setting)
+
+    /** What Health Connect adds to the rides known here. */
+    private val healthHint: Flow<HealthData?> = combine(health, database.sessions().observeFinished()) { state, rides ->
+        state.data?.withoutDuplicates(rides.map { TimeSpan(it.startedAtMs, it.endedAtMs) })
+    }
+
     private val todayCard: Flow<Today> = flow {
         val today = LocalDate.now()
         val oldestEvidence = today.minusDays(AdaptationRules.LOOKBACK_DAYS).atStartOfDay(ZoneId.systemDefault())
@@ -157,16 +173,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             pastRides,
             database.checkIns().observe(today.toEpochDay()),
             database.trainingPlan().observePlan(),
-            evidence,
-        ) { settings, rides, checkIn, plan, evidence ->
+            combine(evidence, healthHint, ::Pair),
+        ) { settings, rides, checkIn, plan, (evidence, health) ->
             val condition = checkIn?.let { Condition.valueOf(it.condition) }
-            val advice = TrainingAdvisor.advise(settings, rides, condition, today, plan)
+            val advice = TrainingAdvisor.advise(settings, rides, condition, today, plan, health)
             val suggested = advice.workout?.let { WorkoutEntry(null, it, kind = advice.today.kind) }
             val rideDays = rides.map { it.day }
             val (adaptation, records, ftpChanges) = evidence
             val input = AdaptationInput(settings, adaptation, rideDays, records, ftpChanges, condition, today)
             val intensity = AdaptationRules.intensityPercent(settings, adaptation, rideDays, today)
-            Today(condition, advice, suggested, plan, AdaptationRules.propose(input), intensity)
+            Today(condition, advice, suggested, plan, AdaptationRules.propose(input), intensity, health)
         }
         emitAll(advised)
     }
@@ -223,7 +239,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         pastRides,
         todayCard,
     ) { settings, plan, rides, today ->
-        PlanContent(settings, plan, rides, LocalDate.now(), ftpTests, today.advice.today.reason)
+        PlanContent(
+            settings,
+            plan,
+            rides,
+            LocalDate.now(),
+            ftpTests,
+            today.advice.today.reason,
+            today.health?.let(HealthRules::outsideRideDays).orEmpty(),
+            today.advice.isHeldBack,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     val progress: StateFlow<ProgressContent> = combine(
@@ -237,6 +262,26 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch { rides.finishedSessions.collect(::openSession) }
+    }
+
+    /** Only called with the app in front: Health Connect refuses to be read from the background. */
+    fun refreshHealth() {
+        readingHealth?.cancel()
+        readingHealth = viewModelScope.launch { health.value = healthConnect.read() }
+    }
+
+    fun turnHealthConnectOff() {
+        healthConnect.isOn = false
+        refreshHealth()
+    }
+
+    /** After the rider answered the request: it is on if anything is allowed. */
+    fun healthPermissionsAnswered() {
+        viewModelScope.launch {
+            healthConnect.isOn = healthConnect.allowed().isNotEmpty()
+            if (!healthConnect.isOn) messageQueue.send(app.getString(R.string.health_not_allowed))
+            refreshHealth()
+        }
     }
 
     fun navigateTo(destination: HomeDestination) {

@@ -1,6 +1,6 @@
 # Bike Trainer
 
-Android app that rides workouts and GPX routes on a Bluetooth (FTMS) smart trainer. Local-first: no account, no tracking; the online map is opt-in.
+Android app that rides workouts and GPX routes on a Bluetooth (FTMS) smart trainer. Local-first: no account, no tracking; the online map and reading Health Connect are opt-in.
 
 ## Build
 

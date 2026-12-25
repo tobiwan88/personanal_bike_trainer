@@ -171,6 +171,21 @@
     <string name="restore_existing">Restore an existing backup</string>
     <string name="restore_hint">Restoring replaces everything in the app and restarts it.</string>
 
+    <string name="health_connect">Health Connect</string>
+    <string name="health_use">Use Health Connect as a hint</string>
+    <string name="health_detail">Reads exercise, sleep and resting heart rate while the app is open. It can make today’s suggestion easier, never harder. Nothing is written, stored or sent.</string>
+    <string name="health_rules">Rules of thumb, not medical advice: an hour or more of exercise, other than walks and yoga, counts like a hard ride. Under 6 hours of sleep, or a resting heart rate 7 bpm above your usual, means nothing hard. Rides of 30 minutes or more count as easy rides of your week.</string>
+    <string name="health_allowed">Allowed: %1$s.</string>
+    <string name="health_nothing_allowed">No access, so nothing is read.</string>
+    <string name="health_exercise">exercise</string>
+    <string name="health_sleep">sleep</string>
+    <string name="health_resting_heart_rate">resting heart rate</string>
+    <string name="health_allow">Allow access</string>
+    <string name="health_not_allowed">No access was allowed. You can allow it in Health Connect.</string>
+    <string name="health_manage">Manage in Health Connect</string>
+    <string name="health_unsupported">Health Connect is not available on this phone.</string>
+    <string name="health_needs_update">Health Connect has to be installed or updated first.</string>
+
     <string name="about">About</string>
     <string name="about_privacy_licences">About, privacy and licences</string>
     <string name="version">Version %1$s</string>
@@ -180,6 +195,7 @@
     <string name="privacy_local">Your settings, including your weight and your answer to the health question, rides, workouts and routes stay on this phone. There is no account, no advertising, no analytics and no tracking. Android’s cloud backup is turned off for this app.</string>
     <string name="privacy_bluetooth">Bluetooth is only used to find and control your trainer and heart rate strap. Your location is never used.</string>
     <string name="privacy_map">The online map is off unless you turn it on in the settings. It loads map tiles from openfreemap.org, whose server then sees your IP address, your app and Android version and which area your route is in. Turning it off deletes the loaded tiles.</string>
+    <string name="privacy_health">Health Connect is off unless you turn it on in the settings. The app then reads exercise sessions, sleep and resting heart rate from it while it is open, only to make today’s suggestion and count your week. It writes nothing there, and neither stores, backs up nor sends what it read. You can turn it off or take the access back at any time.</string>
     <string name="privacy_sharing">Apart from that map, data only leaves the phone when you export a ride or a backup, to a place you choose. Files are only read when you pick them.</string>
     <string name="privacy_deleting">Delete single rides, workouts and routes in the app. Uninstalling removes everything except the files you exported.</string>
     <string name="map_data">Map data</string>
@@ -215,6 +231,12 @@
     <string name="reason_after_break">Two weeks or more without a ride: start easy.</string>
     <string name="reason_next">Next open ride of your week.</string>
     <string name="reason_week_done">Your week is done. Anything more stays easy.</string>
+    <string name="reason_exercised_today">Health Connect shows that you already exercised today.</string>
+    <string name="reason_after_long_activity">Health Connect shows an hour or more of exercise yesterday, today stays easy.</string>
+    <string name="reason_active_enough">Two hard or long sessions in the last week, counting Health Connect: today stays easy.</string>
+    <string name="reason_short_sleep">Health Connect has %1$d h %2$d min of sleep last night, so nothing hard today.</string>
+    <string name="reason_raised_heart_rate">Your resting heart rate in Health Connect is %1$d bpm, usually %2$d, so nothing hard today.</string>
+    <string name="outside_rides">Rides from Health Connect count as easy rides.</string>
     <string name="training">Training</string>
     <string name="goal_ftp">Raise FTP</string>
     <string name="goal_fitness">Stay fit</string>

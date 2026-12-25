@@ -29,7 +29,7 @@ private enum class Licence(val title: Int, val text: Int) {
 
 /** What the app is, what happens to the rider's data and whose work it builds on. */
 @Composable
-internal fun AboutScreen(back: () -> Unit) {
+fun AboutScreen(back: () -> Unit) {
     var licence by rememberSaveable { mutableStateOf<Licence?>(null) }
     BackHandler { if (licence == null) back() else licence = null }
     licence?.let { return LicenceScreen(it) { licence = null } }
@@ -44,6 +44,7 @@ internal fun AboutScreen(back: () -> Unit) {
         Text(stringResource(R.string.privacy_local))
         Text(stringResource(R.string.privacy_bluetooth))
         Text(linked(stringResource(R.string.privacy_map), "openfreemap.org" to "https://openfreemap.org"))
+        Text(stringResource(R.string.privacy_health))
         Text(stringResource(R.string.privacy_sharing))
         Text(stringResource(R.string.privacy_deleting))
         Heading(R.string.map_data)

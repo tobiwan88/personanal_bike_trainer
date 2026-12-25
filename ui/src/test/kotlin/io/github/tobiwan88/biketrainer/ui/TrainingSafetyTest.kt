@@ -8,12 +8,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.tobiwan88.biketrainer.domain.FtpTest
+import io.github.tobiwan88.biketrainer.domain.HealthAccess
 import io.github.tobiwan88.biketrainer.domain.ProposalKind
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.TrainingPlan
+import io.github.tobiwan88.biketrainer.ui.home.HealthActions
+import io.github.tobiwan88.biketrainer.ui.home.HealthAvailability
+import io.github.tobiwan88.biketrainer.ui.home.HealthSetting
 import io.github.tobiwan88.biketrainer.ui.home.HomeActions
 import io.github.tobiwan88.biketrainer.ui.home.HomeContent
 import io.github.tobiwan88.biketrainer.ui.home.HomeScreen
+import io.github.tobiwan88.biketrainer.ui.home.SettingsActions
+import io.github.tobiwan88.biketrainer.ui.home.SettingsScreen
 import io.github.tobiwan88.biketrainer.ui.home.Today
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListActions
@@ -62,6 +68,42 @@ class TrainingSafetyTest {
             val test = compose.onNodeWithText("FTP ramp test")
             if (reason == Reason.NEXT_IN_WEEK || reason == Reason.WEEK_DONE) test.assertExists() else test.assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun `the plan offers no FTP test while Health Connect holds back`() {
+        showPlan()
+
+        plan = PlanContent(settings, TrainingPlan.of(settings, start, 5), emptyList(), start, ftpTests, Reason.NEXT_IN_WEEK, isHeldBack = true)
+
+        compose.onNodeWithText("FTP ramp test").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h892dp")
+    fun `Health Connect is turned on and off from the settings`() {
+        var health by mutableStateOf(HealthSetting(HealthAvailability.AVAILABLE))
+        val asked = mutableListOf<String>()
+        val actions = HealthActions({ asked += "on" }, { asked += "off" }, { asked += "allow" }, { asked += "manage" })
+        compose.setContent {
+            BikeTrainerTheme { SettingsScreen(settings, SettingsActions({ _, _ -> }, {}, {}, {}, health = actions), health = health) }
+        }
+        fun tap(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
+
+        tap("Use Health Connect as a hint")
+        compose.onNodeWithText("Allow access").assertDoesNotExist()
+        health = health.copy(isOn = true, allowed = setOf(HealthAccess.SLEEP))
+        compose.onNodeWithText("Allowed: sleep.").assertExists()
+        tap("Allow access")
+        tap("Use Health Connect as a hint")
+        tap("Manage in Health Connect")
+
+        assertEquals(listOf("on", "allow", "off", "manage"), asked)
+
+        health = health.copy(allowed = emptySet())
+        compose.onNodeWithText("No access, so nothing is read.").assertExists()
+        health = HealthSetting(HealthAvailability.UNSUPPORTED)
+        compose.onNodeWithText("Use Health Connect as a hint").assertDoesNotExist()
     }
 
     @Test

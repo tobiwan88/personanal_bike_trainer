@@ -1,12 +1,47 @@
 Apache License 2.0 (full text under "Bike Trainer"):
-Android Jetpack libraries, Guava ListenableFuture: The Android Open Source Project and Google.
+Android Jetpack libraries, Guava and Error Prone, J2ObjC annotations: The Android Open Source Project and Google.
 Kotlin, kotlinx.coroutines, kotlinx.serialization, JetBrains annotations: JetBrains s.r.o.
 OkHttp, Okio: Square, Inc.
 Gson: Google Inc.
 Timber: Jake Wharton.
 JSpecify: The JSpecify Authors.
+JSR 305 annotations (also offered under BSD): The JSR 305 expert group.
 
 OkHttp ships the Public Suffix List (https://publicsuffix.org), under the Mozilla Public License 2.0 (https://mozilla.org/MPL/2.0/).
+
+Protocol Buffers, part of the Health Connect library:
+
+BSD 3-Clause License
+
+Copyright 2008 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of Google Inc. nor the names of its contributors may be used
+  to endorse or promote products derived from this software without specific
+  prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Checker Framework qualifiers, under the MIT License below:
+Copyright 2004-present by the Checker Framework developers.
 
 MapLibre GeoJSON and Turf for Java:
 

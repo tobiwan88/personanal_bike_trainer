@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.domain.Condition
+import io.github.tobiwan88.biketrainer.domain.HealthData
 import io.github.tobiwan88.biketrainer.domain.TrainingPlan
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
@@ -26,7 +27,7 @@ import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind
 
 /**
  * [suggested] is null on a rest day, [plan] if the rider has not started one. [intensityPercent] is what
- * workouts start with.
+ * workouts start with. [health] is what the suggestion may refer to.
  */
 data class Today(
     val condition: Condition?,
@@ -35,6 +36,7 @@ data class Today(
     val plan: TrainingPlan? = null,
     val proposal: Proposal? = null,
     val intensityPercent: Int = 100,
+    val health: HealthData? = null,
 )
 
 internal fun LazyListScope.today(today: Today, actions: HomeActions) {
@@ -50,7 +52,7 @@ internal fun LazyListScope.today(today: Today, actions: HomeActions) {
             if (today.suggested == null) {
                 Text(stringResource(R.string.rest), style = MaterialTheme.typography.headlineSmall)
             }
-            Quiet(stringResource(today.advice.today.reason.text))
+            Quiet(reasonText(today.advice.today.reason, today.health))
             if (today.intensityPercent != 100) {
                 Quiet(stringResource(R.string.workouts_start_at, today.intensityPercent))
             }
@@ -79,6 +81,7 @@ internal fun LazyListScope.today(today: Today, actions: HomeActions) {
     item {
         Column {
             if (planWeek?.isEasier == true) Quiet(stringResource(R.string.easier_week))
+            if (today.advice.hasOutsideRides) Quiet(stringResource(R.string.outside_rides))
             today.advice.week.forEach { slot ->
                 if (planWeek == null) {
                     SlotRow(stringResource(slot.kind.label), slot)
@@ -123,6 +126,18 @@ private val WorkoutKind.label: Int
         WorkoutKind.SHORT_INTERVALS -> R.string.kind_short_intervals
     }
 
+@Composable
+private fun reasonText(reason: Reason, health: HealthData?): String = when (reason) {
+    // Only Health Connect leads to these two, so what they quote is there.
+    Reason.SHORT_SLEEP -> requireNotNull(health?.lastNightSleep).toComponents { hours, minutes, _, _ ->
+        stringResource(R.string.reason_short_sleep, hours.toInt(), minutes)
+    }
+    Reason.RAISED_HEART_RATE -> requireNotNull(health?.restingHeartRate).let {
+        stringResource(R.string.reason_raised_heart_rate, it.bpm, it.usualBpm)
+    }
+    else -> stringResource(reason.text)
+}
+
 private val Reason.text: Int
     get() = when (this) {
         Reason.ILL -> R.string.reason_ill
@@ -134,4 +149,9 @@ private val Reason.text: Int
         Reason.AFTER_BREAK -> R.string.reason_after_break
         Reason.NEXT_IN_WEEK -> R.string.reason_next
         Reason.WEEK_DONE -> R.string.reason_week_done
+        Reason.EXERCISED_TODAY -> R.string.reason_exercised_today
+        Reason.AFTER_LONG_ACTIVITY -> R.string.reason_after_long_activity
+        Reason.ACTIVE_ENOUGH -> R.string.reason_active_enough
+        Reason.SHORT_SLEEP -> R.string.reason_short_sleep
+        Reason.RAISED_HEART_RATE -> R.string.reason_raised_heart_rate
     }

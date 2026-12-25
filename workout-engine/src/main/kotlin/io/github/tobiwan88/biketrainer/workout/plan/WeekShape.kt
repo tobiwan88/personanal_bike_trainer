@@ -30,6 +30,12 @@ internal object WeekShape {
         }
     }
 
+    /** Rides of which only the day is known tick off easy slots, never a hard one. */
+    fun tickEasy(slots: List<PlanSlot>, rides: Int): List<PlanSlot> {
+        var left = rides
+        return slots.map { if (!it.isDone && !it.kind.isHard && left-- > 0) it.copy(isDone = true) else it }
+    }
+
     /**
      * A ride ticks off the slot of the workout it was. Of the other rides, a hard one ticks off a hard
      * slot, any other one an easy slot.

@@ -15,9 +15,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
+import io.github.tobiwan88.biketrainer.health.HealthConnect
 import io.github.tobiwan88.biketrainer.map.mapBackdrop
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.detail.PlanActions
@@ -30,6 +34,7 @@ import io.github.tobiwan88.biketrainer.ui.editor.WorkoutEditorScreen
 import io.github.tobiwan88.biketrainer.ui.home.DevicePickerActions
 import io.github.tobiwan88.biketrainer.ui.home.DevicePickerScreen
 import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
+import io.github.tobiwan88.biketrainer.ui.home.HealthActions
 import io.github.tobiwan88.biketrainer.ui.home.HomeActions
 import io.github.tobiwan88.biketrainer.ui.home.HomeContent
 import io.github.tobiwan88.biketrainer.ui.home.HomeScreen
@@ -49,6 +54,10 @@ import kotlinx.coroutines.flow.Flow
 
 @Composable
 fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshHealth()
+        onPauseOrDispose {}
+    }
     val settingsState by viewModel.settings.collectAsStateWithLifecycle()
     val settings = when (val state = settingsState) {
         SettingsState.Loading -> return
@@ -231,6 +240,7 @@ private fun rememberRestore(viewModel: HomeViewModel, restartApp: () -> Unit): (
 private fun SettingsRoute(viewModel: HomeViewModel, settings: RiderSettings, restartApp: () -> Unit) {
     val exportPicker = rememberLauncherForActivityResult(CreateDocument(BINARY)) { it?.let(viewModel::exportBackup) }
     val intensity by viewModel.intensity.collectAsStateWithLifecycle()
+    val health by viewModel.healthSetting.collectAsStateWithLifecycle()
     SettingsScreen(
         settings,
         SettingsActions(
@@ -239,8 +249,25 @@ private fun SettingsRoute(viewModel: HomeViewModel, settings: RiderSettings, res
             restoreBackup = rememberRestore(viewModel, restartApp),
             back = { viewModel.navigateTo(HomeDestination.Overview) },
             endComeback = viewModel::endComeback,
+            health = rememberHealthActions(viewModel),
         ),
         IntensitySetting(intensity.chosen, intensity.comeback),
+        health,
+    )
+}
+
+@Composable
+private fun rememberHealthActions(viewModel: HomeViewModel): HealthActions {
+    val context = LocalContext.current
+    val request = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {
+        viewModel.healthPermissionsAnswered()
+    }
+    val ask = { request.launch(HealthConnect.PERMISSIONS) }
+    return HealthActions(
+        turnOn = ask,
+        turnOff = viewModel::turnHealthConnectOff,
+        allow = ask,
+        manage = { context.startActivity(HealthConnect.manageIntent(context)) },
     )
 }
 
