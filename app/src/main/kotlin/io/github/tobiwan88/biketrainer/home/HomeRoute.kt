@@ -11,22 +11,26 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestMultiple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
-import io.github.tobiwan88.biketrainer.ui.DevicePickerActions
-import io.github.tobiwan88.biketrainer.ui.DevicePickerScreen
-import io.github.tobiwan88.biketrainer.ui.DeviceSearch
-import io.github.tobiwan88.biketrainer.ui.HomeActions
-import io.github.tobiwan88.biketrainer.ui.HomeScreen
-import io.github.tobiwan88.biketrainer.ui.NearbyDevice
+import io.github.tobiwan88.biketrainer.ui.home.DevicePickerActions
+import io.github.tobiwan88.biketrainer.ui.home.DevicePickerScreen
+import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
+import io.github.tobiwan88.biketrainer.ui.home.HomeActions
+import io.github.tobiwan88.biketrainer.ui.home.HomeContent
+import io.github.tobiwan88.biketrainer.ui.home.HomeScreen
+import io.github.tobiwan88.biketrainer.ui.home.NearbyDevice
 import io.github.tobiwan88.biketrainer.ui.R
-import io.github.tobiwan88.biketrainer.ui.SettingsActions
-import io.github.tobiwan88.biketrainer.ui.SettingsScreen
+import io.github.tobiwan88.biketrainer.ui.detail.PlanActions
+import io.github.tobiwan88.biketrainer.ui.detail.RoutePlanScreen
+import io.github.tobiwan88.biketrainer.ui.detail.SessionActions
+import io.github.tobiwan88.biketrainer.ui.detail.SessionScreen
+import io.github.tobiwan88.biketrainer.ui.detail.WorkoutPlanScreen
+import io.github.tobiwan88.biketrainer.ui.home.SettingsActions
+import io.github.tobiwan88.biketrainer.ui.home.SettingsScreen
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
@@ -40,49 +44,83 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
     if (settings == null) return SettingsRoute(viewModel, null, restartApp)
 
     val destination by viewModel.destination.collectAsStateWithLifecycle()
-    BackHandler(destination != HomeDestination.HOME) { viewModel.navigateTo(HomeDestination.HOME) }
-    when (destination) {
-        HomeDestination.HOME -> HomeContentRoute(viewModel)
-        HomeDestination.SETTINGS -> SettingsRoute(viewModel, settings, restartApp)
-        HomeDestination.TRAINER -> DevicePickerRoute(
-            title = stringResource(R.string.trainer),
+    val content by viewModel.content.collectAsStateWithLifecycle()
+    val toOverview = { viewModel.navigateTo(HomeDestination.Overview) }
+    BackHandler(destination != HomeDestination.Overview, toOverview)
+
+    when (val current = destination) {
+        HomeDestination.Overview -> OverviewRoute(viewModel, content)
+        HomeDestination.Settings -> SettingsRoute(viewModel, settings, restartApp)
+        HomeDestination.TrainerPicker -> DevicePickerRoute(
+            title = stringResource(R.string.choose_trainer),
+            hint = stringResource(R.string.search_trainer_hint),
             withoutDevice = stringResource(R.string.simulated_trainer),
             search = viewModel::searchTrainers,
             select = viewModel::selectTrainer,
+            back = toOverview,
         )
-        HomeDestination.STRAP -> DevicePickerRoute(
-            title = stringResource(R.string.heart_rate_strap),
-            withoutDevice = stringResource(R.string.none),
+        HomeDestination.StrapPicker -> DevicePickerRoute(
+            title = stringResource(R.string.choose_strap),
+            hint = stringResource(R.string.search_strap_hint),
+            withoutDevice = stringResource(R.string.no_strap),
             search = viewModel::searchStraps,
             select = viewModel::selectStrap,
+            back = toOverview,
         )
+        is HomeDestination.WorkoutPlan -> WorkoutPlanScreen(
+            current.workout,
+            settings.ftpWatts,
+            content.trainerName,
+            PlanActions(
+                start = { viewModel.rideWorkout(current, settings) },
+                delete = current.id?.let { id -> { viewModel.deleteWorkout(id) } },
+                back = toOverview,
+            ),
+        )
+        is HomeDestination.RoutePlan -> RoutePlanScreen(
+            current.route,
+            settings.trainerDifficultyPercent,
+            content.trainerName,
+            PlanActions(
+                start = { viewModel.rideRoute(current, settings) },
+                delete = { viewModel.deleteRoute(current.id) },
+                back = toOverview,
+            ),
+        )
+        is HomeDestination.Session -> SessionRoute(viewModel, current, toOverview)
     }
 }
 
 @Composable
-private fun HomeContentRoute(viewModel: HomeViewModel) {
-    val content by viewModel.content.collectAsStateWithLifecycle()
-    var exportedSessionId by rememberSaveable { mutableStateOf<Long?>(null) }
+private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent) {
     val importPicker = rememberLauncherForActivityResult(OpenDocument()) { it?.let(viewModel::importFile) }
-    val fitPicker = rememberLauncherForActivityResult(CreateDocument(BINARY)) { document ->
-        exportedSessionId?.let { sessionId -> document?.let { viewModel.exportSession(sessionId, it) } }
-    }
     HomeScreen(
         content,
         HomeActions(
-            chooseTrainer = { viewModel.navigateTo(HomeDestination.TRAINER) },
-            chooseStrap = { viewModel.navigateTo(HomeDestination.STRAP) },
-            openSettings = { viewModel.navigateTo(HomeDestination.SETTINGS) },
+            chooseTrainer = { viewModel.navigateTo(HomeDestination.TrainerPicker) },
+            chooseStrap = { viewModel.navigateTo(HomeDestination.StrapPicker) },
+            openSettings = { viewModel.navigateTo(HomeDestination.Settings) },
             importFile = { importPicker.launch(arrayOf("*/*")) },
-            rideWorkout = viewModel::rideWorkout,
-            deleteWorkout = viewModel::deleteWorkout,
-            rideRoute = viewModel::rideRoute,
-            deleteRoute = viewModel::deleteRoute,
-            exportSession = {
-                exportedSessionId = it.id
-                fitPicker.launch("${it.title}.fit")
-            },
-            deleteSession = viewModel::deleteSession,
+            openWorkout = viewModel::openWorkout,
+            openRoute = viewModel::openRoute,
+            openSession = viewModel::openSession,
+        ),
+    )
+}
+
+@Composable
+private fun SessionRoute(viewModel: HomeViewModel, session: HomeDestination.Session, back: () -> Unit) {
+    val fitPicker = rememberLauncherForActivityResult(CreateDocument(BINARY)) { document ->
+        document?.let { viewModel.exportSession(session.id, it) }
+    }
+    SessionScreen(
+        session.title,
+        session.startedAt,
+        session.samples,
+        SessionActions(
+            exportFit = { fitPicker.launch("${session.title}.fit") },
+            delete = { viewModel.deleteSession(session.id) },
+            back = back,
         ),
     )
 }
@@ -99,6 +137,7 @@ private fun SettingsRoute(viewModel: HomeViewModel, settings: RiderSettings?, re
             save = viewModel::saveSettings,
             exportBackup = { exportPicker.launch("bike-trainer-${LocalDate.now()}.db") },
             restoreBackup = { restorePicker.launch(arrayOf("*/*")) },
+            back = { viewModel.navigateTo(HomeDestination.Overview) },
         ),
     )
 }
@@ -106,9 +145,11 @@ private fun SettingsRoute(viewModel: HomeViewModel, settings: RiderSettings?, re
 @Composable
 private fun DevicePickerRoute(
     title: String,
+    hint: String,
     withoutDevice: String,
     search: () -> Flow<DeviceSearch>,
     select: (NearbyDevice?) -> Unit,
+    back: () -> Unit,
 ) {
     var permissionAnswers by remember { mutableIntStateOf(0) }
     val permissionRequest = rememberLauncherForActivityResult(RequestMultiplePermissions()) { permissionAnswers++ }
@@ -116,6 +157,7 @@ private fun DevicePickerRoute(
     val state by results.collectAsStateWithLifecycle(DeviceSearch.Searching(emptyList()))
     DevicePickerScreen(
         title,
+        hint,
         withoutDevice,
         state,
         DevicePickerActions(
@@ -123,6 +165,7 @@ private fun DevicePickerRoute(
                 permissionRequest.launch(arrayOf(BLUETOOTH_SCAN, BLUETOOTH_CONNECT, POST_NOTIFICATIONS))
             },
             select = select,
+            back = back,
         ),
     )
 }

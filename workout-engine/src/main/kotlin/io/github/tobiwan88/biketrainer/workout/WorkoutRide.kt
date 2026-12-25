@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.updateAndGet
 
 data class WorkoutRideState(
     val playback: WorkoutPlayback,
+    val ftpWatts: Int,
     val loadState: LoadState = LoadState.LinkLost,
 ) : RideState {
     override val clock: RideClock get() = playback.clock
@@ -31,7 +32,7 @@ class WorkoutRide(
     private val loadController: LoadController = LoadController(),
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : Ride {
-    private val mutableState = MutableStateFlow(WorkoutRideState(WorkoutPlayback(workout)))
+    private val mutableState = MutableStateFlow(WorkoutRideState(WorkoutPlayback(workout), ftpWatts))
     override val state: StateFlow<WorkoutRideState> = mutableState.asStateFlow()
 
     override suspend fun run() = trainer.driveRide(timeSource, ::tick)
@@ -52,7 +53,8 @@ class WorkoutRide(
         val next = mutableState.updateAndGet { current ->
             val playback = current.playback.advance(elapsed, linkReady)
             val target = playback.targetLoad(ftpWatts)
-            WorkoutRideState(playback, loadController.next(current.loadState, target, linkReady, telemetry, elapsed))
+            val loadState = loadController.next(current.loadState, target, linkReady, telemetry, elapsed)
+            WorkoutRideState(playback, ftpWatts, loadState)
         }
         trainer.apply(next.load)
         return next.isFinished

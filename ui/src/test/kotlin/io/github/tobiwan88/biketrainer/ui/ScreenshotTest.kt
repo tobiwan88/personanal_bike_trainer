@@ -1,0 +1,209 @@
+package io.github.tobiwan88.biketrainer.ui
+
+import android.graphics.Bitmap
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import io.github.tobiwan88.biketrainer.domain.RideClock
+import io.github.tobiwan88.biketrainer.domain.RideSample
+import io.github.tobiwan88.biketrainer.domain.RiderSettings
+import io.github.tobiwan88.biketrainer.domain.Route
+import io.github.tobiwan88.biketrainer.domain.RoutePoint
+import io.github.tobiwan88.biketrainer.domain.StepTarget.FreeRide
+import io.github.tobiwan88.biketrainer.domain.StepTarget.FtpPercent
+import io.github.tobiwan88.biketrainer.domain.TrainerLink
+import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
+import io.github.tobiwan88.biketrainer.domain.Workout
+import io.github.tobiwan88.biketrainer.domain.WorkoutStep
+import io.github.tobiwan88.biketrainer.route.RouteRideState
+import io.github.tobiwan88.biketrainer.ui.detail.PlanActions
+import io.github.tobiwan88.biketrainer.ui.detail.RoutePlanScreen
+import io.github.tobiwan88.biketrainer.ui.detail.SessionActions
+import io.github.tobiwan88.biketrainer.ui.detail.SessionScreen
+import io.github.tobiwan88.biketrainer.ui.detail.WorkoutPlanScreen
+import io.github.tobiwan88.biketrainer.ui.home.DevicePickerActions
+import io.github.tobiwan88.biketrainer.ui.home.DevicePickerScreen
+import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
+import io.github.tobiwan88.biketrainer.ui.home.HomeActions
+import io.github.tobiwan88.biketrainer.ui.home.HomeContent
+import io.github.tobiwan88.biketrainer.ui.home.HomeScreen
+import io.github.tobiwan88.biketrainer.ui.home.NearbyDevice
+import io.github.tobiwan88.biketrainer.ui.home.RouteEntry
+import io.github.tobiwan88.biketrainer.ui.home.SessionEntry
+import io.github.tobiwan88.biketrainer.ui.home.SettingsActions
+import io.github.tobiwan88.biketrainer.ui.home.SettingsScreen
+import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
+import io.github.tobiwan88.biketrainer.ui.ride.RideActions
+import io.github.tobiwan88.biketrainer.ui.ride.RouteRideScreen
+import io.github.tobiwan88.biketrainer.ui.ride.WorkoutActions
+import io.github.tobiwan88.biketrainer.ui.ride.WorkoutRideScreen
+import io.github.tobiwan88.biketrainer.ui.theme.BikeTrainerTheme
+import io.github.tobiwan88.biketrainer.workout.LoadState
+import io.github.tobiwan88.biketrainer.workout.WorkoutPlayback
+import io.github.tobiwan88.biketrainer.workout.WorkoutRideState
+import java.io.File
+import kotlin.math.sin
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Renders every screen with realistic data into build/screenshots. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = PORTRAIT)
+class ScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val intervals = Workout(
+        "4 × 4 min VO₂max",
+        listOf(WorkoutStep(10.minutes, FtpPercent(45.0, 75.0))) +
+            List(4) { listOf(WorkoutStep(4.minutes, FtpPercent(110.0)), WorkoutStep(3.minutes, FtpPercent(50.0))) }.flatten() +
+            WorkoutStep(8.minutes, FtpPercent(65.0, 40.0)),
+    )
+    private val sweetSpot = Workout(
+        "Sweet spot 2 × 15",
+        listOf(
+            WorkoutStep(8.minutes, FtpPercent(50.0, 75.0)),
+            WorkoutStep(15.minutes, FtpPercent(90.0)),
+            WorkoutStep(5.minutes, FtpPercent(55.0)),
+            WorkoutStep(15.minutes, FtpPercent(92.0)),
+            WorkoutStep(7.minutes, FreeRide),
+        ),
+    )
+    private val route = Route(
+        "Albula from Filisur",
+        (0..160).map { RoutePoint(46.6, 9.6, it * 100.0, 1000 + it * 7.5 + 60 * sin(it / 9.0)) },
+    )
+    private val riding = TrainerTelemetry(powerWatts = 273, cadenceRpm = 92.0, heartRateBpm = 167)
+    private val rideActions = RideActions({}, {}, {})
+
+    @Test fun workoutRide() = capture("ride-workout") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun workoutRideLandscape() = capture("ride-workout-landscape") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun workoutRideSmallPhone() = capture("ride-workout-small") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test fun spinUp() = capture("ride-spin-up") {
+        WorkoutRide(LoadState.CadenceProtection(), telemetry = riding.copy(powerWatts = 96, cadenceRpm = 38.0))
+    }
+
+    @Test fun paused() = capture("ride-paused") {
+        WorkoutRide(LoadState.PowerHold(275), RideClock(17.minutes, isPaused = true), telemetry = riding.copy(powerWatts = 0, cadenceRpm = 0.0))
+    }
+
+    @Test fun trainerLost() = capture("ride-trainer-lost") {
+        WorkoutRide(LoadState.LinkLost, link = TrainerLink.LOST, telemetry = TrainerTelemetry(heartRateBpm = 161))
+    }
+
+    @Test fun routeRide() = capture("ride-route") { RouteRide() }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun routeRideLandscape() = capture("ride-route-landscape") { RouteRide() }
+
+    @Test fun home() = capture("home") {
+        HomeScreen(
+            HomeContent(
+                trainerName = "DIRETO XR 0412",
+                strapName = "HRM-Dual",
+                workouts = listOf(WorkoutEntry(1, intervals), WorkoutEntry(2, sweetSpot)),
+                routes = listOf(RouteEntry(1, route.name, 16_000.0, 1240.0)),
+                sessions = listOf(
+                    SessionEntry(2, sweetSpot.name, "23 Dec 2026", 50),
+                    SessionEntry(1, route.name, "20 Dec 2026", 71),
+                ),
+            ),
+            HomeActions({}, {}, {}, {}, {}, {}, {}),
+        )
+    }
+
+    @Test fun workoutPlan() = capture("plan-workout") {
+        WorkoutPlanScreen(intervals, ftpWatts = 250, trainerName = "DIRETO XR 0412", PlanActions({}, {}, {}))
+    }
+
+    @Test fun routePlan() = capture("plan-route") {
+        RoutePlanScreen(route, trainerDifficultyPercent = 50, trainerName = "DIRETO XR 0412", PlanActions({}, {}, {}))
+    }
+
+    @Test fun session() = capture("session") {
+        SessionScreen(sweetSpot.name, "23 Dec 2026, 19:04", recordedSamples(), SessionActions({}, {}, {}))
+    }
+
+    @Test fun trainerPicker() = capture("trainer-picker") {
+        DevicePickerScreen(
+            title = "Choose your trainer",
+            hint = "Searching. Turn the pedals to wake the trainer, and close other training apps.",
+            withoutDevice = "Simulated trainer",
+            search = DeviceSearch.Searching(listOf(NearbyDevice("C4:12:9A:03:77:1E", "DIRETO XR 0412"))),
+            actions = DevicePickerActions({}, {}, {}),
+        )
+    }
+
+    @Test fun firstStart() = capture("first-start") { SettingsScreen(null, SettingsActions({}, {}, {}, {})) }
+
+    @Test fun settings() = capture("settings") {
+        SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({}, {}, {}, {}))
+    }
+
+    @Composable
+    private fun WorkoutRide(
+        loadState: LoadState,
+        clock: RideClock = RideClock(18.minutes),
+        link: TrainerLink = TrainerLink.READY,
+        telemetry: TrainerTelemetry = riding,
+    ) = WorkoutRideScreen(
+        WorkoutRideState(WorkoutPlayback(intervals, 18.minutes + 18.seconds, clock = clock), ftpWatts = 250, loadState),
+        link,
+        telemetry,
+        rideActions,
+        WorkoutActions({}, {}),
+    )
+
+    @Composable
+    private fun RouteRide() = RouteRideScreen(
+        RouteRideState(route, RideClock(24.minutes), distanceMeters = 5_800.0, gradePercent = 7.8, metersPerSecond = 3.9),
+        TrainerLink.READY,
+        riding,
+        rideActions,
+    )
+
+    private fun recordedSamples(): List<RideSample> {
+        val random = Random(1)
+        return (0 until sweetSpot.duration.inWholeSeconds.toInt()).map { second ->
+            val playback = WorkoutPlayback(sweetSpot, second.seconds)
+            val percent = (playback.step.target as? FtpPercent)
+                ?.let { it.start + (it.end - it.start) * (1 - playback.stepRemaining / playback.step.duration) } ?: 48.0
+            RideSample(
+                recordedAtMs = second * 1000L,
+                powerWatts = (percent * 2.5 + random.nextInt(-9, 9)).toInt(),
+                cadenceRpm = 90.0,
+                heartRateBpm = (95 + percent * 0.65 * minOf(1.0, second / 700.0) + second / 400.0).toInt(),
+            )
+        }
+    }
+
+    private fun capture(name: String, content: @Composable () -> Unit) {
+        compose.setContent { BikeTrainerTheme(content) }
+        val file = File("build/screenshots/$name.png").apply { parentFile?.mkdirs() }
+        file.outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+}
+
+private const val PORTRAIT = "w412dp-h892dp-port-xhdpi"
+private const val LANDSCAPE = "w892dp-h412dp-land-xhdpi"
+private const val SMALL_PHONE = "w360dp-h640dp-port-xhdpi"

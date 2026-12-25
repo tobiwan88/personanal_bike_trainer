@@ -14,7 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tobiwan88.biketrainer.home.HomeRoute
 import io.github.tobiwan88.biketrainer.home.HomeViewModel
 import io.github.tobiwan88.biketrainer.ride.ActiveRideRoute
-import io.github.tobiwan88.biketrainer.ui.BikeTrainerTheme
+import io.github.tobiwan88.biketrainer.ui.theme.BikeTrainerTheme
 import kotlin.system.exitProcess
 
 class MainActivity : ComponentActivity() {

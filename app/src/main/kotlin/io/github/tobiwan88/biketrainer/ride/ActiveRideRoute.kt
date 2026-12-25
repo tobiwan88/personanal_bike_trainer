@@ -5,10 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
 import io.github.tobiwan88.biketrainer.route.RouteRide
-import io.github.tobiwan88.biketrainer.ui.RideActions
-import io.github.tobiwan88.biketrainer.ui.RouteRideScreen
-import io.github.tobiwan88.biketrainer.ui.WorkoutActions
-import io.github.tobiwan88.biketrainer.ui.WorkoutRideScreen
+import io.github.tobiwan88.biketrainer.ui.ride.RideActions
+import io.github.tobiwan88.biketrainer.ui.ride.RouteRideScreen
+import io.github.tobiwan88.biketrainer.ui.ride.WorkoutActions
+import io.github.tobiwan88.biketrainer.ui.ride.WorkoutRideScreen
 import io.github.tobiwan88.biketrainer.workout.WorkoutRide
 
 @Composable

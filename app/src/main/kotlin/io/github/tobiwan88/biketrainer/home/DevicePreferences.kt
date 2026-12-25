@@ -2,7 +2,7 @@ package io.github.tobiwan88.biketrainer.home
 
 import android.content.Context
 import androidx.core.content.edit
-import io.github.tobiwan88.biketrainer.ui.NearbyDevice
+import io.github.tobiwan88.biketrainer.ui.home.NearbyDevice
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

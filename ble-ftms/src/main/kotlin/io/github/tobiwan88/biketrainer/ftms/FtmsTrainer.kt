@@ -69,7 +69,6 @@ class FtmsTrainer(
         connection.request(ControlPoint.startOrResume)
         connection.request(ControlPoint.setLoad(TrainerLoad.Free))
         requestedLoad.value = TrainerLoad.Free
-        mutableLink.value = TrainerLink.READY
     }
 
     private suspend fun readSupportedPower(connection: FtmsConnection): IntRange {
@@ -86,6 +85,7 @@ class FtmsTrainer(
                 launch {
                     connection.indoorBikeData.mapNotNull(IndoorBikeData::parse).collectLatest {
                         mergeTelemetry(it)
+                        mutableLink.value = TrainerLink.READY
                         delay(TELEMETRY_SILENCE)
                         mutableTelemetry.update(TrainerTelemetry::asStandstill)
                     }

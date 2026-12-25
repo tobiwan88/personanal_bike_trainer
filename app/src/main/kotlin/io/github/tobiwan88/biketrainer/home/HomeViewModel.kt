@@ -11,7 +11,9 @@ import androidx.lifecycle.viewModelScope
 import io.github.tobiwan88.biketrainer.BikeTrainerApplication
 import io.github.tobiwan88.biketrainer.domain.Ride
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
+import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.Trainer
+import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.fit.FitActivity
 import io.github.tobiwan88.biketrainer.ftms.FtmsTrainer
 import io.github.tobiwan88.biketrainer.ftms.GattFtmsTransport
@@ -32,17 +34,18 @@ import io.github.tobiwan88.biketrainer.storage.settings.observeSettings
 import io.github.tobiwan88.biketrainer.storage.settings.saveSettings
 import io.github.tobiwan88.biketrainer.storage.workout.add
 import io.github.tobiwan88.biketrainer.storage.workout.load
-import io.github.tobiwan88.biketrainer.ui.DeviceSearch
-import io.github.tobiwan88.biketrainer.ui.HomeContent
-import io.github.tobiwan88.biketrainer.ui.ListEntry
-import io.github.tobiwan88.biketrainer.ui.NearbyDevice
+import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
+import io.github.tobiwan88.biketrainer.ui.home.HomeContent
+import io.github.tobiwan88.biketrainer.ui.home.NearbyDevice
+import io.github.tobiwan88.biketrainer.ui.home.RouteEntry
+import io.github.tobiwan88.biketrainer.ui.home.SessionEntry
+import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
 import io.github.tobiwan88.biketrainer.workout.WorkoutRide
 import io.github.tobiwan88.biketrainer.workout.file.ErgParser
 import io.github.tobiwan88.biketrainer.workout.file.ZwoParser
 import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
-import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -61,8 +64,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class HomeDestination { HOME, TRAINER, STRAP, SETTINGS }
-
 sealed interface SettingsState {
     data object Loading : SettingsState
     data class Loaded(val settings: RiderSettings?) : SettingsState
@@ -78,7 +79,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     val activeRide = rides.active
 
-    private val mutableDestination = MutableStateFlow(HomeDestination.HOME)
+    private val mutableDestination = MutableStateFlow<HomeDestination>(HomeDestination.Overview)
     val destination: StateFlow<HomeDestination> = mutableDestination.asStateFlow()
 
     private val messageQueue = Channel<String>(Channel.BUFFERED)
@@ -98,12 +99,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         HomeContent(
             trainerName = trainer?.name,
             strapName = strap?.name,
-            workouts = listOf(ListEntry(null, starterWorkout.name, "${starterWorkout.duration}")) +
-                workouts.map { ListEntry(it.id, it.name, "") },
-            routes = routes.map { ListEntry(it.id, it.name, "%.1f km · %.0f m".format(it.distanceMeters / 1000, it.ascentMeters)) },
-            sessions = sessions.map { ListEntry(it.id, it.title, it.describe()) },
+            workouts = listOf(WorkoutEntry(null, starterWorkout)) +
+                workouts.mapNotNull { row -> database.workouts().load(row.id)?.let { WorkoutEntry(row.id, it) } },
+            routes = routes.map { RouteEntry(it.id, it.name, it.distanceMeters, it.ascentMeters) },
+            sessions = sessions.map { SessionEntry(it.id, it.title, it.startedAtText(DateFormat.getDateInstance()), it.minutes()) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeContent())
+
+    init {
+        viewModelScope.launch { rides.finishedSessions.collect(::openSession) }
+    }
 
     fun navigateTo(destination: HomeDestination) {
         mutableDestination.value = destination
@@ -115,65 +120,84 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectTrainer(device: NearbyDevice?) {
         devices.trainer.remember(device)
-        navigateTo(HomeDestination.HOME)
+        navigateTo(HomeDestination.Overview)
     }
 
     fun selectStrap(device: NearbyDevice?) {
         devices.strap.remember(device)
-        navigateTo(HomeDestination.HOME)
+        navigateTo(HomeDestination.Overview)
     }
 
     fun saveSettings(settings: RiderSettings) = launchReporting {
         database.riderSettings().saveSettings(settings)
-        navigateTo(HomeDestination.HOME)
+        navigateTo(HomeDestination.Overview)
     }
 
-    fun rideWorkout(entry: ListEntry) = launchReporting {
-        val settings = currentSettings() ?: return@launchReporting
-        val workout = entry.id?.let { database.workouts().load(it) } ?: starterWorkout
-        startRide(entry.title, settings, workoutId = entry.id) { WorkoutRide(it, workout, settings.ftpWatts) }
+    fun openWorkout(id: Long?) = launchReporting {
+        val workout = if (id == null) starterWorkout else database.workouts().load(id)
+        workout?.let { navigateTo(HomeDestination.WorkoutPlan(id, it)) }
     }
 
-    fun rideRoute(entry: ListEntry) = launchReporting {
-        val settings = currentSettings() ?: return@launchReporting
-        val routeId = entry.id ?: return@launchReporting
-        val route = database.routes().load(routeId) ?: return@launchReporting
+    fun openRoute(id: Long) = launchReporting {
+        database.routes().load(id)?.let { navigateTo(HomeDestination.RoutePlan(id, it)) }
+    }
+
+    fun openSession(id: Long) = launchReporting {
+        val session = database.sessions().find(id) ?: return@launchReporting
+        val startedAt = session.startedAtText(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT))
+        navigateTo(HomeDestination.Session(id, session.title, startedAt, database.sessions().recordedSamples(id)))
+    }
+
+    fun rideWorkout(plan: HomeDestination.WorkoutPlan, settings: RiderSettings) =
+        startRide(plan.workout.name, settings, workoutId = plan.id) { WorkoutRide(it, plan.workout, settings.ftpWatts) }
+
+    fun rideRoute(plan: HomeDestination.RoutePlan, settings: RiderSettings) {
         val gradeSettings = GradeSettings(
             difficultyPercent = settings.trainerDifficultyPercent,
             smoothingMeters = settings.gradeSmoothingMeters,
             maxGradePercent = settings.maxGradePercent,
         )
-        startRide(entry.title, settings, routeId = routeId) { RouteRide(it, route, settings.weightKg, gradeSettings) }
+        startRide(plan.route.name, settings, routeId = plan.id) {
+            RouteRide(it, plan.route, settings.weightKg, gradeSettings)
+        }
     }
 
     fun stopRide() = rides.stop()
 
-    fun deleteWorkout(id: Long) = launchReporting { database.workouts().delete(id) }
+    fun deleteWorkout(id: Long) = deleteAndReturn { database.workouts().delete(id) }
 
-    fun deleteRoute(id: Long) = launchReporting { database.routes().delete(id) }
+    fun deleteRoute(id: Long) = deleteAndReturn { database.routes().delete(id) }
 
-    fun deleteSession(id: Long) = launchReporting { database.sessions().delete(id) }
+    fun deleteSession(id: Long) = deleteAndReturn { database.sessions().delete(id) }
+
+    private fun deleteAndReturn(delete: suspend () -> Unit) = launchReporting {
+        delete()
+        navigateTo(HomeDestination.Overview)
+    }
 
     fun importFile(document: Uri) = launchReporting {
         val ftpWatts = currentSettings()?.ftpWatts ?: return@launchReporting
-        withContext(Dispatchers.IO) {
+        val plan = withContext(Dispatchers.IO) {
             val fileName = displayName(document)
             val name = fileName.substringBeforeLast('.')
-            val importedAtMs = System.currentTimeMillis()
             val input = app.contentResolver.openInputStream(document) ?: throw IOException("File cannot be read")
             input.use {
                 when (fileName.substringAfterLast('.').lowercase()) {
-                    "zwo" -> database.workouts().add(ZwoParser.parse(it, name), importedAtMs)
-                    "erg", "mrc" -> {
-                        val text = it.bufferedReader().readText()
-                        database.workouts().add(ErgParser.parse(text, name, ftpWatts), importedAtMs)
-                    }
-                    "gpx" -> database.routes().add(GpxParser.parse(it, name), importedAtMs)
+                    "zwo" -> addWorkout(ZwoParser.parse(it, name))
+                    "erg", "mrc" -> addWorkout(ErgParser.parse(it.bufferedReader().readText(), name, ftpWatts))
+                    "gpx" -> addRoute(GpxParser.parse(it, name))
                     else -> throw IllegalArgumentException("Unsupported file type: $fileName")
                 }
             }
         }
+        navigateTo(plan)
     }
+
+    private suspend fun addWorkout(workout: Workout) =
+        HomeDestination.WorkoutPlan(database.workouts().add(workout, System.currentTimeMillis()), workout)
+
+    private suspend fun addRoute(route: Route) =
+        HomeDestination.RoutePlan(database.routes().add(route, System.currentTimeMillis()), route)
 
     fun exportSession(sessionId: Long, document: Uri) = launchReporting {
         val session = database.sessions().find(sessionId) ?: return@launchReporting
@@ -247,8 +271,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 }
 
-private fun SessionEntity.describe(): String {
-    val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(startedAtMs))
-    val minutes = ((endedAtMs ?: startedAtMs) - startedAtMs).milliseconds.inWholeSeconds / 60.0
-    return "$date · ${minutes.roundToInt()} min"
-}
+private fun SessionEntity.startedAtText(format: DateFormat): String = format.format(Date(startedAtMs))
+
+private fun SessionEntity.minutes(): Long = ((endedAtMs ?: startedAtMs) - startedAtMs).milliseconds.inWholeMinutes

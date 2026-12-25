@@ -23,8 +23,11 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
@@ -62,20 +65,24 @@ class RideController(
     private val mutableActive = MutableStateFlow<ActiveRide?>(null)
     val active: StateFlow<ActiveRide?> = mutableActive.asStateFlow()
 
+    private val mutableFinishedSessions = MutableSharedFlow<Long>(extraBufferCapacity = 1)
+    val finishedSessions: SharedFlow<Long> = mutableFinishedSessions.asSharedFlow()
+
     private var rideJob: Job = scope.launch { sessions.closeOpenSessions() }
 
     fun start(activeRide: ActiveRide, session: SessionEntity) {
         val previousJob = rideJob
         rideJob = scope.launch {
             previousJob.cancelAndJoin()
+            val sessionId = sessions.insert(session)
             mutableActive.value = activeRide
             startServiceIfPermitted()
             try {
-                val sessionId = sessions.insert(session)
                 rideAndRecord(activeRide, sessionId)
             } finally {
-                mutableActive.value = null
                 withContext(NonCancellable) { sessions.closeOpenSessions() }
+                mutableFinishedSessions.tryEmit(sessionId)
+                mutableActive.value = null
             }
         }
     }

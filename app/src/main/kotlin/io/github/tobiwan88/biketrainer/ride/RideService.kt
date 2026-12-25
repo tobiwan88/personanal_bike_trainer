@@ -79,7 +79,7 @@ class RideService : Service() {
             .setContentIntent(openApp)
             .setOngoing(true)
             .addAction(toggle)
-            .addAction(action(ACTION_STOP, UiR.string.stop))
+            .addAction(action(ACTION_STOP, UiR.string.end_ride))
             .build()
     }
 

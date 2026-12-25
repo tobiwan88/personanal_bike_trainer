@@ -1,0 +1,90 @@
+package io.github.tobiwan88.biketrainer.ui.home
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.tobiwan88.biketrainer.domain.RiderSettings
+import io.github.tobiwan88.biketrainer.ui.R
+import io.github.tobiwan88.biketrainer.ui.component.OutlineButton
+import io.github.tobiwan88.biketrainer.ui.component.Page
+import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
+
+class SettingsActions(
+    val save: (RiderSettings) -> Unit,
+    val exportBackup: () -> Unit,
+    val restoreBackup: () -> Unit,
+    val back: () -> Unit,
+)
+
+/** Without [settings] this is the first start, which only asks for what a ride needs. */
+@Composable
+fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
+    val isFirstStart = settings == null
+    val ftp = rememberSaveable { mutableStateOf(settings?.ftpWatts?.toString().orEmpty()) }
+    val weight = rememberSaveable { mutableStateOf(settings?.weightKg?.toInput().orEmpty()) }
+    val difficulty = rememberSaveable { mutableStateOf("${settings?.trainerDifficultyPercent ?: 50}") }
+    val smoothing = rememberSaveable { mutableStateOf((settings?.gradeSmoothingMeters ?: 40.0).toInput()) }
+    val maxGrade = rememberSaveable { mutableStateOf(settings?.maxGradePercent?.toInput().orEmpty()) }
+    val edited = parseSettings(ftp.value, weight.value, difficulty.value, smoothing.value, maxGrade.value)
+
+    Page(
+        title = stringResource(if (isFirstStart) R.string.about_you else R.string.settings),
+        onBack = actions.back.takeUnless { isFirstStart },
+        bottomAction = {
+            edited.exceptionOrNull()?.message?.let { Quiet(it) }
+            val label = stringResource(if (isFirstStart) R.string.get_started else R.string.save)
+            PrimaryButton(label, Modifier.fillMaxWidth(), edited.isSuccess) { edited.onSuccess(actions.save) }
+        },
+    ) {
+        if (isFirstStart) Text(stringResource(R.string.first_start))
+        NumberField(R.string.ftp_watts, R.string.ftp_hint, ftp)
+        NumberField(R.string.weight_kg, R.string.weight_hint, weight)
+        if (!isFirstStart) {
+            Text(stringResource(R.string.route_rides), style = MaterialTheme.typography.titleLarge)
+            NumberField(R.string.trainer_difficulty, R.string.trainer_difficulty_hint, difficulty)
+            NumberField(R.string.grade_smoothing, R.string.grade_smoothing_hint, smoothing)
+            NumberField(R.string.max_grade, R.string.max_grade_hint, maxGrade)
+        }
+        Text(stringResource(R.string.backup), style = MaterialTheme.typography.titleLarge)
+        if (!isFirstStart) OutlineButton(stringResource(R.string.export_backup), Modifier.fillMaxWidth(), actions.exportBackup)
+        OutlineButton(stringResource(R.string.restore_backup), Modifier.fillMaxWidth(), actions.restoreBackup)
+        Quiet(stringResource(R.string.restore_hint))
+    }
+}
+
+private fun parseSettings(ftp: String, weight: String, difficulty: String, smoothing: String, maxGrade: String) =
+    runCatching {
+        RiderSettings(
+            ftpWatts = requireNotNull(ftp.toIntOrNull()) { "Enter your FTP" },
+            weightKg = requireNotNull(weight.toDecimalOrNull()) { "Enter your weight" },
+            trainerDifficultyPercent = requireNotNull(difficulty.toIntOrNull()) { "Enter the trainer difficulty" },
+            gradeSmoothingMeters = requireNotNull(smoothing.toDecimalOrNull()) { "Enter the grade smoothing" },
+            maxGradePercent = maxGrade.ifBlank { null }?.let {
+                requireNotNull(it.toDecimalOrNull()) { "Enter a valid maximum grade" }
+            },
+        )
+    }
+
+private fun String.toDecimalOrNull() = replace(',', '.').toDoubleOrNull()
+
+private fun Double.toInput() = toString().removeSuffix(".0")
+
+@Composable
+private fun NumberField(label: Int, hint: Int, value: MutableState<String>) = OutlinedTextField(
+    value = value.value,
+    onValueChange = { value.value = it },
+    label = { Text(stringResource(label)) },
+    supportingText = { Text(stringResource(hint)) },
+    singleLine = true,
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+    modifier = Modifier.fillMaxWidth(),
+)

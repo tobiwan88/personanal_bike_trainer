@@ -58,7 +58,7 @@ class WorkoutRideOnSimulatorTest {
         val rampWatts = loads.drop(2).map { assertIs<TrainerLoad.TargetPower>(it).watts }
         assertTrue(rampWatts.zipWithNext().all { (a, b) -> abs(b - a) <= 40 }, "Not a soft ramp: $rampWatts")
         assertFalse(ride.state.value.playback.isPaused)
-        assertTrue(ride.state.value.playback.position > 39.seconds)
+        assertTrue(ride.state.value.playback.position > 38.seconds)
     }
 
     @Test
@@ -121,6 +121,21 @@ class WorkoutRideOnSimulatorTest {
         transport.sendsTelemetry = true
         advanceTimeBy(10.seconds)
         assertEquals(target, transport.load.value)
+    }
+
+    @Test
+    fun `reconnected trainer gets no load before its first telemetry`() = runTest {
+        startRide()
+        advanceTimeBy(20.seconds)
+        transport.isReachable = false
+        advanceTimeBy(2.seconds)
+
+        transport.sendsTelemetry = false
+        transport.isReachable = true
+        advanceTimeBy(10.seconds)
+
+        assertEquals(TrainerLink.CONNECTING, trainer.link.value)
+        assertEquals(TrainerLoad.RoadGrade(0.0), transport.load.value)
     }
 
     @Test
