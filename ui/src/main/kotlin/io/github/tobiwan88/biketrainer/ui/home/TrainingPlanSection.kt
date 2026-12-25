@@ -65,7 +65,7 @@ private val WorkoutKind.label: Int
         WorkoutKind.SWEET_SPOT -> R.string.kind_sweet_spot
         WorkoutKind.THRESHOLD -> R.string.kind_threshold
         WorkoutKind.LONG_INTERVALS -> R.string.kind_long_intervals
-        WorkoutKind.FOUR_BY_FOUR -> R.string.kind_four_by_four
+        WorkoutKind.VO2_MAX -> R.string.kind_vo2_max
         WorkoutKind.SHORT_INTERVALS -> R.string.kind_short_intervals
     }
 

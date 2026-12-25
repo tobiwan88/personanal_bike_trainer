@@ -51,8 +51,7 @@ import io.github.tobiwan88.biketrainer.workout.WorkoutRide
 import io.github.tobiwan88.biketrainer.workout.file.ErgParser
 import io.github.tobiwan88.biketrainer.workout.file.ZwoParser
 import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
-import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind
-import io.github.tobiwan88.biketrainer.workout.plan.WorkoutLibrary
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCatalogue
 import java.io.IOException
 import java.text.DateFormat
 import java.time.Instant
@@ -119,17 +118,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         ) { settings, rows, checkIn ->
             val condition = checkIn?.let { Condition.valueOf(it.condition) }
             val advice = TrainingAdvisor.advise(settings, rows.map { it.toPastRide() }, condition, today)
-            val suggested = advice.today.kind?.let { WorkoutLibrary.workout(it, settings.minutesPerRide) }
-            TrainingPlan(condition, advice, suggested?.let { WorkoutEntry(null, it) })
+            val suggested = advice.today.kind?.let { WorkoutCatalogue.pick(it, settings.minutesPerRide) }
+            val kind = advice.today.kind
+            TrainingPlan(condition, advice, suggested?.let { WorkoutEntry(null, it, kind = kind) })
         }
         emitAll(advised)
-    }
-
-    private val library: Flow<Library> = database.riderSettings().observeSettings().filterNotNull().map { settings ->
-        Library(
-            workouts = WorkoutKind.entries.map { WorkoutEntry(null, WorkoutLibrary.workout(it, settings.minutesPerRide)) },
-            ftpTests = FtpTest.entries.map { WorkoutEntry(null, WorkoutLibrary.ftpTest(it), it) },
-        )
     }
 
     private val overview: Flow<HomeContent> = combine(
@@ -148,8 +141,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    val content: StateFlow<HomeContent> = combine(overview, plan, library) { content, plan, library ->
-        content.copy(plan = plan, workouts = content.workouts + library.workouts, ftpTests = library.ftpTests)
+    private val catalogue = WorkoutCatalogue.workouts.map { WorkoutEntry(null, it.workout, kind = it.kind) }
+    private val ftpTests = FtpTest.entries.map { WorkoutEntry(null, WorkoutCatalogue.ftpTest(it), it) }
+
+    val content: StateFlow<HomeContent> = combine(overview, plan) { content, plan ->
+        content.copy(plan = plan, workouts = content.workouts + catalogue, ftpTests = ftpTests)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeContent())
 
     init {
@@ -179,7 +175,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         navigateTo(HomeDestination.Overview)
     }
 
-    fun openWorkout(entry: WorkoutEntry) = navigateTo(HomeDestination.WorkoutPlan(entry.id, entry.workout, entry.ftpTest))
+    fun openWorkout(entry: WorkoutEntry) {
+        val isFromList = destination.value == HomeDestination.Workouts
+        navigateTo(HomeDestination.WorkoutPlan(entry.id, entry.workout, entry.ftpTest, isFromList))
+    }
 
     fun reportCondition(condition: Condition) = launchReporting {
         database.checkIns().save(CheckInEntity(LocalDate.now().toEpochDay(), condition.name))
@@ -345,8 +344,6 @@ private const val OUTLINE_POINTS = 80
 
 /** Anything shorter is a try-out, not training. */
 private val SHORTEST_RIDE = 10.minutes
-
-private class Library(val workouts: List<WorkoutEntry>, val ftpTests: List<WorkoutEntry>)
 
 private fun RideRow.toPastRide() =
     PastRide(Instant.ofEpochMilli(startedAtMs).atZone(ZoneId.systemDefault()).toLocalDate(), hardSeconds, effort)

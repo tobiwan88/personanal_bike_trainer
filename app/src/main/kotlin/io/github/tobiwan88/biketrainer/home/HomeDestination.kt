@@ -7,12 +7,18 @@ import io.github.tobiwan88.biketrainer.domain.Workout
 
 sealed interface HomeDestination {
     data object Overview : HomeDestination
+    data object Workouts : HomeDestination
     data object TrainerPicker : HomeDestination
     data object StrapPicker : HomeDestination
     data object Settings : HomeDestination
 
     /** [id] is null for a built-in workout. */
-    data class WorkoutPlan(val id: Long?, val workout: Workout, val ftpTest: FtpTest? = null) : HomeDestination
+    data class WorkoutPlan(
+        val id: Long?,
+        val workout: Workout,
+        val ftpTest: FtpTest? = null,
+        val isFromList: Boolean = false,
+    ) : HomeDestination
     data class RoutePlan(val id: Long, val route: Route) : HomeDestination
     data class Session(
         val id: Long,

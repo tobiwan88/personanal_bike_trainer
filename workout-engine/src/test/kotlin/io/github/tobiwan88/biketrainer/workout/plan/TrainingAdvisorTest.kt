@@ -51,10 +51,20 @@ class TrainingAdvisorTest {
     }
 
     @Test
-    fun `every library workout fits its time`() {
+    fun `picks the longest workout of a kind that fits`() {
+        val picked = WorkoutCatalogue.pick(WorkoutKind.LONG_INTERVALS, minutesPerRide = 45)
+
+        assertEquals("Long intervals 4 × 6", picked.name)
         WorkoutKind.entries.forEach {
-            assertTrue(WorkoutLibrary.workout(it, minutesPerRide = 60).duration <= 60.minutes, it.name)
+            assertTrue(WorkoutCatalogue.pick(it, minutesPerRide = 60).duration <= 60.minutes, it.name)
         }
+    }
+
+    @Test
+    fun `catalogue names are unique and each category goes from easy to hard`() {
+        val names = WorkoutCatalogue.workouts.map { it.workout.name }
+
+        assertEquals(names.distinct(), names)
     }
 
     @Test

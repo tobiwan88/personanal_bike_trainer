@@ -16,6 +16,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
+import io.github.tobiwan88.biketrainer.ui.R
+import io.github.tobiwan88.biketrainer.ui.detail.PlanActions
+import io.github.tobiwan88.biketrainer.ui.detail.RoutePlanScreen
+import io.github.tobiwan88.biketrainer.ui.detail.SessionActions
+import io.github.tobiwan88.biketrainer.ui.detail.SessionScreen
+import io.github.tobiwan88.biketrainer.ui.detail.WorkoutPlanScreen
 import io.github.tobiwan88.biketrainer.ui.home.DevicePickerActions
 import io.github.tobiwan88.biketrainer.ui.home.DevicePickerScreen
 import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
@@ -23,14 +29,10 @@ import io.github.tobiwan88.biketrainer.ui.home.HomeActions
 import io.github.tobiwan88.biketrainer.ui.home.HomeContent
 import io.github.tobiwan88.biketrainer.ui.home.HomeScreen
 import io.github.tobiwan88.biketrainer.ui.home.NearbyDevice
-import io.github.tobiwan88.biketrainer.ui.R
-import io.github.tobiwan88.biketrainer.ui.detail.PlanActions
-import io.github.tobiwan88.biketrainer.ui.detail.RoutePlanScreen
-import io.github.tobiwan88.biketrainer.ui.detail.SessionActions
-import io.github.tobiwan88.biketrainer.ui.detail.SessionScreen
-import io.github.tobiwan88.biketrainer.ui.detail.WorkoutPlanScreen
 import io.github.tobiwan88.biketrainer.ui.home.SettingsActions
 import io.github.tobiwan88.biketrainer.ui.home.SettingsScreen
+import io.github.tobiwan88.biketrainer.ui.home.WorkoutListActions
+import io.github.tobiwan88.biketrainer.ui.home.WorkoutListScreen
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
@@ -46,10 +48,14 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
     val destination by viewModel.destination.collectAsStateWithLifecycle()
     val content by viewModel.content.collectAsStateWithLifecycle()
     val toOverview = { viewModel.navigateTo(HomeDestination.Overview) }
-    BackHandler(destination != HomeDestination.Overview, toOverview)
+    BackHandler(destination != HomeDestination.Overview) {
+        val isPlanFromList = (destination as? HomeDestination.WorkoutPlan)?.isFromList == true
+        viewModel.navigateTo(if (isPlanFromList) HomeDestination.Workouts else HomeDestination.Overview)
+    }
 
     when (val current = destination) {
         HomeDestination.Overview -> OverviewRoute(viewModel, content)
+        HomeDestination.Workouts -> WorkoutListRoute(viewModel, content, toOverview)
         HomeDestination.Settings -> SettingsRoute(viewModel, settings, restartApp)
         HomeDestination.TrainerPicker -> DevicePickerRoute(
             title = stringResource(R.string.choose_trainer),
@@ -74,7 +80,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
             PlanActions(
                 start = { viewModel.rideWorkout(current, settings) },
                 delete = current.id?.let { id -> { viewModel.deleteWorkout(id) } },
-                back = toOverview,
+                back = { viewModel.navigateTo(if (current.isFromList) HomeDestination.Workouts else HomeDestination.Overview) },
             ),
         )
         is HomeDestination.RoutePlan -> RoutePlanScreen(
@@ -103,8 +109,22 @@ private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent) {
             importFile = { importPicker.launch(arrayOf("*/*")) },
             openWorkout = viewModel::openWorkout,
             reportCondition = viewModel::reportCondition,
+            openWorkouts = { viewModel.navigateTo(HomeDestination.Workouts) },
             openRoute = viewModel::openRoute,
             openSession = viewModel::openSession,
+        ),
+    )
+}
+
+@Composable
+private fun WorkoutListRoute(viewModel: HomeViewModel, content: HomeContent, back: () -> Unit) {
+    val importPicker = rememberLauncherForActivityResult(OpenDocument()) { it?.let(viewModel::importFile) }
+    WorkoutListScreen(
+        content,
+        WorkoutListActions(
+            open = viewModel::openWorkout,
+            importFile = { importPicker.launch(arrayOf("*/*")) },
+            back = back,
         ),
     )
 }

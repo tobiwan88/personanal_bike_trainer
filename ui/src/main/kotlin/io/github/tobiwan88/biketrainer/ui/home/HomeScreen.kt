@@ -35,9 +35,15 @@ import io.github.tobiwan88.biketrainer.ui.chart.ElevationProfile
 import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
 import io.github.tobiwan88.biketrainer.ui.component.PagePadding
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind
 
 /** [id] is null for a built-in workout. */
-data class WorkoutEntry(val id: Long?, val workout: Workout, val ftpTest: FtpTest? = null)
+data class WorkoutEntry(
+    val id: Long?,
+    val workout: Workout,
+    val ftpTest: FtpTest? = null,
+    val kind: WorkoutKind? = null,
+)
 
 /** [outline] is a coarse version of the route, just enough for a small profile. */
 data class RouteEntry(val id: Long, val outline: Route, val distanceMeters: Double, val ascentMeters: Double)
@@ -61,6 +67,7 @@ class HomeActions(
     val importFile: () -> Unit,
     val openWorkout: (WorkoutEntry) -> Unit,
     val reportCondition: (Condition) -> Unit,
+    val openWorkouts: () -> Unit,
     val openRoute: (id: Long) -> Unit,
     val openSession: (id: Long) -> Unit,
 )
@@ -83,9 +90,7 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
         }
         content.plan?.let { trainingPlan(it, actions) }
         section(R.string.workouts)
-        items(content.workouts) { WorkoutRow(it.workout) { actions.openWorkout(it) } }
-        if (content.ftpTests.isNotEmpty()) section(R.string.ftp_tests)
-        items(content.ftpTests) { WorkoutRow(it.workout) { actions.openWorkout(it) } }
+        item { EntryRow(stringResource(R.string.all_workouts), stringResource(R.string.all_workouts_detail), actions.openWorkouts) }
         section(R.string.routes)
         if (content.routes.isEmpty()) item { Quiet(stringResource(R.string.no_routes)) }
         items(content.routes) { route ->

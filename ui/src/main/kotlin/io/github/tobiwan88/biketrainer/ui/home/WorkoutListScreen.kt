@@ -1,0 +1,117 @@
+package io.github.tobiwan88.biketrainer.ui.home
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.tobiwan88.biketrainer.domain.PastRide
+import io.github.tobiwan88.biketrainer.domain.StepTarget
+import io.github.tobiwan88.biketrainer.domain.Workout
+import io.github.tobiwan88.biketrainer.ui.R
+import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
+import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
+import io.github.tobiwan88.biketrainer.ui.component.PagePadding
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCategory
+import kotlin.math.roundToInt
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.DurationUnit
+
+class WorkoutListActions(val open: (WorkoutEntry) -> Unit, val importFile: () -> Unit, val back: () -> Unit)
+
+/** Recently ridden and own workouts first, then the built-in ones by goal. */
+@Composable
+fun WorkoutListScreen(content: HomeContent, actions: WorkoutListActions) {
+    var longest by rememberSaveable { mutableStateOf(ANY_LENGTH) }
+    val fitting = content.workouts.filter { longest == ANY_LENGTH || it.workout.duration <= longest.minutes }
+    val recent = content.sessions.map { it.title }.distinct()
+        .mapNotNull { title -> fitting.find { it.workout.name == title } }
+        .take(RECENT_COUNT)
+
+    LazyColumn(
+        Modifier.fillMaxSize().safeDrawingPadding(),
+        contentPadding = PaddingValues(start = PagePadding, end = PagePadding, bottom = PagePadding),
+    ) {
+        item {
+            Column {
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(actions.back) { Text(stringResource(R.string.back)) }
+                    Text("", Modifier.weight(1f))
+                    TextButton(actions.importFile) { Text(stringResource(R.string.import_file)) }
+                }
+                Text(stringResource(R.string.workouts), style = MaterialTheme.typography.headlineMedium)
+                val lengths = listOf(
+                    ANY_LENGTH to stringResource(R.string.any_length),
+                    45 to stringResource(R.string.up_to_minutes, 45),
+                    60 to stringResource(R.string.up_to_minutes, 60),
+                )
+                Row(Modifier.padding(top = 12.dp)) { ChoiceRow(lengths, longest) { longest = it } }
+            }
+        }
+        group(R.string.recently_ridden, recent, actions)
+        group(R.string.my_workouts, fitting.filter { it.id != null }, actions)
+        WorkoutCategory.entries.forEach { category ->
+            group(category.label, fitting.filter { it.kind?.category == category }, actions)
+        }
+        group(R.string.ftp_tests, content.ftpTests, actions)
+    }
+}
+
+private fun LazyListScope.group(title: Int, entries: List<WorkoutEntry>, actions: WorkoutListActions) {
+    if (entries.isEmpty()) return
+    section(title)
+    items(entries) { CatalogueRow(it) { actions.open(it) } }
+}
+
+@Composable
+private fun CatalogueRow(entry: WorkoutEntry, onClick: () -> Unit) {
+    val details = listOfNotNull(
+        stringResource(R.string.minutes, entry.workout.duration.inWholeMinutes),
+        entry.workout.hardMinutes().takeIf { it > 0 }?.let { stringResource(R.string.hard_minutes, it) },
+        entry.kind?.takeIf { it.isStudied }?.let { stringResource(R.string.studied_format) },
+    )
+    EntryRow(entry.workout.name, details.joinToString(" · "), onClick) {
+        WorkoutProfile(entry.workout, Modifier.size(width = 112.dp, height = 48.dp))
+    }
+}
+
+private fun Workout.hardMinutes(): Int = steps
+    .filter { step ->
+        val target = step.target as? StepTarget.FtpPercent
+        target != null && (target.start + target.end) / 2 >= PastRide.HARD_FTP_SHARE * 100
+    }
+    .fold(Duration.ZERO) { total, step -> total + step.duration }
+    .toDouble(DurationUnit.MINUTES)
+    .roundToInt()
+
+private val WorkoutCategory.label: Int
+    get() = when (this) {
+        WorkoutCategory.RECOVERY -> R.string.kind_recovery
+        WorkoutCategory.ENDURANCE -> R.string.kind_endurance
+        WorkoutCategory.TEMPO -> R.string.kind_tempo
+        WorkoutCategory.SWEET_SPOT -> R.string.kind_sweet_spot
+        WorkoutCategory.THRESHOLD -> R.string.kind_threshold
+        WorkoutCategory.VO2_MAX -> R.string.kind_vo2_max
+    }
+
+private const val ANY_LENGTH = 0
+private const val RECENT_COUNT = 3

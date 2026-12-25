@@ -1,16 +1,13 @@
 package io.github.tobiwan88.biketrainer.ui
 
-import java.time.LocalDate
-import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
-import io.github.tobiwan88.biketrainer.ui.home.TrainingPlan
-import io.github.tobiwan88.biketrainer.domain.PastRide
-import io.github.tobiwan88.biketrainer.domain.Condition
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import io.github.tobiwan88.biketrainer.domain.Condition
+import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.RideClock
 import io.github.tobiwan88.biketrainer.domain.RideSample
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
@@ -39,7 +36,10 @@ import io.github.tobiwan88.biketrainer.ui.home.RouteEntry
 import io.github.tobiwan88.biketrainer.ui.home.SessionEntry
 import io.github.tobiwan88.biketrainer.ui.home.SettingsActions
 import io.github.tobiwan88.biketrainer.ui.home.SettingsScreen
+import io.github.tobiwan88.biketrainer.ui.home.TrainingPlan
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
+import io.github.tobiwan88.biketrainer.ui.home.WorkoutListActions
+import io.github.tobiwan88.biketrainer.ui.home.WorkoutListScreen
 import io.github.tobiwan88.biketrainer.ui.ride.RideActions
 import io.github.tobiwan88.biketrainer.ui.ride.RouteRideScreen
 import io.github.tobiwan88.biketrainer.ui.ride.WorkoutActions
@@ -48,18 +48,21 @@ import io.github.tobiwan88.biketrainer.ui.theme.BikeTrainerTheme
 import io.github.tobiwan88.biketrainer.workout.LoadState
 import io.github.tobiwan88.biketrainer.workout.WorkoutPlayback
 import io.github.tobiwan88.biketrainer.workout.WorkoutRideState
+import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCatalogue
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.LocalDate
 import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import org.junit.Rule
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Renders every screen with realistic data into build/screenshots. */
 @RunWith(RobolectricTestRunner::class)
@@ -142,8 +145,13 @@ class ScreenshotTest {
                     SessionEntry(1, route.name, "20 Dec 2026", 71),
                 ),
             ),
-            HomeActions({}, {}, {}, {}, {}, {}, {}, {}),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
+    }
+
+    @Test fun workoutList() = capture("workout-list") {
+        val entries = WorkoutCatalogue.workouts.map { WorkoutEntry(null, it.workout, kind = it.kind) }
+        WorkoutListScreen(HomeContent(workouts = entries), WorkoutListActions({}, {}, {}))
     }
 
     @Test fun workoutPlan() = capture("plan-workout") {

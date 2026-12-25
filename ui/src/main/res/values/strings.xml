@@ -130,7 +130,7 @@
     <string name="kind_sweet_spot">Sweet spot</string>
     <string name="kind_threshold">Threshold</string>
     <string name="kind_long_intervals">Long intervals</string>
-    <string name="kind_four_by_four">4 × 4</string>
+    <string name="kind_vo2_max">VO₂max</string>
     <string name="kind_short_intervals">Short intervals</string>
     <string name="reason_ill">No training while ill. With fever or chest symptoms, see a doctor before riding again.</string>
     <string name="reason_already_ridden">You already rode today.</string>
@@ -154,4 +154,12 @@
     <string name="ftp_estimate">Estimated FTP: %1$d W (now %2$d W)</string>
     <string name="ftp_estimate_hint">A test only estimates. Use it if it feels right.</string>
     <string name="use_ftp">Use %1$d W</string>
+    <string name="all_workouts">All workouts</string>
+    <string name="all_workouts_detail">By goal and length, plus your own</string>
+    <string name="any_length">All</string>
+    <string name="up_to_minutes">Up to %1$d min</string>
+    <string name="recently_ridden">Recently ridden</string>
+    <string name="my_workouts">My workouts</string>
+    <string name="hard_minutes">%1$d min hard</string>
+    <string name="studied_format">studied format</string>
 </resources>
