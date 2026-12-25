@@ -21,6 +21,7 @@ import io.github.tobiwan88.biketrainer.ftms.GattFtmsTransport
 import io.github.tobiwan88.biketrainer.gatt.BluetoothPeripheral
 import io.github.tobiwan88.biketrainer.gatt.BluetoothScanner
 import io.github.tobiwan88.biketrainer.heartrate.HeartRateStrap
+import io.github.tobiwan88.biketrainer.map.forgetMapTiles
 import io.github.tobiwan88.biketrainer.ride.ActiveRide
 import io.github.tobiwan88.biketrainer.route.GradeSettings
 import io.github.tobiwan88.biketrainer.route.RouteRide
@@ -176,6 +177,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveSettings(settings: RiderSettings) = launchReporting {
+        if (!settings.onlineMap && currentSettings()?.onlineMap == true) forgetMapTiles(app)
         database.riderSettings().saveSettings(settings)
         navigateTo(HomeDestination.Overview)
     }
@@ -322,6 +324,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun restoreBackup(document: Uri, onStaged: () -> Unit) = launchReporting {
         backup.stageRestoreFrom(document)
+        // A restore leaves the map off.
+        if (currentSettings()?.onlineMap == true) forgetMapTiles(app)
         onStaged()
     }
 

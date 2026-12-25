@@ -163,6 +163,21 @@ class TrainingDatabaseTest {
     }
 
     @Test
+    fun `a restored backup never turns the online map on`() = runBlocking {
+        val backup = File(context.cacheDir, "backup.db")
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 250, weightKg = 75.0, onlineMap = true))
+        DatabaseBackup(context, database).writeSnapshot(backup)
+
+        backup.inputStream().use(StagedRestore(context)::stage)
+        database.close()
+        database = TrainingDatabase.open(context)
+        val settings = database.riderSettings().observe().first()
+
+        assertEquals(250, settings?.ftpWatts)
+        assertEquals(false, settings?.onlineMap)
+    }
+
+    @Test
     fun `foreign file is rejected and leaves the data untouched`() = runBlocking {
         database.riderSettings().save(RiderSettingsEntity(ftpWatts = 250, weightKg = 75.0))
 

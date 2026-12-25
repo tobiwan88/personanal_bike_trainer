@@ -137,7 +137,7 @@
     <string name="grade_smoothing_hint">Evens out jumps in GPS elevation.</string>
     <string name="max_grade">Steepest grade in %</string>
     <string name="max_grade_hint">Leave empty for no limit.</string>
-    <string name="online_map">Show an online map behind routes. The map server (openfreemap.org) then sees your IP address and which area your route is in.</string>
+    <string name="online_map">Show an online map behind routes. The map server (openfreemap.org) then sees your IP address, your app and Android version and which area your route is in.</string>
     <string name="save">Save</string>
     <string name="backup">Backup</string>
     <string name="export_backup">Export backup</string>

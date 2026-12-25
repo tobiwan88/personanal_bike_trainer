@@ -23,6 +23,7 @@ internal class StagedRestore(context: Context) {
         try {
             incoming.outputStream().use(backup::copyTo)
             validate(incoming)
+            keepOffline(incoming)
             move(incoming, staged)
         } finally {
             SQLiteDatabase.deleteDatabase(incoming)
@@ -49,7 +50,18 @@ internal class StagedRestore(context: Context) {
         }
     }
 
+    /** Restoring must not turn on the network. The rider opts in again in the settings. */
+    private fun keepOffline(file: File) {
+        SQLiteDatabase.openDatabase(file, SQLiteDatabase.OpenParams.Builder().build()).use {
+            if (it.version >= VERSION_WITH_ONLINE_MAP) it.execSQL("UPDATE rider_settings SET online_map = 0")
+        }
+    }
+
     private fun move(from: File, to: File) {
         Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+    }
+
+    private companion object {
+        const val VERSION_WITH_ONLINE_MAP = 4
     }
 }

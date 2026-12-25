@@ -1,5 +1,6 @@
 package io.github.tobiwan88.biketrainer.map
 
+import android.content.Context
 import android.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -12,15 +13,34 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.tobiwan88.biketrainer.ui.chart.MapBackdrop
 import io.github.tobiwan88.biketrainer.ui.chart.MapCamera
+import java.io.IOException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.coroutines.suspendCoroutine
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
+import org.maplibre.android.offline.OfflineManager
 
 /** The map behind routes, or none unless the rider opted in, so that the app stays offline. */
 fun mapBackdrop(isOptedIn: Boolean): MapBackdrop? =
     if (isOptedIn) { camera, modifier -> OpenFreeMap(camera, modifier) } else null
+
+/** Removes the tiles loaded so far: they show where the rider's routes are. */
+suspend fun forgetMapTiles(context: Context) {
+    MapLibre.getInstance(context)
+    suspendCoroutine { done ->
+        OfflineManager.getInstance(context).clearAmbientCache(
+            object : OfflineManager.FileSourceCallback {
+                override fun onSuccess() = done.resume(Unit)
+
+                override fun onError(message: String) = done.resumeWithException(IOException(message))
+            },
+        )
+    }
+}
 
 /** Composing this is the only thing in the app that uses the network. */
 @Composable
