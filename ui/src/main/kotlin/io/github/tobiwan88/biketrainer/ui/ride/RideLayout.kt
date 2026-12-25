@@ -115,10 +115,11 @@ internal fun RideLayout(
 
 /** Hides the controls behind the one that has to be held to get them back. */
 @Composable
-private fun LockCover(modifier: Modifier, unlock: () -> Unit) =
-    Box(modifier.background(MaterialTheme.colorScheme.background).blockTouches(), Alignment.BottomCenter) {
-        HoldButton(stringResource(R.string.hold_to_unlock), Modifier.fillMaxWidth(), unlock)
-    }
+private fun LockCover(modifier: Modifier, unlock: () -> Unit) = Box(modifier, Alignment.BottomCenter) {
+    // A sibling, not the parent: consuming the button's moves would cancel the hold.
+    Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background).blockTouches())
+    HoldButton(stringResource(R.string.hold_to_unlock), Modifier.fillMaxWidth(), unlock)
+}
 
 private fun Modifier.blockTouches() = pointerInput(Unit) {
     awaitPointerEventScope {

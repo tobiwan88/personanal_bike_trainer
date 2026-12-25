@@ -1,5 +1,6 @@
 package io.github.tobiwan88.biketrainer.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -92,10 +93,16 @@ class RideControlsTest {
         compose.waitForIdle()
     }
 
+    /** A finger on a button is never quite still. */
     private fun hold(label: String) {
+        compose.mainClock.autoAdvance = false
         compose.onNodeWithText(label).performTouchInput { down(center) }
-        compose.mainClock.advanceTimeBy(1_500)
+        repeat(15) {
+            compose.onRoot().performTouchInput { moveBy(Offset(1f, 0f)) }
+            compose.mainClock.advanceTimeBy(100)
+        }
         compose.onRoot().performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
         compose.waitForIdle()
     }
 
