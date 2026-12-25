@@ -1,7 +1,9 @@
 package io.github.tobiwan88.biketrainer.storage.settings
 
+import io.github.tobiwan88.biketrainer.domain.FtpChange
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.TrainingGoal
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -23,7 +25,11 @@ fun RiderSettingsDao.observeSettings(): Flow<RiderSettings?> = observe().map { r
     }
 }
 
-suspend fun RiderSettingsDao.saveSettings(settings: RiderSettings) = save(
+fun RiderSettingsDao.observeFtpHistory(): Flow<List<FtpChange>> = observeFtpChanges().map { rows ->
+    rows.map { FtpChange(LocalDate.ofEpochDay(it.epochDay), it.ftpWatts) }
+}
+
+suspend fun RiderSettingsDao.saveSettings(settings: RiderSettings, day: LocalDate = LocalDate.now()) = save(
     RiderSettingsEntity(
         ftpWatts = settings.ftpWatts,
         weightKg = settings.weightKg,
@@ -37,4 +43,5 @@ suspend fun RiderSettingsDao.saveSettings(settings: RiderSettings) = save(
         intervalSounds = settings.intervalSounds,
         onlineMap = settings.onlineMap,
     ),
+    day.toEpochDay(),
 )

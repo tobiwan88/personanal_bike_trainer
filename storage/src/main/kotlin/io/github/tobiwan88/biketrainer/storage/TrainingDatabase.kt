@@ -10,13 +10,17 @@ import io.github.tobiwan88.biketrainer.storage.backup.StagedRestore
 import io.github.tobiwan88.biketrainer.storage.route.RouteDao
 import io.github.tobiwan88.biketrainer.storage.route.RouteEntity
 import io.github.tobiwan88.biketrainer.storage.route.RoutePointEntity
+import io.github.tobiwan88.biketrainer.storage.session.BestEffortEntity
+import io.github.tobiwan88.biketrainer.storage.session.RideStatsEntity
 import io.github.tobiwan88.biketrainer.storage.session.SampleEntity
 import io.github.tobiwan88.biketrainer.storage.session.SessionDao
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
 import io.github.tobiwan88.biketrainer.storage.settings.CheckInDao
 import io.github.tobiwan88.biketrainer.storage.settings.CheckInEntity
+import io.github.tobiwan88.biketrainer.storage.settings.FtpChangeEntity
 import io.github.tobiwan88.biketrainer.storage.settings.RiderSettingsDao
 import io.github.tobiwan88.biketrainer.storage.settings.RiderSettingsEntity
+import io.github.tobiwan88.biketrainer.storage.settings.SeedFtpHistory
 import io.github.tobiwan88.biketrainer.storage.workout.WorkoutDao
 import io.github.tobiwan88.biketrainer.storage.workout.WorkoutEntity
 import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
@@ -32,12 +36,16 @@ import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
         RoutePointEntity::class,
         RiderSettingsEntity::class,
         CheckInEntity::class,
+        RideStatsEntity::class,
+        BestEffortEntity::class,
+        FtpChangeEntity::class,
     ],
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6, spec = SeedFtpHistory::class),
     ],
 )
 abstract class TrainingDatabase : RoomDatabase() {
@@ -48,7 +56,7 @@ abstract class TrainingDatabase : RoomDatabase() {
     abstract fun checkIns(): CheckInDao
 
     companion object {
-        const val SCHEMA_VERSION = 5
+        const val SCHEMA_VERSION = 6
         private const val FILE_NAME = "training.db"
 
         fun open(context: Context): TrainingDatabase {

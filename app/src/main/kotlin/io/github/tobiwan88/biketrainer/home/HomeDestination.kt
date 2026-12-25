@@ -21,6 +21,7 @@ sealed interface HomeDestination {
     data object TrainerPicker : HomeDestination
     data object StrapPicker : HomeDestination
     data object Settings : HomeDestination
+    data object Progress : HomeDestination
 
     /** [id] is null for a built-in workout. */
     data class WorkoutPlan(

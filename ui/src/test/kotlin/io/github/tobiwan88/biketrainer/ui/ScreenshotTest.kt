@@ -13,6 +13,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.tobiwan88.biketrainer.domain.Condition
+import io.github.tobiwan88.biketrainer.domain.FtpChange
+import io.github.tobiwan88.biketrainer.domain.RideStats
 import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.RideClock
 import io.github.tobiwan88.biketrainer.domain.RideSample
@@ -24,6 +26,7 @@ import io.github.tobiwan88.biketrainer.domain.StepTarget.FtpPercent
 import io.github.tobiwan88.biketrainer.domain.TrainerLink
 import io.github.tobiwan88.biketrainer.domain.TrainerLoad
 import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
+import io.github.tobiwan88.biketrainer.domain.TrainingWeek
 import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
 import io.github.tobiwan88.biketrainer.route.RouteRideState
@@ -50,6 +53,8 @@ import io.github.tobiwan88.biketrainer.ui.home.TrainingPlan
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListActions
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListScreen
+import io.github.tobiwan88.biketrainer.ui.progress.ProgressContent
+import io.github.tobiwan88.biketrainer.ui.progress.ProgressScreen
 import io.github.tobiwan88.biketrainer.ui.ride.FreeRideActions
 import io.github.tobiwan88.biketrainer.ui.ride.FreeRideScreen
 import io.github.tobiwan88.biketrainer.ui.ride.RideActions
@@ -259,8 +264,58 @@ class ScreenshotTest {
                     SessionEntry(1, route.name, "20 Dec 2026", 71),
                 ),
             ),
-            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
+    }
+
+    @Test fun homeHistory() = capture("home-history") {
+        val rides = listOf(sweetSpot.name, intervals.name, "Morning ride", "Albula from Filisur")
+        val profiles = listOf(rideProfile(sweetSpot), rideProfile(intervals), emptyList(), rideProfile(sweetSpot))
+        HomeScreen(
+            HomeContent(sessions = List(4) { SessionEntry(it + 1L, rides[it], "${23 - 2 * it} Dec 2026", 50L + it, profiles[it]) }),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+        )
+    }
+
+    @Test fun progress() = capture("progress") { ProgressScreen(progressContent) {} }
+
+    @Test fun progressYear() = capture("progress-year", tap = "1 year") { ProgressScreen(progressContent) {} }
+
+    @Test fun progressFtp() = capture("progress-ftp", tap = "All", scrollTo = "215 W") { ProgressScreen(progressContent) {} }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun progressSmallPhone() = capture("progress-small") { ProgressScreen(progressContent) {} }
+
+    @Test fun progressEmpty() = capture("progress-empty") {
+        ProgressScreen(ProgressContent(TrainingWeek.upTo(LocalDate.of(2026, 12, 24), emptyList(), atLeast = 52))) {}
+    }
+
+    private val progressContent: ProgressContent
+        get() {
+            val today = LocalDate.of(2026, 12, 24)
+            val random = Random(3)
+            val rides = (0..400).filter { random.nextInt(7) < 3 }
+                .map { today.minusDays(it.toLong()) to (30 + random.nextInt(60)).minutes }
+            val watts = listOf(812, 604, 488, 371, 322, 291, 268, 249, 236)
+            return ProgressContent(
+                weeks = TrainingWeek.upTo(today, rides, atLeast = 52),
+                bestWatts = RideStats.BEST_EFFORT_WINDOWS.zip(watts).toMap(),
+                ftpChanges = listOf(
+                    FtpChange(LocalDate.of(2025, 11, 9), 215),
+                    FtpChange(LocalDate.of(2026, 2, 15), 232),
+                    FtpChange(LocalDate.of(2026, 7, 1), 225),
+                    FtpChange(LocalDate.of(2026, 10, 4), 250),
+                ),
+            )
+        }
+
+    private fun rideProfile(workout: Workout): List<Int> {
+        val samples = List(workout.duration.inWholeSeconds.toInt()) {
+            val percent = (WorkoutPlayback(workout, it.seconds).step.target as? FtpPercent)?.start ?: 48.0
+            RideSample(it * 1000L, powerWatts = (percent * 2.5).toInt())
+        }
+        return RideStats.of(samples, ftpWatts = 250).profile
     }
 
     @Test fun workoutList() = capture("workout-list") {
@@ -320,7 +375,7 @@ class ScreenshotTest {
     }
 
     @Test fun homeEmpty() = capture("home-empty") {
-        HomeScreen(HomeContent(), HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}))
+        HomeScreen(HomeContent(), HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}))
     }
 
     @Test fun trainerPicker() = capture("trainer-picker") {

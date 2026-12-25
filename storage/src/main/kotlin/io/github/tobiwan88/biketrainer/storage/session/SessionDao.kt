@@ -47,7 +47,7 @@ interface SessionDao {
         endOpenAtLastSample()
     }
 
-    @Query("DELETE FROM sessions WHERE ended_at_ms IS NULL AND id NOT IN (SELECT session_id FROM samples)")
+    @Query("DELETE FROM sessions WHERE ended_at_ms IS NULL AND NOT EXISTS (SELECT 1 FROM samples WHERE session_id = sessions.id)")
     suspend fun deleteOpenWithoutSamples()
 
     @Query(
@@ -56,16 +56,54 @@ interface SessionDao {
     )
     suspend fun endOpenAtLastSample()
 
-    @Query("SELECT * FROM sessions WHERE ended_at_ms IS NOT NULL ORDER BY started_at_ms DESC")
-    fun observeFinished(): Flow<List<SessionEntity>>
+    @Query(
+        "SELECT id, title, started_at_ms, ended_at_ms, profile FROM sessions " +
+            "LEFT JOIN ride_stats ON session_id = id WHERE ended_at_ms IS NOT NULL ORDER BY started_at_ms DESC",
+    )
+    fun observeFinished(): Flow<List<HistoryRow>>
 
     /** Finished rides long enough to count as training. */
     @Query(
-        "SELECT started_at_ms, effort, (SELECT COUNT(*) FROM samples WHERE session_id = sessions.id " +
-            "AND power_watts >= sessions.ftp_watts * :hardFtpShare) AS hard_seconds FROM sessions " +
-            "WHERE ended_at_ms - started_at_ms >= :minimumMs",
+        "SELECT started_at_ms, effort, IFNULL(hard_seconds, 0) AS hard_seconds FROM sessions " +
+            "LEFT JOIN ride_stats ON session_id = id WHERE ended_at_ms - started_at_ms >= :minimumMs",
     )
-    fun observeRides(hardFtpShare: Double, minimumMs: Long): Flow<List<RideRow>>
+    fun observeRides(minimumMs: Long): Flow<List<RideRow>>
+
+    @Query("SELECT started_at_ms, riding_ms FROM sessions JOIN ride_stats ON session_id = id")
+    fun observeRidingTimes(): Flow<List<RidingTimeRow>>
+
+    @Query("SELECT seconds, MAX(watts) AS watts FROM best_efforts GROUP BY seconds")
+    fun observeBestEfforts(): Flow<List<BestEffortRow>>
+
+    @Query(
+        "SELECT COUNT(*) FROM sessions WHERE ended_at_ms IS NOT NULL " +
+            "AND id NOT IN (SELECT session_id FROM ride_stats)",
+    )
+    fun observeUnsummarizedCount(): Flow<Int>
+
+    /** The newest first, because the next suggestion depends on them. */
+    @Query(
+        "SELECT id, ftp_watts FROM sessions WHERE ended_at_ms IS NOT NULL " +
+            "AND id NOT IN (SELECT session_id FROM ride_stats) ORDER BY started_at_ms DESC LIMIT :limit",
+    )
+    suspend fun unsummarized(limit: Int): List<UnsummarizedRide>
+
+    @Insert
+    suspend fun insert(stats: RideStatsEntity)
+
+    @Insert
+    suspend fun insertEfforts(efforts: List<BestEffortEntity>)
+
+    /** Skips rides deleted while their stats were computed. */
+    @Transaction
+    suspend fun save(summaries: List<Pair<RideStatsEntity, List<BestEffortEntity>>>) {
+        summaries.forEach { (stats, efforts) ->
+            if (find(stats.sessionId) != null) {
+                insert(stats)
+                insertEfforts(efforts)
+            }
+        }
+    }
 
     @Query("UPDATE sessions SET effort = :effort WHERE id = :sessionId")
     suspend fun rate(sessionId: Long, effort: Int)

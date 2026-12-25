@@ -2,7 +2,9 @@ package io.github.tobiwan88.biketrainer.storage
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import io.github.tobiwan88.biketrainer.domain.FtpChange
 import io.github.tobiwan88.biketrainer.domain.RideSample
+import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.RoutePoint
 import io.github.tobiwan88.biketrainer.domain.StepTarget
@@ -16,13 +18,20 @@ import io.github.tobiwan88.biketrainer.storage.route.load
 import io.github.tobiwan88.biketrainer.storage.session.AddedRide
 import io.github.tobiwan88.biketrainer.storage.session.SampleEntity
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
+import io.github.tobiwan88.biketrainer.storage.session.observeBestWatts
+import io.github.tobiwan88.biketrainer.storage.session.profilePercents
+import io.github.tobiwan88.biketrainer.storage.session.summarizeFinishedRides
 import io.github.tobiwan88.biketrainer.storage.settings.RiderSettingsEntity
+import io.github.tobiwan88.biketrainer.storage.settings.observeFtpHistory
+import io.github.tobiwan88.biketrainer.storage.settings.saveSettings
 import io.github.tobiwan88.biketrainer.storage.workout.WorkoutEntity
 import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
 import io.github.tobiwan88.biketrainer.storage.workout.add
 import io.github.tobiwan88.biketrainer.storage.workout.load
 import io.github.tobiwan88.biketrainer.storage.workout.update
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,6 +39,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -214,9 +224,88 @@ class TrainingDatabaseTest {
         assertEquals(false, settings?.onlineMap)
     }
 
+    @Test
+    fun `finished rides get their stats once and lose them when deleted`() = runBlocking {
+        val sessionId = database.sessions().insert(session().copy(endedAtMs = 59_000))
+        database.sessions().insert(List(60) { sample(sessionId).copy(recordedAtMs = it * 1000L, powerWatts = 250) })
+        database.sessions().insert(session())
+
+        database.sessions().summarizeFinishedRides()
+        database.sessions().summarizeFinishedRides()
+
+        val row = database.sessions().observeFinished().first().single()
+        assertEquals(List(48) { 100 }, row.profilePercents())
+        assertEquals(60, database.sessions().observeRides(minimumMs = 0).first().single().hardSeconds)
+        assertEquals(59_000, database.sessions().observeRidingTimes().first().single().ridingMs)
+        assertEquals(250, database.sessions().observeBestWatts().first()[1.minutes])
+
+        database.sessions().delete(sessionId)
+
+        assertEquals(emptyList(), database.sessions().observeRidingTimes().first())
+        assertEquals(emptyMap(), database.sessions().observeBestWatts().first())
+    }
+
+    @Test
+    fun `best efforts come from the best ride for each window`() = runBlocking {
+        val short = database.sessions().addUnlessPresent(
+            session().copy(startedAtMs = 0, endedAtMs = 10_000),
+            List(10) { RideSample(it * 1000L, powerWatts = 500) },
+        )
+        database.sessions().addUnlessPresent(
+            session().copy(startedAtMs = 100_000, endedAtMs = 160_000, imported = true),
+            List(60) { RideSample(100_000 + it * 1000L, powerWatts = 200) },
+        )
+
+        database.sessions().summarizeFinishedRides()
+
+        val bests = database.sessions().observeBestWatts().first()
+        assertEquals(true, short.isNew)
+        assertEquals(500, bests[5.seconds])
+        assertEquals(200, bests[30.seconds])
+    }
+
+    @Test
+    fun `the FTP history holds one entry per day on which the FTP changed`() = runBlocking {
+        val settings = RiderSettings(ftpWatts = 200, weightKg = 75.0)
+        val monday = LocalDate.of(2026, 1, 5)
+        database.riderSettings().saveSettings(settings, monday)
+        database.riderSettings().saveSettings(settings.copy(intervalSounds = false), monday.plusDays(1))
+        database.riderSettings().saveSettings(settings.copy(ftpWatts = 260), monday.plusDays(2))
+        database.riderSettings().saveSettings(settings.copy(ftpWatts = 220), monday.plusDays(2))
+        database.riderSettings().saveSettings(settings.copy(ftpWatts = 230), monday.plusDays(3))
+        database.riderSettings().saveSettings(settings.copy(ftpWatts = 220), monday.plusDays(3))
+
+        assertEquals(
+            listOf(FtpChange(monday, 200), FtpChange(monday.plusDays(2), 220)),
+            database.riderSettings().observeFtpHistory().first(),
+        )
+    }
+
+    @Test
+    fun `a database from before the history takes the FTP of its recorded rides`() = runBlocking {
+        val day = LocalDate.of(2025, 3, 10)
+        fun at(days: Long) = day.plusDays(days).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        database.sessions().insert(session().copy(startedAtMs = at(0), ftpWatts = 200))
+        database.sessions().insert(session().copy(startedAtMs = at(1), ftpWatts = 200))
+        database.sessions().insert(session().copy(startedAtMs = at(2), ftpWatts = 300, imported = true))
+        database.sessions().insert(session().copy(startedAtMs = at(7), ftpWatts = 215))
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 225, weightKg = 75.0))
+        database.close()
+        downgrade(version = 5, VERSION_5_HASH)
+
+        database = TrainingDatabase.open(context)
+
+        assertEquals(
+            listOf(FtpChange(day, 200), FtpChange(day.plusDays(7), 215), FtpChange(LocalDate.now(), 225)),
+            database.riderSettings().observeFtpHistory().first(),
+        )
+        assertEquals(225, database.riderSettings().observe().first()?.ftpWatts)
+    }
+
     private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            TABLES_SINCE_5.forEach { table -> it.execSQL("DROP TABLE $table") }
             addedColumns.forEach { (table, column) -> it.execSQL("ALTER TABLE $table DROP COLUMN $column") }
             it.execSQL("UPDATE room_master_table SET identity_hash = '$identityHash'")
             it.version = version
@@ -232,4 +321,6 @@ class TrainingDatabaseTest {
 private const val VERSION_2_HASH = "e0286b7b6fa7c2faae0cd479b90cc925"
 private const val VERSION_3_HASH = "529db4b5ef9c43673a03fb4e8b4b4019"
 private const val VERSION_4_HASH = "baa10b8b8c2467e1c3ee825b655ef663"
+private const val VERSION_5_HASH = "aefc2bc73abaade50ba3526bb0d26b20"
+private val TABLES_SINCE_5 = listOf("ride_stats", "best_efforts", "ftp_history")
 private val SETTINGS_SINCE_2 = arrayOf("rider_settings" to "online_map", "rider_settings" to "interval_sounds")

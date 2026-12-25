@@ -37,6 +37,7 @@ import io.github.tobiwan88.biketrainer.ui.home.SettingsActions
 import io.github.tobiwan88.biketrainer.ui.home.SettingsScreen
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListActions
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListScreen
+import io.github.tobiwan88.biketrainer.ui.progress.ProgressScreen
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
@@ -73,6 +74,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
             ),
         )
         HomeDestination.Settings -> SettingsRoute(viewModel, settings, restartApp)
+        HomeDestination.Progress -> ProgressRoute(viewModel, toOverview)
         HomeDestination.TrainerPicker -> DevicePickerRoute(
             title = stringResource(R.string.choose_trainer),
             hint = stringResource(R.string.search_trainer_hint),
@@ -131,8 +133,15 @@ private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent, settin
             openRoute = viewModel::openRoute,
             openSession = viewModel::openSession,
             startFreeRide = { viewModel.startFreeRide(settings) },
+            openProgress = { viewModel.navigateTo(HomeDestination.Progress) },
         ),
     )
+}
+
+@Composable
+private fun ProgressRoute(viewModel: HomeViewModel, back: () -> Unit) {
+    val progress by viewModel.progress.collectAsStateWithLifecycle()
+    ProgressScreen(progress, back)
 }
 
 @Composable

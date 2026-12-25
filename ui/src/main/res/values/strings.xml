@@ -88,6 +88,20 @@
     <string name="route_size">%1$s km, %2$s m up</string>
     <string name="session_size">%1$s, %2$d min</string>
 
+    <string name="progress">Progress</string>
+    <string name="progress_detail">Weekly time, best power and FTP</string>
+    <string name="weekly_minutes">Riding time per week</string>
+    <string name="week_minutes">%1$s: %2$d min</string>
+    <string name="most_minutes">most %1$d min</string>
+    <string name="twelve_weeks">12 weeks</string>
+    <string name="one_year">1 year</string>
+    <string name="all_time">All</string>
+    <string name="best_power">Best power</string>
+    <string name="best_power_hint">Highest average watts from all your rides. Pauses count as zero.</string>
+    <string name="seconds">%1$d s</string>
+    <string name="ftp_history">FTP history</string>
+    <string name="ftp_difference">%1$+d W</string>
+
     <string name="start">Start</string>
     <string name="rides_on">Rides on: %1$s</string>
     <string name="distance_km">km</string>

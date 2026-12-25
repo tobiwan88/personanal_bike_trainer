@@ -52,3 +52,31 @@ data class SampleEntity(
     @ColumnInfo("distance_meters") val distanceMeters: Double?,
     @ColumnInfo("grade_percent") val gradePercent: Double?,
 )
+
+/** [RideStats][io.github.tobiwan88.biketrainer.domain.RideStats] of a finished ride, derived from its samples. */
+@Entity(
+    tableName = "ride_stats",
+    foreignKeys = [
+        ForeignKey(SessionEntity::class, ["id"], ["session_id"], onDelete = ForeignKey.CASCADE),
+    ],
+)
+data class RideStatsEntity(
+    @PrimaryKey @ColumnInfo("session_id") val sessionId: Long,
+    @ColumnInfo("riding_ms") val ridingMs: Long,
+    @ColumnInfo("hard_seconds") val hardSeconds: Int,
+    /** One byte of percent of FTP per slice of the ride. */
+    val profile: ByteArray,
+)
+
+@Entity(
+    tableName = "best_efforts",
+    primaryKeys = ["session_id", "seconds"],
+    foreignKeys = [
+        ForeignKey(SessionEntity::class, ["id"], ["session_id"], onDelete = ForeignKey.CASCADE),
+    ],
+)
+data class BestEffortEntity(
+    @ColumnInfo("session_id") val sessionId: Long,
+    val seconds: Int,
+    val watts: Int,
+)

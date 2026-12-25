@@ -17,8 +17,7 @@ internal data class Figure(val value: String, val label: String, val isAlert: Bo
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FigureGrid(figures: List<Figure>) {
-    val columns = 3
+internal fun FigureGrid(figures: List<Figure>, columns: Int = 3) {
     FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = columns) {
         figures.forEach { figure ->
             Column(Modifier.weight(1f).padding(vertical = 10.dp)) {

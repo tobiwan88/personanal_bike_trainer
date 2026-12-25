@@ -15,6 +15,7 @@ import io.github.tobiwan88.biketrainer.domain.Ride
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.Trainer
+import io.github.tobiwan88.biketrainer.domain.TrainingWeek
 import io.github.tobiwan88.biketrainer.fit.FitActivity
 import io.github.tobiwan88.biketrainer.ftms.FtmsTrainer
 import io.github.tobiwan88.biketrainer.ftms.GattFtmsTransport
@@ -32,8 +33,11 @@ import io.github.tobiwan88.biketrainer.storage.route.add
 import io.github.tobiwan88.biketrainer.storage.route.load
 import io.github.tobiwan88.biketrainer.storage.session.RideRow
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
+import io.github.tobiwan88.biketrainer.storage.session.observeBestWatts
+import io.github.tobiwan88.biketrainer.storage.session.profilePercents
 import io.github.tobiwan88.biketrainer.storage.session.recordedSamples
 import io.github.tobiwan88.biketrainer.storage.settings.CheckInEntity
+import io.github.tobiwan88.biketrainer.storage.settings.observeFtpHistory
 import io.github.tobiwan88.biketrainer.storage.settings.observeSettings
 import io.github.tobiwan88.biketrainer.storage.settings.saveSettings
 import io.github.tobiwan88.biketrainer.storage.workout.add
@@ -47,6 +51,7 @@ import io.github.tobiwan88.biketrainer.ui.home.RouteEntry
 import io.github.tobiwan88.biketrainer.ui.home.SessionEntry
 import io.github.tobiwan88.biketrainer.ui.home.TrainingPlan
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
+import io.github.tobiwan88.biketrainer.ui.progress.ProgressContent
 import io.github.tobiwan88.biketrainer.workout.FreeRide
 import io.github.tobiwan88.biketrainer.workout.WorkoutRide
 import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
@@ -76,6 +81,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -116,7 +122,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val plan: Flow<TrainingPlan> = flow {
         val today = LocalDate.now()
-        val rides = database.sessions().observeRides(PastRide.HARD_FTP_SHARE, SHORTEST_RIDE.inWholeMilliseconds)
+        val rides = database.sessions().observeRides(SHORTEST_RIDE.inWholeMilliseconds)
         val advised = combine(
             database.riderSettings().observeSettings().filterNotNull(),
             rides,
@@ -138,14 +144,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         database.routes().observeAll(),
         database.sessions().observeFinished(),
     ) { trainer, strap, workouts, routes, sessions ->
+        val date = DateFormat.getDateInstance()
         HomeContent(
             trainerName = trainer?.name,
             strapName = strap?.name,
             workouts = workouts.mapNotNull { row -> database.workouts().load(row.id)?.let { WorkoutEntry(row.id, it) } },
             routes = routes.map { RouteEntry(it.id, outlineOf(it), it.distanceMeters, it.ascentMeters) },
-            sessions = sessions.map { SessionEntry(it.id, it.title, it.startedAtText(DateFormat.getDateInstance()), it.minutes()) },
+            sessions = sessions.map {
+                val minutes = (it.endedAtMs - it.startedAtMs).milliseconds.inWholeMinutes
+                SessionEntry(it.id, it.title, date.format(Date(it.startedAtMs)), minutes, it.profilePercents())
+            },
         )
-    }
+    }.flowOn(Dispatchers.Default)
 
     private val catalogue = WorkoutCatalogue.workouts.map { WorkoutEntry(null, it.workout, kind = it.kind) }
     private val ftpTests = FtpTest.entries.map { WorkoutEntry(null, WorkoutCatalogue.ftpTest(it), it) }
@@ -153,6 +163,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val content: StateFlow<HomeContent> = combine(overview, plan) { content, plan ->
         content.copy(plan = plan, workouts = content.workouts + catalogue, ftpTests = ftpTests)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeContent())
+
+    val progress: StateFlow<ProgressContent> = combine(
+        database.sessions().observeRidingTimes(),
+        database.sessions().observeBestWatts(),
+        database.riderSettings().observeFtpHistory(),
+    ) { rides, bestWatts, ftpChanges ->
+        val times = rides.map { dayOf(it.startedAtMs) to it.ridingMs.milliseconds }
+        ProgressContent(TrainingWeek.upTo(LocalDate.now(), times, atLeast = WEEKS_A_YEAR), bestWatts, ftpChanges)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(), ProgressContent())
 
     init {
         viewModelScope.launch { rides.finishedSessions.collect(::openSession) }
@@ -227,7 +246,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openSession(id: Long) = launchReporting {
         val session = database.sessions().find(id) ?: return@launchReporting
-        val startedAt = session.startedAtText(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT))
+        val format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+        val startedAt = format.format(Date(session.startedAtMs))
         val samples = database.sessions().recordedSamples(id)
         val estimate = session.ftpTest?.let { FtpTest.valueOf(it).estimateWatts(samples) }
         navigateTo(
@@ -384,6 +404,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 }
 
 private const val OUTLINE_POINTS = 80
+private const val WEEKS_A_YEAR = 52
 
 /** Anything shorter is a try-out, not training. */
 private val SHORTEST_RIDE = 10.minutes
@@ -394,9 +415,6 @@ private fun RiderSettings.gradeSettings() = GradeSettings(
     maxGradePercent = maxGradePercent,
 )
 
-private fun RideRow.toPastRide() =
-    PastRide(Instant.ofEpochMilli(startedAtMs).atZone(ZoneId.systemDefault()).toLocalDate(), hardSeconds, effort)
+private fun RideRow.toPastRide() = PastRide(dayOf(startedAtMs), hardSeconds, effort)
 
-private fun SessionEntity.startedAtText(format: DateFormat): String = format.format(Date(startedAtMs))
-
-private fun SessionEntity.minutes(): Long = ((endedAtMs ?: startedAtMs) - startedAtMs).milliseconds.inWholeMinutes
+private fun dayOf(epochMs: Long): LocalDate = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()

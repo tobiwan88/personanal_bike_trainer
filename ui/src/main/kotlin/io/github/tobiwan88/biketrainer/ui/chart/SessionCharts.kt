@@ -67,7 +67,14 @@ internal fun HeartRateChart(points: List<ChartPoint>, description: String, modif
 }
 
 @Composable
-internal fun LabelledChart(title: String, scale: String, end: String, height: Dp, chart: @Composable (Modifier) -> Unit) {
+internal fun LabelledChart(
+    title: String,
+    scale: String,
+    end: String,
+    height: Dp,
+    start: String = "0",
+    chart: @Composable (Modifier) -> Unit,
+) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
@@ -76,7 +83,7 @@ internal fun LabelledChart(title: String, scale: String, end: String, height: Dp
         }
         chart(Modifier.fillMaxWidth().height(height))
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Text("0", color = quiet, style = MaterialTheme.typography.bodySmall)
+            Text(start, color = quiet, style = MaterialTheme.typography.bodySmall)
             Text(end, color = quiet, style = MaterialTheme.typography.bodySmall)
         }
     }

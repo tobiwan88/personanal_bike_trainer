@@ -35,6 +35,7 @@ import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.chart.ElevationProfile
+import io.github.tobiwan88.biketrainer.ui.chart.RideProfile
 import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
 import io.github.tobiwan88.biketrainer.ui.component.PagePadding
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
@@ -51,7 +52,14 @@ data class WorkoutEntry(
 /** [outline] is a coarse version of the route, just enough for a small profile. */
 data class RouteEntry(val id: Long, val outline: Route, val distanceMeters: Double, val ascentMeters: Double)
 
-data class SessionEntry(val id: Long, val title: String, val startedAt: String, val minutes: Long)
+/** [profile] is the power over the ride in percent of FTP, empty without a power meter. */
+data class SessionEntry(
+    val id: Long,
+    val title: String,
+    val startedAt: String,
+    val minutes: Long,
+    val profile: List<Int> = emptyList(),
+)
 
 data class HomeContent(
     val trainerName: String? = null,
@@ -74,6 +82,7 @@ class HomeActions(
     val openRoute: (id: Long) -> Unit,
     val openSession: (id: Long) -> Unit,
     val startFreeRide: () -> Unit,
+    val openProgress: () -> Unit,
 )
 
 @Composable
@@ -111,10 +120,13 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
             )
         }
         section(R.string.history)
+        item { EntryRow(stringResource(R.string.progress), stringResource(R.string.progress_detail), actions.openProgress) }
         if (content.sessions.isEmpty()) item { Quiet(stringResource(R.string.no_sessions)) }
-        items(content.sessions) { session ->
+        items(content.sessions, key = { it.id }) { session ->
             val detail = stringResource(R.string.session_size, session.startedAt, session.minutes)
-            EntryRow(session.title, detail, { actions.openSession(session.id) })
+            EntryRow(session.title, detail, { actions.openSession(session.id) }) {
+                if (session.profile.isNotEmpty()) RideProfile(session.profile, ProfileSize)
+            }
         }
     }
 }

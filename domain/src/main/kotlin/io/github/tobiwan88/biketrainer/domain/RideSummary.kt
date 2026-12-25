@@ -65,4 +65,4 @@ fun RideSample.ridingTimeSince(previous: RideSample): Duration {
     return if (gap > PAUSE_GAP) Duration.ZERO else gap
 }
 
-private val PAUSE_GAP = 5.seconds
+internal val PAUSE_GAP = 5.seconds
