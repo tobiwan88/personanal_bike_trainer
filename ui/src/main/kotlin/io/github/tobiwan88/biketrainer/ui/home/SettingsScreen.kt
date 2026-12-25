@@ -1,6 +1,7 @@
 package io.github.tobiwan88.biketrainer.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -14,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -23,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.github.tobiwan88.biketrainer.domain.Adaptation
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.TrainingGoal
 import io.github.tobiwan88.biketrainer.ui.R
@@ -32,14 +35,18 @@ import io.github.tobiwan88.biketrainer.ui.component.Page
 import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
 
 class SettingsActions(
-    val save: (RiderSettings) -> Unit,
+    val save: (RiderSettings, intensityPercent: Int) -> Unit,
     val exportBackup: () -> Unit,
     val restoreBackup: () -> Unit,
     val back: () -> Unit,
+    val endComeback: () -> Unit = {},
 )
 
+/** [comebackPercent] is set while workouts start lower after a break. */
+data class IntensitySetting(val percent: Int = 100, val comebackPercent: Int? = null)
+
 @Composable
-fun SettingsScreen(settings: RiderSettings, actions: SettingsActions) {
+fun SettingsScreen(settings: RiderSettings, actions: SettingsActions, intensity: IntensitySetting = IntensitySetting()) {
     val ftp = rememberSaveable { mutableStateOf(settings.ftpWatts.toString()) }
     val weight = rememberSaveable { mutableStateOf(settings.weightKg.toInput()) }
     val difficulty = rememberSaveable { mutableStateOf("${settings.trainerDifficultyPercent}") }
@@ -48,6 +55,7 @@ fun SettingsScreen(settings: RiderSettings, actions: SettingsActions) {
     val training = rememberTrainingInput(settings)
     var intervalSounds by rememberSaveable { mutableStateOf(settings.intervalSounds) }
     var onlineMap by rememberSaveable { mutableStateOf(settings.onlineMap) }
+    var intensityPercent by rememberSaveable { mutableIntStateOf(intensity.percent) }
     var isAboutShown by rememberSaveable { mutableStateOf(false) }
     // Shown from here, so that what is typed above survives a look at it.
     if (isAboutShown) return AboutScreen { isAboutShown = false }
@@ -60,7 +68,7 @@ fun SettingsScreen(settings: RiderSettings, actions: SettingsActions) {
         bottomAction = {
             edited.exceptionOrNull()?.message?.let { Quiet(it) }
             PrimaryButton(stringResource(R.string.save), Modifier.fillMaxWidth(), edited.isSuccess) {
-                edited.onSuccess(actions.save)
+                edited.onSuccess { actions.save(it, intensityPercent) }
             }
         },
     ) {
@@ -70,6 +78,20 @@ fun SettingsScreen(settings: RiderSettings, actions: SettingsActions) {
         TrainingFields(training)
         Text(stringResource(R.string.riding), style = MaterialTheme.typography.titleLarge)
         CheckRow(R.string.interval_sounds, intervalSounds) { intervalSounds = it }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.workout_intensity))
+            val choices = Adaptation.INTENSITY_CHOICES
+                .filter { it <= 100 || !training.needsClearance.value }
+                .map { it to stringResource(R.string.percent, it) }
+            ChoiceRow(choices, intensityPercent, { intensityPercent = it })
+            Quiet(stringResource(R.string.workout_intensity_hint))
+            intensity.comebackPercent?.let {
+                Quiet(stringResource(R.string.easing_back, it))
+                TextButton(actions.endComeback, Modifier.offset(x = (-12).dp)) {
+                    Text(stringResource(R.string.end_easing_back))
+                }
+            }
+        }
         Text(stringResource(R.string.route_rides), style = MaterialTheme.typography.titleLarge)
         NumberField(R.string.trainer_difficulty, R.string.trainer_difficulty_hint, difficulty)
         NumberField(R.string.grade_smoothing, R.string.grade_smoothing_hint, smoothing)

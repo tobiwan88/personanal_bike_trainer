@@ -5,10 +5,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import io.github.tobiwan88.biketrainer.domain.FtpTest
+import io.github.tobiwan88.biketrainer.domain.ProposalKind
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.TrainingPlan
+import io.github.tobiwan88.biketrainer.ui.home.HomeActions
 import io.github.tobiwan88.biketrainer.ui.home.HomeContent
+import io.github.tobiwan88.biketrainer.ui.home.HomeScreen
+import io.github.tobiwan88.biketrainer.ui.home.Today
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListActions
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListScreen
@@ -16,9 +22,12 @@ import io.github.tobiwan88.biketrainer.ui.plan.PlanContent
 import io.github.tobiwan88.biketrainer.ui.plan.PlanScreen
 import io.github.tobiwan88.biketrainer.ui.plan.PlanScreenActions
 import io.github.tobiwan88.biketrainer.ui.theme.BikeTrainerTheme
+import io.github.tobiwan88.biketrainer.workout.plan.Proposal
+import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.biketrainer.workout.plan.Reason
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCatalogue
 import java.time.LocalDate
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,6 +79,27 @@ class TrainingSafetyTest {
         showPlan()
 
         compose.onNodeWithText("Hard rides move up only after a week with a hard ride.", substring = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h892dp")
+    fun `a proposal is shown with its numbers and only the tapped answer is reported`() {
+        val proposal: Proposal = Proposal.Intensity(ProposalKind.EASIER, 100, 95, emptyList())
+        val advice = TrainingAdvisor.advise(settings, emptyList(), null, start)
+        val answers = mutableListOf<Pair<String, Proposal>>()
+        val actions = HomeActions(
+            {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+            acceptProposal = { answers += "accept" to it },
+            declineProposal = { answers += "decline" to it },
+        )
+        val content = HomeContent(today = Today(null, advice, null, proposal = proposal))
+        compose.setContent { BikeTrainerTheme { HomeScreen(content, actions) } }
+        assertEquals(emptyList(), answers)
+
+        compose.onNodeWithText("Keep 100 %").performScrollTo().performClick()
+        compose.onNodeWithText("Use 95 %").performScrollTo().performClick()
+
+        assertEquals(listOf("decline" to proposal, "accept" to proposal), answers)
     }
 
     @Test

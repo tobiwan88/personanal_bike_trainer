@@ -40,6 +40,7 @@ import io.github.tobiwan88.biketrainer.ui.component.toDecimals
 import io.github.tobiwan88.biketrainer.ui.home.Quiet
 import io.github.tobiwan88.biketrainer.ui.theme.NumberStyle
 import io.github.tobiwan88.biketrainer.ui.theme.TrainingZone
+import kotlin.math.roundToInt
 
 /** [delete] is null for built-in workouts, [edit] where there is nothing to edit. */
 class PlanActions(
@@ -50,11 +51,19 @@ class PlanActions(
 )
 
 @Composable
-fun WorkoutPlanScreen(workout: Workout, ftpWatts: Int, trainerName: String?, actions: PlanActions) =
+fun WorkoutPlanScreen(
+    workout: Workout,
+    ftpWatts: Int,
+    trainerName: String?,
+    actions: PlanActions,
+    intensityPercent: Int = 100,
+) =
     PlanPage(workout.name, trainerName, actions) {
         Quiet(stringResource(R.string.plan_summary, workout.duration.inWholeMinutes, ftpWatts))
+        if (intensityPercent != 100) Quiet(stringResource(R.string.targets_at, intensityPercent))
         WorkoutProfile(workout, Modifier.fillMaxWidth().height(140.dp))
-        Column { workout.repeatedBlocks().forEach { BlockRow(it, ftpWatts) } }
+        val targetFtpWatts = (ftpWatts * intensityPercent / 100.0).roundToInt()
+        Column { workout.repeatedBlocks().forEach { BlockRow(it, targetFtpWatts) } }
     }
 
 @Composable

@@ -20,15 +20,21 @@ import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
 import io.github.tobiwan88.biketrainer.workout.plan.Advice
 import io.github.tobiwan88.biketrainer.workout.plan.PlanSlot
+import io.github.tobiwan88.biketrainer.workout.plan.Proposal
 import io.github.tobiwan88.biketrainer.workout.plan.Reason
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind
 
-/** [suggested] is null on a rest day, [plan] if the rider has not started one. */
+/**
+ * [suggested] is null on a rest day, [plan] if the rider has not started one. [intensityPercent] is what
+ * workouts start with.
+ */
 data class Today(
     val condition: Condition?,
     val advice: Advice,
     val suggested: WorkoutEntry?,
     val plan: TrainingPlan? = null,
+    val proposal: Proposal? = null,
+    val intensityPercent: Int = 100,
 )
 
 internal fun LazyListScope.today(today: Today, actions: HomeActions) {
@@ -45,9 +51,22 @@ internal fun LazyListScope.today(today: Today, actions: HomeActions) {
                 Text(stringResource(R.string.rest), style = MaterialTheme.typography.headlineSmall)
             }
             Quiet(stringResource(today.advice.today.reason.text))
+            if (today.intensityPercent != 100) {
+                Quiet(stringResource(R.string.workouts_start_at, today.intensityPercent))
+            }
         }
     }
     today.suggested?.let { entry -> item { WorkoutRow(entry.workout) { actions.openWorkout(entry) } } }
+    today.proposal?.let { proposal ->
+        item {
+            ProposalCard(
+                proposal,
+                today.intensityPercent,
+                accept = { actions.acceptProposal(proposal) },
+                decline = { actions.declineProposal(proposal) },
+            )
+        }
+    }
     val planWeek = today.advice.planWeek
     val plan = today.plan
     item {

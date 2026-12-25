@@ -27,3 +27,21 @@ data class RidingTimeRow(
 data class BestEffortRow(val seconds: Int, val watts: Int)
 
 data class UnsummarizedRide(val id: Long, @ColumnInfo("ftp_watts") val ftpWatts: Int)
+
+/** The outcome columns are null for anything but a workout. */
+data class RecordRow(
+    val id: Long,
+    val title: String,
+    @ColumnInfo("started_at_ms") val startedAtMs: Long,
+    val effort: Int?,
+    @ColumnInfo("ftp_test") val ftpTest: String?,
+    val imported: Boolean,
+    @ColumnInfo("riding_ms") val ridingMs: Long,
+    @ColumnInfo("start_intensity_percent") val startIntensityPercent: Int?,
+    @ColumnInfo("hard_planned_ms") val hardPlannedMs: Long?,
+    @ColumnInfo("hard_ridden_ms") val hardRiddenMs: Long?,
+    @ColumnInfo("hard_erg_off_ms") val hardErgOffMs: Long?,
+    @ColumnInfo("intensity_drop_percent") val intensityDropPercent: Int?,
+)
+
+data class RideEffortRow(@ColumnInfo("session_id") val sessionId: Long, val seconds: Int, val watts: Int)

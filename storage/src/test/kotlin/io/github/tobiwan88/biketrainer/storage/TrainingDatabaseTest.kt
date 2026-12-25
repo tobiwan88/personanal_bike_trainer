@@ -2,7 +2,10 @@ package io.github.tobiwan88.biketrainer.storage
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import io.github.tobiwan88.biketrainer.domain.Adaptation
+import io.github.tobiwan88.biketrainer.domain.Comeback
 import io.github.tobiwan88.biketrainer.domain.FtpChange
+import io.github.tobiwan88.biketrainer.domain.ProposalKind
 import io.github.tobiwan88.biketrainer.domain.RideSample
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
@@ -11,7 +14,11 @@ import io.github.tobiwan88.biketrainer.domain.StepTarget
 import io.github.tobiwan88.biketrainer.domain.TrainingGoal
 import io.github.tobiwan88.biketrainer.domain.TrainingPlan
 import io.github.tobiwan88.biketrainer.domain.Workout
+import io.github.tobiwan88.biketrainer.domain.WorkoutOutcome
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
+import io.github.tobiwan88.biketrainer.storage.adaptation.answer
+import io.github.tobiwan88.biketrainer.storage.adaptation.observeAdaptation
+import io.github.tobiwan88.biketrainer.storage.adaptation.saveAdaptation
 import io.github.tobiwan88.biketrainer.storage.backup.DatabaseBackup
 import io.github.tobiwan88.biketrainer.storage.backup.InvalidBackupException
 import io.github.tobiwan88.biketrainer.storage.backup.StagedRestore
@@ -23,8 +30,10 @@ import io.github.tobiwan88.biketrainer.storage.session.AddedRide
 import io.github.tobiwan88.biketrainer.storage.session.SampleEntity
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
 import io.github.tobiwan88.biketrainer.storage.session.observeBestWatts
+import io.github.tobiwan88.biketrainer.storage.session.observeRecords
 import io.github.tobiwan88.biketrainer.storage.session.profilePercents
 import io.github.tobiwan88.biketrainer.storage.session.summarizeFinishedRides
+import io.github.tobiwan88.biketrainer.storage.session.toEntity
 import io.github.tobiwan88.biketrainer.storage.settings.RiderSettingsEntity
 import io.github.tobiwan88.biketrainer.storage.settings.observeFtpHistory
 import io.github.tobiwan88.biketrainer.storage.settings.saveSettings
@@ -371,9 +380,73 @@ class TrainingDatabaseTest {
         assertEquals(60, database.sessions().observeRides(minimumMs = 0).first().single().hardSeconds)
     }
 
+    @Test
+    fun `rides come with their best efforts and, for workouts, their outcome`() = runBlocking {
+        val workout = database.sessions().insert(session().copy(title = "Threshold", endedAtMs = 59_000, effort = 8))
+        database.sessions().insert(List(60) { sample(workout).copy(recordedAtMs = it * 1000L, powerWatts = 250) })
+        val outdoor = session().copy(title = "Outdoor", startedAtMs = 100_000, endedAtMs = 159_000, imported = true)
+        database.sessions().addUnlessPresent(outdoor, List(60) { RideSample(100_000 + it * 1000L, speedKph = 25.0) })
+        val outcome = WorkoutOutcome(95, 24.minutes, 20.minutes, 1.minutes, 5)
+        database.sessions().saveOutcome(outcome.toEntity(workout))
+        database.sessions().saveOutcome(outcome.toEntity(sessionId = 999))
+        database.sessions().summarizeFinishedRides()
+
+        val records = database.sessions().observeRecords(sinceMs = 0).first().associateBy { it.title }
+
+        assertEquals(outcome, records.getValue("Threshold").outcome)
+        assertEquals(250, records.getValue("Threshold").bestWatts[30.seconds])
+        assertEquals(8, records.getValue("Threshold").effort)
+        assertNull(records.getValue("Outdoor").outcome)
+        assertEquals(emptyMap(), records.getValue("Outdoor").bestWatts)
+        assertEquals(true, records.getValue("Outdoor").isImported)
+        assertEquals(listOf("Outdoor"), database.sessions().observeRecords(sinceMs = 50_000).first().map { it.title })
+
+        database.sessions().delete(workout)
+
+        assertEquals(listOf("Outdoor"), database.sessions().observeRecords(sinceMs = 0).first().map { it.title })
+    }
+
+    @Test
+    fun `what the rider answered to proposals is kept`() = runBlocking {
+        val day = LocalDate.of(2027, 1, 6)
+        assertEquals(Adaptation(), database.adaptation().observeAdaptation().first())
+
+        database.adaptation().saveAdaptation(Adaptation(95, day, Comeback(day.plusDays(1), 90)))
+        database.adaptation().answer(ProposalKind.HARDER, day)
+        database.adaptation().answer(ProposalKind.HARDER, day.plusDays(2))
+
+        assertEquals(
+            Adaptation(95, day, Comeback(day.plusDays(1), 90), mapOf(ProposalKind.HARDER to day.plusDays(2))),
+            database.adaptation().observeAdaptation().first(),
+        )
+    }
+
+    @Test
+    fun `a database from before the proposals keeps its data and computes its ride stats again`() = runBlocking {
+        database.riderSettings().saveSettings(RiderSettings(ftpWatts = 230, weightKg = 75.0))
+        val sessionId = database.sessions().insert(session().copy(endedAtMs = 599_000))
+        database.sessions().insert(
+            List(600) { sample(sessionId).copy(recordedAtMs = it * 1000L, powerWatts = if (it == 300) 3000 else 200) },
+        )
+        database.sessions().summarizeFinishedRides()
+        database.close()
+        downgrade(version = 8, VERSION_8_HASH)
+
+        database = TrainingDatabase.open(context)
+
+        assertEquals(Adaptation(), database.adaptation().observeAdaptation().first())
+        assertEquals(230, database.riderSettings().observe().first()?.ftpWatts)
+        assertEquals(emptyMap(), database.sessions().observeBestWatts().first())
+
+        database.sessions().summarizeFinishedRides()
+
+        assertEquals(200, database.sessions().observeBestWatts().first()[5.seconds])
+    }
+
     private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            if (version < 9) TABLES_SINCE_8.forEach { table -> it.execSQL("DROP TABLE $table") }
             if (version < 7) it.execSQL("DROP TABLE training_plan")
             if (version < 6) TABLES_SINCE_5.forEach { table -> it.execSQL("DROP TABLE $table") }
             addedColumns.forEach { (table, column) -> it.execSQL("ALTER TABLE $table DROP COLUMN $column") }
@@ -394,5 +467,7 @@ private const val VERSION_4_HASH = "baa10b8b8c2467e1c3ee825b655ef663"
 private const val VERSION_5_HASH = "aefc2bc73abaade50ba3526bb0d26b20"
 private const val VERSION_6_HASH = "cfee93f010acb6f1b2ce23a2fac60d22"
 private const val VERSION_7_HASH = "34609d692b091c7406dd7245f1c0249c"
+private const val VERSION_8_HASH = "131c8716cc6165a799022d6463b7a77e"
+private val TABLES_SINCE_8 = listOf("workout_outcomes", "adaptation", "answered_proposals")
 private val TABLES_SINCE_5 = listOf("ride_stats", "best_efforts", "ftp_history")
 private val SETTINGS_SINCE_2 = arrayOf("rider_settings" to "online_map", "rider_settings" to "interval_sounds")

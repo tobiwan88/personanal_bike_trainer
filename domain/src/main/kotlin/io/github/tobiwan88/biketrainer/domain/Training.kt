@@ -35,7 +35,7 @@ data class PastRide(
 }
 
 /** [share] of the best average power over [window] estimates the FTP. */
-enum class FtpTest(private val window: Duration, private val share: Double, private val shortestRide: Duration) {
+enum class FtpTest(val window: Duration, val share: Double, private val shortestRide: Duration) {
     RAMP(1.minutes, 0.75, 8.minutes),
     TWENTY_MINUTES(20.minutes, 0.95, 40.minutes),
     ;
@@ -43,9 +43,19 @@ enum class FtpTest(private val window: Duration, private val share: Double, priv
     /** Null if the ride ended too early to say anything. Expects one sample per second of riding. */
     fun estimateWatts(samples: List<RideSample>): Int? {
         if (samples.size < shortestRide.inWholeSeconds) return null
-        val best = samples.map { it.powerWatts ?: 0 }
+        val best = samples.powerWithoutSpikes()
+            .asList()
             .windowed(window.inWholeSeconds.toInt()) { it.average() }
             .max()
-        return (best * share).roundToInt().takeIf { it in RiderSettings.FTP_RANGE_WATTS }
+        return ftpFrom(best)
     }
+
+    /** The same from the best efforts kept of a ride. */
+    fun estimateWatts(bestWatts: Map<Duration, Int>, ridingTime: Duration): Int? {
+        if (ridingTime < shortestRide) return null
+        return bestWatts[window]?.let { ftpFrom(it.toDouble()) }
+    }
+
+    private fun ftpFrom(bestWatts: Double) =
+        (bestWatts * share).roundToInt().takeIf { it in RiderSettings.FTP_RANGE_WATTS }
 }

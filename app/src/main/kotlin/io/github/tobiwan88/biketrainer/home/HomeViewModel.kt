@@ -8,9 +8,12 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tobiwan88.biketrainer.BikeTrainerApplication
+import io.github.tobiwan88.biketrainer.domain.Adaptation
+import io.github.tobiwan88.biketrainer.domain.Comeback
 import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.FtpTest
 import io.github.tobiwan88.biketrainer.domain.PastRide
+import io.github.tobiwan88.biketrainer.domain.ProposalKind
 import io.github.tobiwan88.biketrainer.domain.Ride
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
@@ -28,6 +31,9 @@ import io.github.tobiwan88.biketrainer.ride.ActiveRide
 import io.github.tobiwan88.biketrainer.route.GradeSettings
 import io.github.tobiwan88.biketrainer.route.RouteRide
 import io.github.tobiwan88.biketrainer.simulator.SimulatedFtmsTransport
+import io.github.tobiwan88.biketrainer.storage.adaptation.answer
+import io.github.tobiwan88.biketrainer.storage.adaptation.observeAdaptation
+import io.github.tobiwan88.biketrainer.storage.adaptation.saveAdaptation
 import io.github.tobiwan88.biketrainer.storage.backup.DatabaseBackup
 import io.github.tobiwan88.biketrainer.storage.plan.observePlan
 import io.github.tobiwan88.biketrainer.storage.plan.savePlan
@@ -37,6 +43,7 @@ import io.github.tobiwan88.biketrainer.storage.route.load
 import io.github.tobiwan88.biketrainer.storage.session.RideRow
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
 import io.github.tobiwan88.biketrainer.storage.session.observeBestWatts
+import io.github.tobiwan88.biketrainer.storage.session.observeRecords
 import io.github.tobiwan88.biketrainer.storage.session.profilePercents
 import io.github.tobiwan88.biketrainer.storage.session.recordedSamples
 import io.github.tobiwan88.biketrainer.storage.settings.CheckInEntity
@@ -58,6 +65,9 @@ import io.github.tobiwan88.biketrainer.ui.plan.PlanContent
 import io.github.tobiwan88.biketrainer.ui.progress.ProgressContent
 import io.github.tobiwan88.biketrainer.workout.FreeRide
 import io.github.tobiwan88.biketrainer.workout.WorkoutRide
+import io.github.tobiwan88.biketrainer.workout.plan.AdaptationInput
+import io.github.tobiwan88.biketrainer.workout.plan.AdaptationRules
+import io.github.tobiwan88.biketrainer.workout.plan.Proposal
 import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCatalogue
 import io.github.tobiwan88.biketrainer.workout.toBlocks
@@ -91,6 +101,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** Percent of their targets that workouts start with. [comeback] is set while easing back in after a break. */
+data class WorkoutIntensity(val today: Int = 100, val chosen: Int = 100, val comeback: Int? = null)
 
 sealed interface SettingsState {
     data object Loading : SettingsState
@@ -132,19 +145,45 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val todayCard: Flow<Today> = flow {
         val today = LocalDate.now()
+        val oldestEvidence = today.minusDays(AdaptationRules.LOOKBACK_DAYS).atStartOfDay(ZoneId.systemDefault())
+        val evidence = combine(
+            database.adaptation().observeAdaptation(),
+            database.sessions().observeRecords(oldestEvidence.toInstant().toEpochMilli()),
+            database.riderSettings().observeFtpHistory(),
+            ::Triple,
+        )
         val advised = combine(
             database.riderSettings().observeSettings().filterNotNull(),
             pastRides,
             database.checkIns().observe(today.toEpochDay()),
             database.trainingPlan().observePlan(),
-        ) { settings, rides, checkIn, plan ->
+            evidence,
+        ) { settings, rides, checkIn, plan, evidence ->
             val condition = checkIn?.let { Condition.valueOf(it.condition) }
             val advice = TrainingAdvisor.advise(settings, rides, condition, today, plan)
             val suggested = advice.workout?.let { WorkoutEntry(null, it, kind = advice.today.kind) }
-            Today(condition, advice, suggested, plan)
+            val rideDays = rides.map { it.day }
+            val (adaptation, records, ftpChanges) = evidence
+            val input = AdaptationInput(settings, adaptation, rideDays, records, ftpChanges, condition, today)
+            val intensity = AdaptationRules.intensityPercent(settings, adaptation, rideDays, today)
+            Today(condition, advice, suggested, plan, AdaptationRules.propose(input), intensity)
         }
         emitAll(advised)
     }
+
+    val intensity: StateFlow<WorkoutIntensity> = combine(
+        database.riderSettings().observeSettings().filterNotNull(),
+        database.adaptation().observeAdaptation(),
+        pastRides,
+    ) { settings, adaptation, rides ->
+        val today = LocalDate.now()
+        val rideDays = rides.map { it.day }
+        WorkoutIntensity(
+            today = AdaptationRules.intensityPercent(settings, adaptation, rideDays, today),
+            chosen = adaptation.intensityPercent,
+            comeback = AdaptationRules.comebackPercent(adaptation, rideDays, today).takeIf { it < 100 },
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), WorkoutIntensity())
 
     private val overview: Flow<HomeContent> = combine(
         devices.trainer.device,
@@ -218,9 +257,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         navigateTo(HomeDestination.Overview)
     }
 
-    fun saveSettings(settings: RiderSettings) = launchReporting {
+    fun saveSettings(settings: RiderSettings, intensityPercent: Int) = launchReporting {
         if (!settings.onlineMap && currentSettings()?.onlineMap == true) forgetMapTiles(app)
         database.riderSettings().saveSettings(settings)
+        val adaptation = currentAdaptation()
+        if (intensityPercent != adaptation.intensityPercent) {
+            val chosen = adaptation.copy(intensityPercent = intensityPercent, intensitySince = LocalDate.now())
+            database.adaptation().saveAdaptation(chosen)
+        }
         navigateTo(HomeDestination.Overview)
     }
 
@@ -251,6 +295,36 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun rate(session: HomeDestination.Session, effort: Int) = launchReporting {
         database.sessions().rate(session.id, effort)
         navigateTo(session.copy(effort = effort))
+    }
+
+    fun acceptProposal(proposal: Proposal) = launchReporting {
+        val today = LocalDate.now()
+        val adaptation = currentAdaptation()
+        when (proposal) {
+            is Proposal.EaseBackIn ->
+                database.adaptation().saveAdaptation(adaptation.copy(comeback = Comeback(today, proposal.percent)))
+            is Proposal.Intensity -> {
+                val changed = adaptation.copy(intensityPercent = proposal.toPercent, intensitySince = today)
+                database.adaptation().saveAdaptation(changed)
+                database.adaptation().answer(proposal.kind, today)
+            }
+            is Proposal.Ftp -> {
+                val settings = currentSettings() ?: return@launchReporting
+                database.riderSettings().saveSettings(settings.copy(ftpWatts = proposal.toWatts))
+                // The rides behind it must not move the new FTP again right away.
+                listOf(ProposalKind.EASIER, ProposalKind.LOWER_FTP, ProposalKind.RAISE_FTP)
+                    .forEach { database.adaptation().answer(it, today) }
+            }
+        }
+    }
+
+    fun declineProposal(proposal: Proposal) = launchReporting {
+        database.adaptation().answer(proposal.kind, LocalDate.now())
+    }
+
+    fun endComeback() = launchReporting {
+        database.adaptation().saveAdaptation(currentAdaptation().copy(comeback = null))
+        database.adaptation().answer(ProposalKind.EASE_BACK_IN, LocalDate.now())
     }
 
     fun useFtp(ftpWatts: Int) = launchReporting {
@@ -302,8 +376,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    fun rideWorkout(plan: HomeDestination.WorkoutPlan, settings: RiderSettings) =
-        startRide(plan.workout.name, settings, workoutId = plan.id, ftpTest = plan.ftpTest) { WorkoutRide(it, plan.workout, settings.ftpWatts) }
+    fun rideWorkout(plan: HomeDestination.WorkoutPlan, settings: RiderSettings) {
+        // An FTP test is always ridden as it is.
+        val percent = if (plan.ftpTest == null) intensity.value.today else 100
+        startRide(plan.workout.name, settings, workoutId = plan.id, ftpTest = plan.ftpTest) {
+            WorkoutRide(it, plan.workout, settings.ftpWatts, intensityPercent = percent)
+        }
+    }
 
     fun rideRoute(plan: HomeDestination.RoutePlan, settings: RiderSettings) =
         startRide(plan.route.name, settings, routeId = plan.id) {
@@ -391,6 +470,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val stride = points.size / OUTLINE_POINTS + 1
         Route(row.name, points.filterIndexed { index, _ -> index % stride == 0 || index == points.lastIndex })
     }
+
+    private suspend fun currentAdaptation(): Adaptation = database.adaptation().observeAdaptation().first()
 
     private suspend fun currentSettings(): RiderSettings? = database.riderSettings().observeSettings().first()
 

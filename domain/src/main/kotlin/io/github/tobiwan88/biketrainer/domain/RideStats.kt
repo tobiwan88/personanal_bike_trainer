@@ -37,6 +37,7 @@ data class RideStats(
 
         /** Pauses count as no power, so an effort cannot be stitched together from both sides of a rest. */
         private fun bestWatts(samples: List<RideSample>): Map<Duration, Int> {
+            val power = samples.powerWithoutSpikes()
             val totals = ArrayList<Long>(samples.size + 1)
             totals += 0L
             samples.forEachIndexed { index, sample ->
@@ -45,7 +46,7 @@ data class RideStats(
                     val pausedSeconds = (gap / 1000.0).roundToLong() - 1
                     repeat(minOf(pausedSeconds, BEST_EFFORT_WINDOWS.last().inWholeSeconds).toInt()) { totals += totals.last() }
                 }
-                totals += totals.last() + (sample.powerWatts ?: 0)
+                totals += totals.last() + power[index]
             }
             return BEST_EFFORT_WINDOWS.mapNotNull { window ->
                 val length = window.inWholeSeconds.toInt()

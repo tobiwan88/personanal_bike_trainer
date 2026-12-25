@@ -47,7 +47,7 @@ class AboutTest {
 
     @Test
     fun `every licence is shown, and settings keep what was typed`() {
-        show { SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({}, {}, {}, {})) }
+        show { SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({ _, _ -> }, {}, {}, {})) }
         compose.onNodeWithText("250").performScrollTo()
         tap("About, privacy and licences")
 

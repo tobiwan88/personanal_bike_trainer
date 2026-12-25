@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import io.github.tobiwan88.biketrainer.domain.Adaptation
 import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.FtpChange
 import io.github.tobiwan88.biketrainer.domain.FtpTest
@@ -20,6 +21,7 @@ import io.github.tobiwan88.biketrainer.domain.RideStats
 import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.RideClock
 import io.github.tobiwan88.biketrainer.domain.RideSample
+import io.github.tobiwan88.biketrainer.domain.RideRecord
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.RoutePoint
@@ -31,6 +33,7 @@ import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
 import io.github.tobiwan88.biketrainer.domain.TrainingPlan
 import io.github.tobiwan88.biketrainer.domain.TrainingWeek
 import io.github.tobiwan88.biketrainer.domain.Workout
+import io.github.tobiwan88.biketrainer.domain.WorkoutOutcome
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
 import io.github.tobiwan88.biketrainer.route.RouteRideState
 import io.github.tobiwan88.biketrainer.ui.chart.MapBackdrop
@@ -48,6 +51,7 @@ import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
 import io.github.tobiwan88.biketrainer.ui.home.HomeActions
 import io.github.tobiwan88.biketrainer.ui.home.HomeContent
 import io.github.tobiwan88.biketrainer.ui.home.HomeScreen
+import io.github.tobiwan88.biketrainer.ui.home.IntensitySetting
 import io.github.tobiwan88.biketrainer.ui.home.NearbyDevice
 import io.github.tobiwan88.biketrainer.ui.home.OnboardingActions
 import io.github.tobiwan88.biketrainer.ui.home.OnboardingScreen
@@ -76,6 +80,8 @@ import io.github.tobiwan88.biketrainer.workout.FreeRideState
 import io.github.tobiwan88.biketrainer.workout.LoadState
 import io.github.tobiwan88.biketrainer.workout.WorkoutPlayback
 import io.github.tobiwan88.biketrainer.workout.WorkoutRideState
+import io.github.tobiwan88.biketrainer.workout.plan.AdaptationInput
+import io.github.tobiwan88.biketrainer.workout.plan.AdaptationRules
 import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCatalogue
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind
@@ -90,6 +96,7 @@ import java.time.LocalDate
 import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertNotNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -273,7 +280,125 @@ class ScreenshotTest {
                     SessionEntry(1, route.name, "20 Dec 2026", 71),
                 ),
             ),
-            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+        )
+    }
+
+    private val proposalToday = LocalDate.of(2027, 1, 14)
+    private val proposalSettings = RiderSettings(ftpWatts = 220, weightKg = 75.0)
+
+    private fun record(
+        daysAgo: Long,
+        title: String,
+        vararg bests: Pair<Duration, Int>,
+        ftpTest: FtpTest? = null,
+        effort: Int? = null,
+        isImported: Boolean = false,
+        outcome: WorkoutOutcome? = null,
+    ) = RideRecord(
+        startedAtMs = proposalToday.minusDays(daysAgo).toEpochDay() * 86_400_000,
+        day = proposalToday.minusDays(daysAgo),
+        title = title,
+        ridingTime = 55.minutes,
+        bestWatts = bests.toMap(),
+        effort = effort,
+        ftpTest = ftpTest,
+        isImported = isImported,
+        outcome = outcome,
+    )
+
+    private fun hardWorkout(
+        daysAgo: Long,
+        title: String,
+        ridden: Duration = 24.minutes,
+        ergOff: Duration = Duration.ZERO,
+        drop: Int = 0,
+        effort: Int = 7,
+    ) = record(daysAgo, title, effort = effort, outcome = WorkoutOutcome(100, 24.minutes, ridden, ergOff, drop))
+
+    private val struggles = listOf(
+        hardWorkout(2, "Threshold 3 × 8", ridden = 9.minutes, ergOff = 4.minutes),
+        hardWorkout(6, "Sweet spot 3 × 12", drop = 10, effort = 9),
+    )
+
+    /** The home screen with what the rules make of [records]. */
+    @Composable
+    private fun HomeWithProposal(
+        records: List<RideRecord>,
+        adaptation: Adaptation = Adaptation(),
+        settings: RiderSettings = proposalSettings,
+        rideDays: List<LocalDate> = records.map { it.day },
+    ) {
+        val input = AdaptationInput(settings, adaptation, rideDays, records, emptyList(), null, proposalToday)
+        val intensity = AdaptationRules.intensityPercent(settings, adaptation, rideDays, proposalToday)
+        val advice = TrainingAdvisor.advise(settings, rideDays.map { PastRide(it, 0) }, null, proposalToday)
+        HomeScreen(
+            HomeContent(
+                today = Today(
+                    null,
+                    advice,
+                    advice.workout?.let { WorkoutEntry(null, it) },
+                    proposal = assertNotNull(AdaptationRules.propose(input)),
+                    intensityPercent = intensity,
+                ),
+            ),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+        )
+    }
+
+    @Test fun proposalBreak() = capture("proposal-break") {
+        HomeWithProposal(emptyList(), rideDays = listOf(proposalToday.minusDays(31)))
+    }
+
+    @Test fun proposalRaiseFtp() = capture("proposal-ftp-raise") {
+        HomeWithProposal(listOf(record(3, "Morning ride", 20.minutes to 251, isImported = true)))
+    }
+
+    @Test fun proposalRaiseFtpCriticalPower() = capture("proposal-ftp-critical-power") {
+        HomeWithProposal(
+            listOf(
+                record(2, "Albula from Filisur", 2.minutes to 355, 10.minutes to 255),
+                record(9, "Free ride", 5.minutes to 280),
+            ),
+        )
+    }
+
+    @Test fun proposalLowerFtp() = capture("proposal-ftp-lower") {
+        HomeWithProposal(listOf(record(1, "FTP ramp test", 1.minutes to 260, ftpTest = FtpTest.RAMP)))
+    }
+
+    @Test fun proposalEasier() = capture("proposal-easier") { HomeWithProposal(struggles) }
+
+    @Test fun proposalStruggleFtp() = capture("proposal-ftp-struggle") {
+        HomeWithProposal(struggles, Adaptation(intensityPercent = 90))
+    }
+
+    @Test fun proposalHarder() = capture("proposal-harder") {
+        HomeWithProposal(
+            listOf(
+                hardWorkout(1, "Sweet spot 3 × 10", effort = 3),
+                hardWorkout(4, "Threshold 3 × 8", effort = 4),
+                hardWorkout(8, "Sweet spot 3 × 8", effort = 3),
+            ),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun proposalEasierSmallPhone() = capture("proposal-easier-small", scrollTo = "Use 95 %") {
+        HomeWithProposal(struggles)
+    }
+
+    @Test fun workoutPlanEased() = capture("plan-workout-eased") {
+        val actions = PlanActions({}, {}, {}, edit = {})
+        WorkoutPlanScreen(intervals, ftpWatts = 250, trainerName = "DIRETO XR 0412", actions, intensityPercent = 95)
+    }
+
+    @Test fun settingsEasingBack() = capture("settings-easing-back", scrollTo = "Stop easing back in") {
+        SettingsScreen(
+            RiderSettings(ftpWatts = 250, weightKg = 75.0),
+            SettingsActions({ _, _ -> }, {}, {}, {}),
+            IntensitySetting(percent = 100, comebackPercent = 95),
         )
     }
 
@@ -353,7 +478,7 @@ class ScreenshotTest {
         val advice = TrainingAdvisor.advise(planSettings, planRides, Condition.GOOD, today, plan)
         HomeScreen(
             HomeContent(today = Today(Condition.GOOD, advice, advice.workout?.let { WorkoutEntry(null, it) }, plan)),
-            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 
@@ -362,7 +487,7 @@ class ScreenshotTest {
         val profiles = listOf(rideProfile(sweetSpot), rideProfile(intervals), emptyList(), rideProfile(sweetSpot))
         HomeScreen(
             HomeContent(sessions = List(4) { SessionEntry(it + 1L, rides[it], "${23 - 2 * it} Dec 2026", 50L + it, profiles[it]) }),
-            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 
@@ -433,7 +558,7 @@ class ScreenshotTest {
     }
 
     @Test fun settingsRouteRides() = capture("settings-route-rides", scrollTo = "Export backup") {
-        SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({}, {}, {}, {}))
+        SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({ _, _ -> }, {}, {}, {}))
     }
 
     @Test fun session() = capture("session") {
@@ -464,7 +589,7 @@ class ScreenshotTest {
     }
 
     @Test fun homeEmpty() = capture("home-empty") {
-        HomeScreen(HomeContent(), HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}))
+        HomeScreen(HomeContent(), HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}))
     }
 
     @Test fun trainerPicker() = capture("trainer-picker") {
@@ -523,7 +648,7 @@ class ScreenshotTest {
     @Test fun about() = capture("about") { AboutScreen {} }
 
     @Test fun settings() = capture("settings") {
-        SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({}, {}, {}, {}))
+        SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({ _, _ -> }, {}, {}, {}))
     }
 
     @Composable

@@ -105,6 +105,29 @@ interface SessionDao {
         }
     }
 
+    /** Skips a ride that was dropped because nothing of it was recorded. */
+    @Transaction
+    suspend fun saveOutcome(outcome: WorkoutOutcomeEntity) {
+        if (find(outcome.sessionId) != null) insert(outcome)
+    }
+
+    @Insert
+    suspend fun insert(outcome: WorkoutOutcomeEntity)
+
+    @Query(
+        "SELECT id, title, started_at_ms, effort, ftp_test, imported, riding_ms, start_intensity_percent, " +
+            "hard_planned_ms, hard_ridden_ms, hard_erg_off_ms, intensity_drop_percent FROM sessions " +
+            "JOIN ride_stats ON ride_stats.session_id = id " +
+            "LEFT JOIN workout_outcomes ON workout_outcomes.session_id = id WHERE started_at_ms >= :sinceMs",
+    )
+    fun observeRecordRows(sinceMs: Long): Flow<List<RecordRow>>
+
+    @Query(
+        "SELECT session_id, seconds, watts FROM best_efforts JOIN sessions ON id = session_id " +
+            "WHERE started_at_ms >= :sinceMs",
+    )
+    fun observeRecordEfforts(sinceMs: Long): Flow<List<RideEffortRow>>
+
     @Query("UPDATE sessions SET effort = :effort WHERE id = :sessionId")
     suspend fun rate(sessionId: Long, effort: Int)
 

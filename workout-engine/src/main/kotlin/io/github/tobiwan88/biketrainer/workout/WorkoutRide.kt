@@ -6,6 +6,7 @@ import io.github.tobiwan88.biketrainer.domain.RideState
 import io.github.tobiwan88.biketrainer.domain.Trainer
 import io.github.tobiwan88.biketrainer.domain.TrainerLoad
 import io.github.tobiwan88.biketrainer.domain.Workout
+import io.github.tobiwan88.biketrainer.domain.WorkoutOutcome
 import io.github.tobiwan88.biketrainer.domain.driveRide
 import kotlin.time.Duration
 import kotlin.time.TimeSource
@@ -21,6 +22,7 @@ data class WorkoutRideState(
     val loadState: LoadState = LoadState.LinkLost,
     /** Switched off, the resistance is released while the plan carries on. */
     val isErgOn: Boolean = true,
+    val outcome: WorkoutOutcome = WorkoutOutcome.of(playback.workout, playback.intensityPercent),
 ) : RideState {
     override val clock: RideClock get() = playback.clock
     override val load: TrainerLoad get() = loadState.load
@@ -33,8 +35,10 @@ class WorkoutRide(
     private val ftpWatts: Int,
     private val loadController: LoadController = LoadController(),
     private val timeSource: TimeSource = TimeSource.Monotonic,
+    intensityPercent: Int = 100,
 ) : Ride {
-    private val mutableState = MutableStateFlow(WorkoutRideState(WorkoutPlayback(workout), ftpWatts))
+    private val mutableState =
+        MutableStateFlow(WorkoutRideState(WorkoutPlayback(workout, intensityPercent = intensityPercent), ftpWatts))
     override val state: StateFlow<WorkoutRideState> = mutableState.asStateFlow()
 
     override suspend fun run() = trainer.driveRide(timeSource, ::tick)
@@ -58,7 +62,13 @@ class WorkoutRide(
             val playback = current.playback.advance(elapsed, linkReady, telemetry.isPedaling)
             val target = if (current.isErgOn) playback.targetLoad(ftpWatts) else TrainerLoad.Free
             val loadState = loadController.next(current.loadState, target, linkReady, telemetry, elapsed)
-            current.copy(playback = playback, loadState = loadState)
+            val outcome = current.outcome.record(
+                current.playback.step.target,
+                playback.position - current.playback.position,
+                current.isErgOn,
+                playback.intensityPercent,
+            )
+            current.copy(playback = playback, loadState = loadState, outcome = outcome)
         }
         trainer.apply(next.load)
         return next.isFinished

@@ -39,6 +39,7 @@ import io.github.tobiwan88.biketrainer.ui.chart.RideProfile
 import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
 import io.github.tobiwan88.biketrainer.ui.component.PagePadding
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
+import io.github.tobiwan88.biketrainer.workout.plan.Proposal
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind
 
 /** [id] is null for a built-in workout. */
@@ -85,6 +86,8 @@ class HomeActions(
     val startFreeRide: () -> Unit,
     val openProgress: () -> Unit,
     val openPlan: () -> Unit,
+    val acceptProposal: (Proposal) -> Unit,
+    val declineProposal: (Proposal) -> Unit,
 )
 
 @Composable

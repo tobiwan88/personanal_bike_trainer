@@ -14,6 +14,7 @@ import io.github.tobiwan88.biketrainer.heartrate.HeartRateStrap
 import io.github.tobiwan88.biketrainer.storage.session.SessionDao
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
 import io.github.tobiwan88.biketrainer.storage.session.record
+import io.github.tobiwan88.biketrainer.storage.session.toEntity
 import io.github.tobiwan88.biketrainer.workout.WorkoutRide
 import io.github.tobiwan88.biketrainer.workout.intervalCues
 import kotlin.time.Duration.Companion.seconds
@@ -91,7 +92,10 @@ class RideController(
             try {
                 rideAndRecord(activeRide, sessionId)
             } finally {
-                withContext(NonCancellable) { sessions.closeOpenSessions() }
+                withContext(NonCancellable) {
+                    sessions.closeOpenSessions()
+                    if (session.ftpTest == null) saveOutcome(activeRide.ride, sessionId)
+                }
                 mutableFinishedSessions.tryEmit(sessionId)
                 mutableActive.value = null
             }
@@ -99,6 +103,11 @@ class RideController(
     }
 
     fun stop() = rideJob.cancel()
+
+    private suspend fun saveOutcome(ride: Ride, sessionId: Long) {
+        val outcome = (ride as? WorkoutRide)?.state?.value?.outcome ?: return
+        if (outcome.hardPlanned.isPositive()) sessions.saveOutcome(outcome.toEntity(sessionId))
+    }
 
     private suspend fun rideAndRecord(activeRide: ActiveRide, sessionId: Long) = coroutineScope {
         launch { activeRide.trainer.stayConnected() }

@@ -16,6 +16,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.toList
@@ -219,11 +220,56 @@ class WorkoutRideOnSimulatorTest {
         assertEquals(TrainerLoad.RoadGrade(0.0), transport.load.value)
     }
 
+    @Test
+    fun `the outcome holds how the hard part was ridden`() = runTest {
+        val ride = startRide(
+            WorkoutStep(1.minutes, StepTarget.FtpPercent(50.0)),
+            WorkoutStep(4.minutes, StepTarget.FtpPercent(95.0)),
+            intensityPercent = 95,
+        )
+        advanceTimeBy(30.seconds)
+        ride.adjustIntensity(-10)
+        advanceTimeBy(5.seconds)
+        ride.adjustIntensity(10)
+        advanceTimeBy(85.seconds)
+        ride.adjustIntensity(-5)
+        advanceTimeBy(30.seconds)
+        ride.setErg(false)
+        advanceTimeBy(30.seconds)
+        ride.skipStep()
+        advanceTimeBy(2.seconds)
+
+        val outcome = ride.state.value.outcome
+        assertEquals(95, outcome.startIntensityPercent)
+        assertEquals(4.minutes, outcome.hardPlanned)
+        // Lowered during the easy step only counts for the hard part while it lasts.
+        assertEquals(5, outcome.intensityDropPercent)
+        assertEquals(90.0, outcome.hardRidden.toDouble(DurationUnit.SECONDS), absoluteTolerance = 5.0)
+        assertEquals(30.0, outcome.hardErgOff.toDouble(DurationUnit.SECONDS), absoluteTolerance = 2.0)
+    }
+
+    @Test
+    fun `a ride starts at the chosen intensity`() = runTest {
+        val ride = startRide(intensityPercent = 90)
+
+        advanceTimeBy(20.seconds)
+
+        assertEquals(TrainerLoad.TargetPower(225), transport.load.value)
+        assertEquals(90, ride.state.value.playback.intensityPercent)
+    }
+
     private fun TestScope.startRide(
         vararg steps: WorkoutStep = arrayOf(WorkoutStep(10.minutes, StepTarget.FtpPercent(100.0))),
+        intensityPercent: Int = 100,
     ): WorkoutRide {
         val workout = Workout("steady", steps.toList())
-        val ride = WorkoutRide(trainer, workout, ftpWatts = 250, timeSource = testTimeSource)
+        val ride = WorkoutRide(
+            trainer,
+            workout,
+            ftpWatts = 250,
+            timeSource = testTimeSource,
+            intensityPercent = intensityPercent,
+        )
         backgroundScope.launch { trainer.stayConnected() }
         backgroundScope.launch { ride.run() }
         return ride

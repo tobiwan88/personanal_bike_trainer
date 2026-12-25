@@ -292,4 +292,40 @@
     <string name="remove_plan">Remove plan</string>
     <string name="stop_plan_question">Stop this plan? Your rides stay.</string>
     <string name="remove_plan_question">Remove the finished plan? Your rides stay.</string>
+
+    <string name="ease_back_title">Start easier after your break?</string>
+    <string name="ease_back_why">No ride for %1$d days. Workout targets would start at %2$d %%, then rise by 5 %% each week from your first ride back.</string>
+    <string name="ease_back_note">A rule of thumb. If you rode elsewhere, import those rides.</string>
+    <string name="easier_title">Make workouts easier?</string>
+    <string name="easier_why">Your recent hard workouts include these struggles:</string>
+    <string name="harder_title">Make workouts harder?</string>
+    <string name="harder_why">Your last 3 hard workouts were finished as planned and felt easy:</string>
+    <string name="intensity_change">Workout targets would start at %1$d %% instead of %2$d %%. You can change this in Settings.</string>
+    <string name="rated">rated %1$d</string>
+    <string name="sign_cut_short">cut short</string>
+    <string name="sign_eased">intensity −%1$d %%</string>
+    <string name="raise_ftp_title">Raise FTP to %1$d W?</string>
+    <string name="lower_ftp_title">Lower FTP to %1$d W?</string>
+    <string name="ramp_test">Ramp test</string>
+    <string name="twenty_minute_test">20 minute test</string>
+    <string name="test_why">%1$s on %2$s: best %3$d min %4$d W × %5$s = %6$d W.</string>
+    <string name="efforts_why">Your best power of the last 6 weeks:</string>
+    <string name="effort_line">%1$d min: %2$d W</string>
+    <string name="from_twenty_minutes">95 %% of the best 20 minutes is %1$d W.</string>
+    <string name="from_critical_power">These efforts give a critical power of %1$d W, with %2$s kJ above it.</string>
+    <string name="estimate_note">An estimate by rule of thumb, not a measurement.</string>
+    <string name="rise_limit" formatted="false">One step raises it by 5 % at most.</string>
+    <string name="fall_limit" formatted="false">One step lowers it by 10 % at most.</string>
+    <string name="struggles_at_lowest">Workouts already start at %1$d %%, and these were still a struggle:</string>
+    <string name="struggles_rule" formatted="false">The rule of thumb here lowers the FTP by 5 %.</string>
+    <string name="keep_percent">Keep %1$d %%</string>
+    <string name="start_percent">Start at %1$d %%</string>
+    <string name="use_percent">Use %1$d %%</string>
+    <string name="keep_watts">Keep %1$d W</string>
+    <string name="workouts_start_at">Workouts start at %1$d %% of their targets.</string>
+    <string name="targets_at">Targets at %1$d %%, as you chose.</string>
+    <string name="workout_intensity">Workouts start at this share of their targets</string>
+    <string name="workout_intensity_hint">Not for FTP tests. You can still adjust it while riding.</string>
+    <string name="easing_back">Easing back in after a break: %1$d %% for now.</string>
+    <string name="end_easing_back">Stop easing back in</string>
 </resources>

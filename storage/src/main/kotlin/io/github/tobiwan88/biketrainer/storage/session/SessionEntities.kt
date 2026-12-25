@@ -80,3 +80,19 @@ data class BestEffortEntity(
     val seconds: Int,
     val watts: Int,
 )
+
+/** [WorkoutOutcome][io.github.tobiwan88.biketrainer.domain.WorkoutOutcome] of a workout ridden in this app. */
+@Entity(
+    tableName = "workout_outcomes",
+    foreignKeys = [
+        ForeignKey(SessionEntity::class, ["id"], ["session_id"], onDelete = ForeignKey.CASCADE),
+    ],
+)
+data class WorkoutOutcomeEntity(
+    @PrimaryKey @ColumnInfo("session_id") val sessionId: Long,
+    @ColumnInfo("start_intensity_percent") val startIntensityPercent: Int,
+    @ColumnInfo("hard_planned_ms") val hardPlannedMs: Long,
+    @ColumnInfo("hard_ridden_ms") val hardRiddenMs: Long,
+    @ColumnInfo("hard_erg_off_ms") val hardErgOffMs: Long,
+    @ColumnInfo("intensity_drop_percent") val intensityDropPercent: Int,
+)

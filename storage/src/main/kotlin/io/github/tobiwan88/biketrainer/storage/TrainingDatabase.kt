@@ -6,6 +6,10 @@ import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import io.github.tobiwan88.biketrainer.storage.adaptation.AdaptationDao
+import io.github.tobiwan88.biketrainer.storage.adaptation.AdaptationEntity
+import io.github.tobiwan88.biketrainer.storage.adaptation.AnsweredProposalEntity
+import io.github.tobiwan88.biketrainer.storage.adaptation.RecomputeRideStats
 import io.github.tobiwan88.biketrainer.storage.backup.StagedRestore
 import io.github.tobiwan88.biketrainer.storage.plan.CompletePlanAndStats
 import io.github.tobiwan88.biketrainer.storage.plan.TrainingPlanDao
@@ -18,6 +22,7 @@ import io.github.tobiwan88.biketrainer.storage.session.RideStatsEntity
 import io.github.tobiwan88.biketrainer.storage.session.SampleEntity
 import io.github.tobiwan88.biketrainer.storage.session.SessionDao
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
+import io.github.tobiwan88.biketrainer.storage.session.WorkoutOutcomeEntity
 import io.github.tobiwan88.biketrainer.storage.settings.CheckInDao
 import io.github.tobiwan88.biketrainer.storage.settings.CheckInEntity
 import io.github.tobiwan88.biketrainer.storage.settings.FtpChangeEntity
@@ -43,6 +48,9 @@ import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
         BestEffortEntity::class,
         FtpChangeEntity::class,
         TrainingPlanEntity::class,
+        WorkoutOutcomeEntity::class,
+        AdaptationEntity::class,
+        AnsweredProposalEntity::class,
     ],
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -52,6 +60,7 @@ import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
         AutoMigration(from = 5, to = 6, spec = SeedFtpHistory::class),
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8, spec = CompletePlanAndStats::class),
+        AutoMigration(from = 8, to = 9, spec = RecomputeRideStats::class),
     ],
 )
 abstract class TrainingDatabase : RoomDatabase() {
@@ -61,9 +70,10 @@ abstract class TrainingDatabase : RoomDatabase() {
     abstract fun riderSettings(): RiderSettingsDao
     abstract fun checkIns(): CheckInDao
     abstract fun trainingPlan(): TrainingPlanDao
+    abstract fun adaptation(): AdaptationDao
 
     companion object {
-        const val SCHEMA_VERSION = 8
+        const val SCHEMA_VERSION = 9
         private const val FILE_NAME = "training.db"
 
         fun open(context: Context): TrainingDatabase {

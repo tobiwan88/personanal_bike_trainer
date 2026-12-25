@@ -33,6 +33,7 @@ import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
 import io.github.tobiwan88.biketrainer.ui.home.HomeActions
 import io.github.tobiwan88.biketrainer.ui.home.HomeContent
 import io.github.tobiwan88.biketrainer.ui.home.HomeScreen
+import io.github.tobiwan88.biketrainer.ui.home.IntensitySetting
 import io.github.tobiwan88.biketrainer.ui.home.NearbyDevice
 import io.github.tobiwan88.biketrainer.ui.home.OnboardingActions
 import io.github.tobiwan88.biketrainer.ui.home.OnboardingScreen
@@ -55,6 +56,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
     }
     val destination by viewModel.destination.collectAsStateWithLifecycle()
     val content by viewModel.content.collectAsStateWithLifecycle()
+    val intensity by viewModel.intensity.collectAsStateWithLifecycle()
     val toOverview = { viewModel.navigateTo(HomeDestination.Overview) }
     // Keeps what was typed during onboarding while a device is chosen.
     val onboarding = rememberSaveableStateHolder()
@@ -101,6 +103,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
                 edit = { viewModel.editWorkout(current) }.takeIf { current.ftpTest == null },
                 back = { viewModel.navigateTo(current.origin) },
             ),
+            if (current.ftpTest == null) intensity.today else 100,
         )
         is HomeDestination.RoutePlan -> RoutePlanScreen(
             current.route,
@@ -135,6 +138,8 @@ private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent, settin
             startFreeRide = { viewModel.startFreeRide(settings) },
             openProgress = { viewModel.navigateTo(HomeDestination.Progress) },
             openPlan = { viewModel.navigateTo(HomeDestination.Plan) },
+            acceptProposal = viewModel::acceptProposal,
+            declineProposal = viewModel::declineProposal,
         ),
     )
 }
@@ -225,6 +230,7 @@ private fun rememberRestore(viewModel: HomeViewModel, restartApp: () -> Unit): (
 @Composable
 private fun SettingsRoute(viewModel: HomeViewModel, settings: RiderSettings, restartApp: () -> Unit) {
     val exportPicker = rememberLauncherForActivityResult(CreateDocument(BINARY)) { it?.let(viewModel::exportBackup) }
+    val intensity by viewModel.intensity.collectAsStateWithLifecycle()
     SettingsScreen(
         settings,
         SettingsActions(
@@ -232,7 +238,9 @@ private fun SettingsRoute(viewModel: HomeViewModel, settings: RiderSettings, res
             exportBackup = { exportPicker.launch("bike-trainer-${LocalDate.now()}.db") },
             restoreBackup = rememberRestore(viewModel, restartApp),
             back = { viewModel.navigateTo(HomeDestination.Overview) },
+            endComeback = viewModel::endComeback,
         ),
+        IntensitySetting(intensity.chosen, intensity.comeback),
     )
 }
 
