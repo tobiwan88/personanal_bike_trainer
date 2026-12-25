@@ -26,6 +26,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.tobiwan88.biketrainer.domain.Condition
+import io.github.tobiwan88.biketrainer.domain.FtpTest
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.ui.R
@@ -34,8 +36,8 @@ import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
 import io.github.tobiwan88.biketrainer.ui.component.PagePadding
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
 
-/** [id] is null for the built-in workout. */
-data class WorkoutEntry(val id: Long?, val workout: Workout)
+/** [id] is null for a built-in workout. */
+data class WorkoutEntry(val id: Long?, val workout: Workout, val ftpTest: FtpTest? = null)
 
 /** [outline] is a coarse version of the route, just enough for a small profile. */
 data class RouteEntry(val id: Long, val outline: Route, val distanceMeters: Double, val ascentMeters: Double)
@@ -48,6 +50,8 @@ data class HomeContent(
     val workouts: List<WorkoutEntry> = emptyList(),
     val routes: List<RouteEntry> = emptyList(),
     val sessions: List<SessionEntry> = emptyList(),
+    val ftpTests: List<WorkoutEntry> = emptyList(),
+    val plan: TrainingPlan? = null,
 )
 
 class HomeActions(
@@ -55,7 +59,8 @@ class HomeActions(
     val chooseStrap: () -> Unit,
     val openSettings: () -> Unit,
     val importFile: () -> Unit,
-    val openWorkout: (id: Long?) -> Unit,
+    val openWorkout: (WorkoutEntry) -> Unit,
+    val reportCondition: (Condition) -> Unit,
     val openRoute: (id: Long) -> Unit,
     val openSession: (id: Long) -> Unit,
 )
@@ -76,8 +81,11 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
             DeviceRow(stringResource(R.string.trainer), trainerName, actions.chooseTrainer)
             DeviceRow(stringResource(R.string.heart_rate), content.strapName ?: stringResource(R.string.none), actions.chooseStrap)
         }
+        content.plan?.let { trainingPlan(it, actions) }
         section(R.string.workouts)
-        items(content.workouts) { WorkoutRow(it.workout) { actions.openWorkout(it.id) } }
+        items(content.workouts) { WorkoutRow(it.workout) { actions.openWorkout(it) } }
+        if (content.ftpTests.isNotEmpty()) section(R.string.ftp_tests)
+        items(content.ftpTests) { WorkoutRow(it.workout) { actions.openWorkout(it) } }
         section(R.string.routes)
         if (content.routes.isEmpty()) item { Quiet(stringResource(R.string.no_routes)) }
         items(content.routes) { route ->
@@ -94,7 +102,7 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
     }
 }
 
-private fun LazyListScope.section(title: Int) = item {
+internal fun LazyListScope.section(title: Int) = item {
     Text(
         stringResource(title),
         Modifier.padding(top = 28.dp, bottom = 4.dp),
@@ -128,7 +136,7 @@ private fun DeviceRow(label: String, name: String, onClick: () -> Unit) {
 private val ThumbnailSize = Modifier.size(width = 148.dp, height = 48.dp)
 
 @Composable
-private fun WorkoutRow(workout: Workout, onClick: () -> Unit) {
+internal fun WorkoutRow(workout: Workout, onClick: () -> Unit) {
     val detail = stringResource(R.string.minutes, workout.duration.inWholeMinutes)
     EntryRow(workout.name, detail, onClick) { WorkoutProfile(workout, ThumbnailSize) }
 }

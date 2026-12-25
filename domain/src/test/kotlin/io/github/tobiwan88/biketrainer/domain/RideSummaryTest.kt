@@ -14,18 +14,18 @@ class RideSummaryTest {
 
         assertEquals(200.seconds, summary.ridingTime)
         assertEquals(200, summary.averagePowerWatts)
-        assertEquals(200, summary.normalizedPowerWatts)
+        assertEquals(200, summary.weightedPowerWatts)
         assertEquals(40, summary.workKilojoules)
         assertNull(summary.averageHeartRateBpm)
     }
 
     @Test
-    fun `normalized power weighs hard efforts above the average`() {
+    fun `weighted power weighs hard efforts above the average`() {
         val samples = (0 until 600).map { RideSample(it * 1000L, powerWatts = if (it / 60 % 2 == 0) 100 else 300) }
         val summary = RideSummary.of(samples)
 
         assertEquals(200, summary.averagePowerWatts)
-        assertEquals(true, summary.normalizedPowerWatts!! > 220)
+        assertEquals(true, summary.weightedPowerWatts!! > 220)
     }
 
     @Test

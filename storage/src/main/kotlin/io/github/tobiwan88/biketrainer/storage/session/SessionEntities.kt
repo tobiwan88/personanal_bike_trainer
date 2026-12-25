@@ -26,6 +26,10 @@ data class SessionEntity(
     @ColumnInfo("route_id") val routeId: Long? = null,
     @ColumnInfo("ftp_watts") val ftpWatts: Int,
     @ColumnInfo("weight_kg") val weightKg: Double,
+    /** How hard the ride felt, 1 to 10. */
+    val effort: Int? = null,
+    /** Name of the FTP test this ride was. */
+    @ColumnInfo("ftp_test") val ftpTest: String? = null,
 )
 
 @Entity(

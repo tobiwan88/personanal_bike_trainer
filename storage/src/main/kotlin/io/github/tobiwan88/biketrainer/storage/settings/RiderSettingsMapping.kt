@@ -1,12 +1,23 @@
 package io.github.tobiwan88.biketrainer.storage.settings
 
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
+import io.github.tobiwan88.biketrainer.domain.TrainingGoal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 fun RiderSettingsDao.observeSettings(): Flow<RiderSettings?> = observe().map { row ->
     row?.let {
-        RiderSettings(it.ftpWatts, it.weightKg, it.trainerDifficultyPercent, it.gradeSmoothingMeters, it.maxGradePercent)
+        RiderSettings(
+            ftpWatts = it.ftpWatts,
+            weightKg = it.weightKg,
+            trainerDifficultyPercent = it.trainerDifficultyPercent,
+            gradeSmoothingMeters = it.gradeSmoothingMeters,
+            maxGradePercent = it.maxGradePercent,
+            goal = TrainingGoal.valueOf(it.goal),
+            ridesPerWeek = it.ridesPerWeek,
+            minutesPerRide = it.minutesPerRide,
+            needsMedicalClearance = it.needsMedicalClearance,
+        )
     }
 }
 
@@ -17,5 +28,9 @@ suspend fun RiderSettingsDao.saveSettings(settings: RiderSettings) = save(
         trainerDifficultyPercent = settings.trainerDifficultyPercent,
         gradeSmoothingMeters = settings.gradeSmoothingMeters,
         maxGradePercent = settings.maxGradePercent,
+        goal = settings.goal.name,
+        ridesPerWeek = settings.ridesPerWeek,
+        minutesPerRide = settings.minutesPerRide,
+        needsMedicalClearance = settings.needsMedicalClearance,
     ),
 )

@@ -1,5 +1,7 @@
 package io.github.tobiwan88.biketrainer.ui.detail
 
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -16,6 +18,8 @@ import io.github.tobiwan88.biketrainer.ui.chart.ChartPoint
 import io.github.tobiwan88.biketrainer.ui.chart.HeartRateChart
 import io.github.tobiwan88.biketrainer.ui.chart.LabelledChart
 import io.github.tobiwan88.biketrainer.ui.chart.PowerChart
+import io.github.tobiwan88.biketrainer.ui.component.OutlineButton
+import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
 import io.github.tobiwan88.biketrainer.ui.component.DeleteButton
 import io.github.tobiwan88.biketrainer.ui.component.DigitFigure
 import io.github.tobiwan88.biketrainer.ui.component.Figure
@@ -30,10 +34,24 @@ import io.github.tobiwan88.biketrainer.ui.home.Quiet
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
-class SessionActions(val exportFit: () -> Unit, val delete: () -> Unit, val back: () -> Unit)
+class SessionActions(
+    val rate: (effort: Int) -> Unit,
+    val useFtp: (watts: Int) -> Unit,
+    val exportFit: () -> Unit,
+    val delete: () -> Unit,
+    val back: () -> Unit,
+)
 
 @Composable
-fun SessionScreen(title: String, startedAt: String, samples: List<RideSample>, ftpWatts: Int, actions: SessionActions) = Page(
+fun SessionScreen(
+    title: String,
+    startedAt: String,
+    samples: List<RideSample>,
+    ftpWatts: Int,
+    effort: Int?,
+    estimatedFtpWatts: Int?,
+    actions: SessionActions,
+) = Page(
     title,
     actions.back,
     topAction = { DeleteButton(stringResource(R.string.delete_question, title), actions.delete) },
@@ -52,6 +70,14 @@ fun SessionScreen(title: String, startedAt: String, samples: List<RideSample>, f
         val digitSize = minOf(64.dp, digitSizeFor(headline.sumOf { it.value.length } + 2, maxWidth))
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { headline.forEach { DigitFigure(it, digitSize) } }
     }
+    estimatedFtpWatts?.let { watts ->
+        Text(stringResource(R.string.ftp_estimate, watts, ftpWatts), style = MaterialTheme.typography.titleLarge)
+        Quiet(stringResource(R.string.ftp_estimate_hint))
+        OutlineButton(stringResource(R.string.use_ftp, watts), Modifier.fillMaxWidth()) { actions.useFtp(watts) }
+    }
+    Text(stringResource(R.string.effort), style = MaterialTheme.typography.titleLarge)
+    listOf(1..5, 6..10).forEach { row -> ChoiceRow(row.map { it to "$it" }, effort, actions.rate) }
+    Quiet(stringResource(R.string.effort_hint))
     FigureGrid(summary.details())
 
     val power = samples.toChart { it.powerWatts }
@@ -74,7 +100,7 @@ fun SessionScreen(title: String, startedAt: String, samples: List<RideSample>, f
 
 @Composable
 private fun RideSummary.details(): List<Figure> = listOfNotNull(
-    normalizedPowerWatts?.let { Figure("$it", stringResource(R.string.normalized_power)) },
+    weightedPowerWatts?.let { Figure("$it", stringResource(R.string.weighted_power)) },
     workKilojoules?.let { Figure("$it", stringResource(R.string.work)) },
     averageHeartRateBpm?.let { Figure("$it", stringResource(R.string.average_heart_rate)) },
     averageCadenceRpm?.let { Figure("$it", stringResource(R.string.average_cadence)) },

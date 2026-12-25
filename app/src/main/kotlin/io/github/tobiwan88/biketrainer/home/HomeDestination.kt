@@ -1,5 +1,6 @@
 package io.github.tobiwan88.biketrainer.home
 
+import io.github.tobiwan88.biketrainer.domain.FtpTest
 import io.github.tobiwan88.biketrainer.domain.RideSample
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.Workout
@@ -10,8 +11,8 @@ sealed interface HomeDestination {
     data object StrapPicker : HomeDestination
     data object Settings : HomeDestination
 
-    /** [id] is null for the built-in workout. */
-    data class WorkoutPlan(val id: Long?, val workout: Workout) : HomeDestination
+    /** [id] is null for a built-in workout. */
+    data class WorkoutPlan(val id: Long?, val workout: Workout, val ftpTest: FtpTest? = null) : HomeDestination
     data class RoutePlan(val id: Long, val route: Route) : HomeDestination
     data class Session(
         val id: Long,
@@ -19,5 +20,7 @@ sealed interface HomeDestination {
         val startedAt: String,
         val samples: List<RideSample>,
         val ftpWatts: Int,
+        val effort: Int?,
+        val estimatedFtpWatts: Int?,
     ) : HomeDestination
 }

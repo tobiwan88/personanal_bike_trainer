@@ -9,7 +9,7 @@ import kotlin.time.Duration.Companion.seconds
 data class RideSummary(
     val ridingTime: Duration,
     val averagePowerWatts: Int?,
-    val normalizedPowerWatts: Int?,
+    val weightedPowerWatts: Int?,
     val maxPowerWatts: Int?,
     val workKilojoules: Int?,
     val averageHeartRateBpm: Int?,
@@ -30,7 +30,7 @@ data class RideSummary(
             return RideSummary(
                 ridingTime = ridingTime,
                 averagePowerWatts = power.averageOrNull(),
-                normalizedPowerWatts = normalizedPower(power),
+                weightedPowerWatts = weightedPower(power),
                 maxPowerWatts = power.maxOrNull(),
                 workKilojoules = if (power.isEmpty()) null else (power.average() * ridingTime.inWholeSeconds / 1000).roundToInt(),
                 averageHeartRateBpm = heartRate.averageOrNull(),
@@ -40,7 +40,7 @@ data class RideSummary(
             )
         }
 
-        private fun normalizedPower(power: List<Int>): Int? {
+        private fun weightedPower(power: List<Int>): Int? {
             if (power.size < ROLLING_AVERAGE_SAMPLES) return null
             val fourthPowers = power.windowed(ROLLING_AVERAGE_SAMPLES) { it.average().pow(4) }
             return fourthPowers.average().pow(0.25).roundToInt()

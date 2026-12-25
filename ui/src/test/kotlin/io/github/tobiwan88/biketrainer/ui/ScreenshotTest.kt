@@ -1,5 +1,10 @@
 package io.github.tobiwan88.biketrainer.ui
 
+import java.time.LocalDate
+import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
+import io.github.tobiwan88.biketrainer.ui.home.TrainingPlan
+import io.github.tobiwan88.biketrainer.domain.PastRide
+import io.github.tobiwan88.biketrainer.domain.Condition
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -122,12 +127,22 @@ class ScreenshotTest {
                 strapName = "HRM-Dual",
                 workouts = listOf(WorkoutEntry(1, intervals), WorkoutEntry(2, sweetSpot)),
                 routes = listOf(RouteEntry(1, route, route.distanceMeters, route.ascentMeters)),
+                plan = TrainingPlan(
+                    Condition.GOOD,
+                    TrainingAdvisor.advise(
+                        RiderSettings(ftpWatts = 250, weightKg = 75.0),
+                        listOf(PastRide(LocalDate.of(2027, 1, 4), hardSeconds = 900)),
+                        Condition.GOOD,
+                        LocalDate.of(2027, 1, 7),
+                    ),
+                    WorkoutEntry(null, sweetSpot),
+                ),
                 sessions = listOf(
                     SessionEntry(2, sweetSpot.name, "23 Dec 2026", 50),
                     SessionEntry(1, route.name, "20 Dec 2026", 71),
                 ),
             ),
-            HomeActions({}, {}, {}, {}, {}, {}, {}),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 
@@ -140,7 +155,15 @@ class ScreenshotTest {
     }
 
     @Test fun session() = capture("session") {
-        SessionScreen(sweetSpot.name, "23 Dec 2026, 19:04", recordedSamples(), ftpWatts = 250, SessionActions({}, {}, {}))
+        SessionScreen(
+            sweetSpot.name,
+            "23 Dec 2026, 19:04",
+            recordedSamples(),
+            ftpWatts = 250,
+            effort = 7,
+            estimatedFtpWatts = 262,
+            SessionActions({}, {}, {}, {}, {}),
+        )
     }
 
     @Test fun trainerPicker() = capture("trainer-picker") {

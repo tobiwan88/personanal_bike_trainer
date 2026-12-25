@@ -9,6 +9,9 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tobiwan88.biketrainer.BikeTrainerApplication
+import io.github.tobiwan88.biketrainer.domain.Condition
+import io.github.tobiwan88.biketrainer.domain.FtpTest
+import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.Ride
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
@@ -29,8 +32,10 @@ import io.github.tobiwan88.biketrainer.storage.backup.DatabaseBackup
 import io.github.tobiwan88.biketrainer.storage.route.RouteEntity
 import io.github.tobiwan88.biketrainer.storage.route.add
 import io.github.tobiwan88.biketrainer.storage.route.load
+import io.github.tobiwan88.biketrainer.storage.session.RideRow
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
 import io.github.tobiwan88.biketrainer.storage.session.recordedSamples
+import io.github.tobiwan88.biketrainer.storage.settings.CheckInEntity
 import io.github.tobiwan88.biketrainer.storage.settings.observeSettings
 import io.github.tobiwan88.biketrainer.storage.settings.saveSettings
 import io.github.tobiwan88.biketrainer.storage.workout.add
@@ -40,14 +45,22 @@ import io.github.tobiwan88.biketrainer.ui.home.HomeContent
 import io.github.tobiwan88.biketrainer.ui.home.NearbyDevice
 import io.github.tobiwan88.biketrainer.ui.home.RouteEntry
 import io.github.tobiwan88.biketrainer.ui.home.SessionEntry
+import io.github.tobiwan88.biketrainer.ui.home.TrainingPlan
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
 import io.github.tobiwan88.biketrainer.workout.WorkoutRide
 import io.github.tobiwan88.biketrainer.workout.file.ErgParser
 import io.github.tobiwan88.biketrainer.workout.file.ZwoParser
+import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutLibrary
 import java.io.IOException
 import java.text.DateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Date
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -57,7 +70,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -93,7 +109,30 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         .map(SettingsState::Loaded)
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsState.Loading)
 
-    val content: StateFlow<HomeContent> = combine(
+    private val plan: Flow<TrainingPlan> = flow {
+        val today = LocalDate.now()
+        val rides = database.sessions().observeRides(PastRide.HARD_FTP_SHARE, SHORTEST_RIDE.inWholeMilliseconds)
+        val advised = combine(
+            database.riderSettings().observeSettings().filterNotNull(),
+            rides,
+            database.checkIns().observe(today.toEpochDay()),
+        ) { settings, rows, checkIn ->
+            val condition = checkIn?.let { Condition.valueOf(it.condition) }
+            val advice = TrainingAdvisor.advise(settings, rows.map { it.toPastRide() }, condition, today)
+            val suggested = advice.today.kind?.let { WorkoutLibrary.workout(it, settings.minutesPerRide) }
+            TrainingPlan(condition, advice, suggested?.let { WorkoutEntry(null, it) })
+        }
+        emitAll(advised)
+    }
+
+    private val library: Flow<Library> = database.riderSettings().observeSettings().filterNotNull().map { settings ->
+        Library(
+            workouts = WorkoutKind.entries.map { WorkoutEntry(null, WorkoutLibrary.workout(it, settings.minutesPerRide)) },
+            ftpTests = FtpTest.entries.map { WorkoutEntry(null, WorkoutLibrary.ftpTest(it), it) },
+        )
+    }
+
+    private val overview: Flow<HomeContent> = combine(
         devices.trainer.device,
         devices.strap.device,
         database.workouts().observeAll(),
@@ -103,11 +142,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         HomeContent(
             trainerName = trainer?.name,
             strapName = strap?.name,
-            workouts = listOf(WorkoutEntry(null, starterWorkout)) +
-                workouts.mapNotNull { row -> database.workouts().load(row.id)?.let { WorkoutEntry(row.id, it) } },
+            workouts = workouts.mapNotNull { row -> database.workouts().load(row.id)?.let { WorkoutEntry(row.id, it) } },
             routes = routes.map { RouteEntry(it.id, outlineOf(it), it.distanceMeters, it.ascentMeters) },
             sessions = sessions.map { SessionEntry(it.id, it.title, it.startedAtText(DateFormat.getDateInstance()), it.minutes()) },
         )
+    }
+
+    val content: StateFlow<HomeContent> = combine(overview, plan, library) { content, plan, library ->
+        content.copy(plan = plan, workouts = content.workouts + library.workouts, ftpTests = library.ftpTests)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeContent())
 
     init {
@@ -137,9 +179,21 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         navigateTo(HomeDestination.Overview)
     }
 
-    fun openWorkout(id: Long?) = launchReporting {
-        val workout = if (id == null) starterWorkout else database.workouts().load(id)
-        workout?.let { navigateTo(HomeDestination.WorkoutPlan(id, it)) }
+    fun openWorkout(entry: WorkoutEntry) = navigateTo(HomeDestination.WorkoutPlan(entry.id, entry.workout, entry.ftpTest))
+
+    fun reportCondition(condition: Condition) = launchReporting {
+        database.checkIns().save(CheckInEntity(LocalDate.now().toEpochDay(), condition.name))
+    }
+
+    fun rate(session: HomeDestination.Session, effort: Int) = launchReporting {
+        database.sessions().rate(session.id, effort)
+        navigateTo(session.copy(effort = effort))
+    }
+
+    fun useFtp(ftpWatts: Int) = launchReporting {
+        val settings = currentSettings() ?: return@launchReporting
+        database.riderSettings().saveSettings(settings.copy(ftpWatts = ftpWatts))
+        navigateTo(HomeDestination.Overview)
     }
 
     fun openRoute(id: Long) = launchReporting {
@@ -150,11 +204,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val session = database.sessions().find(id) ?: return@launchReporting
         val startedAt = session.startedAtText(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT))
         val samples = database.sessions().recordedSamples(id)
-        navigateTo(HomeDestination.Session(id, session.title, startedAt, samples, session.ftpWatts))
+        val estimate = session.ftpTest?.let { FtpTest.valueOf(it).estimateWatts(samples) }
+        navigateTo(
+            HomeDestination.Session(id, session.title, startedAt, samples, session.ftpWatts, session.effort, estimate),
+        )
     }
 
     fun rideWorkout(plan: HomeDestination.WorkoutPlan, settings: RiderSettings) =
-        startRide(plan.workout.name, settings, workoutId = plan.id) { WorkoutRide(it, plan.workout, settings.ftpWatts) }
+        startRide(plan.workout.name, settings, workoutId = plan.id, ftpTest = plan.ftpTest) { WorkoutRide(it, plan.workout, settings.ftpWatts) }
 
     fun rideRoute(plan: HomeDestination.RoutePlan, settings: RiderSettings) {
         val gradeSettings = GradeSettings(
@@ -235,6 +292,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         settings: RiderSettings,
         workoutId: Long? = null,
         routeId: Long? = null,
+        ftpTest: FtpTest? = null,
         createRide: (Trainer) -> Ride,
     ) {
         val trainerAddress = devices.trainer.device.value?.address
@@ -250,6 +308,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 routeId = routeId,
                 ftpWatts = settings.ftpWatts,
                 weightKg = settings.weightKg,
+                ftpTest = ftpTest?.name,
             ),
         )
     }
@@ -283,6 +342,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 }
 
 private const val OUTLINE_POINTS = 80
+
+/** Anything shorter is a try-out, not training. */
+private val SHORTEST_RIDE = 10.minutes
+
+private class Library(val workouts: List<WorkoutEntry>, val ftpTests: List<WorkoutEntry>)
+
+private fun RideRow.toPastRide() =
+    PastRide(Instant.ofEpochMilli(startedAtMs).atZone(ZoneId.systemDefault()).toLocalDate(), hardSeconds, effort)
 
 private fun SessionEntity.startedAtText(format: DateFormat): String = format.format(Date(startedAtMs))
 

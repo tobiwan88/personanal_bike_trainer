@@ -12,6 +12,10 @@ data class RiderSettingsEntity(
     @ColumnInfo("trainer_difficulty_percent") val trainerDifficultyPercent: Int = 50,
     @ColumnInfo("grade_smoothing_meters") val gradeSmoothingMeters: Double = 40.0,
     @ColumnInfo("max_grade_percent") val maxGradePercent: Double? = null,
+    @ColumnInfo(defaultValue = "FTP") val goal: String = "FTP",
+    @ColumnInfo("rides_per_week", defaultValue = "3") val ridesPerWeek: Int = 3,
+    @ColumnInfo("minutes_per_ride", defaultValue = "45") val minutesPerRide: Int = 45,
+    @ColumnInfo("needs_medical_clearance", defaultValue = "0") val needsMedicalClearance: Boolean = false,
 ) {
     companion object {
         const val SINGLE_ROW_ID = 1

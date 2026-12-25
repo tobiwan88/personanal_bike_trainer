@@ -1,22 +1,32 @@
 package io.github.tobiwan88.biketrainer.ui.home
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
+import io.github.tobiwan88.biketrainer.domain.TrainingGoal
 import io.github.tobiwan88.biketrainer.ui.R
+import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
 import io.github.tobiwan88.biketrainer.ui.component.OutlineButton
 import io.github.tobiwan88.biketrainer.ui.component.Page
 import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
@@ -37,7 +47,19 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
     val difficulty = rememberSaveable { mutableStateOf("${settings?.trainerDifficultyPercent ?: 50}") }
     val smoothing = rememberSaveable { mutableStateOf((settings?.gradeSmoothingMeters ?: 40.0).toInput()) }
     val maxGrade = rememberSaveable { mutableStateOf(settings?.maxGradePercent?.toInput().orEmpty()) }
+    var goal by rememberSaveable { mutableStateOf(settings?.goal ?: TrainingGoal.FTP) }
+    val rides = rememberSaveable { mutableStateOf("${settings?.ridesPerWeek ?: 3}") }
+    val minutes = rememberSaveable { mutableStateOf("${settings?.minutesPerRide ?: 45}") }
+    var needsClearance by rememberSaveable { mutableStateOf(settings?.needsMedicalClearance ?: false) }
     val edited = parseSettings(ftp.value, weight.value, difficulty.value, smoothing.value, maxGrade.value)
+        .mapCatching {
+            it.copy(
+                goal = goal,
+                ridesPerWeek = requireNotNull(rides.value.toIntOrNull()) { "Enter your rides per week" },
+                minutesPerRide = requireNotNull(minutes.value.toIntOrNull()) { "Enter your minutes per ride" },
+                needsMedicalClearance = needsClearance,
+            )
+        }
 
     Page(
         title = stringResource(if (isFirstStart) R.string.about_you else R.string.settings),
@@ -51,6 +73,22 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
         if (isFirstStart) Text(stringResource(R.string.first_start))
         NumberField(R.string.ftp_watts, R.string.ftp_hint, ftp)
         NumberField(R.string.weight_kg, R.string.weight_hint, weight)
+        Text(stringResource(R.string.training), style = MaterialTheme.typography.titleLarge)
+        val goals = listOf(
+            TrainingGoal.FTP to stringResource(R.string.goal_ftp),
+            TrainingGoal.FITNESS to stringResource(R.string.goal_fitness),
+        )
+        ChoiceRow(goals, goal) { goal = it }
+        NumberField(R.string.rides_per_week, R.string.rides_per_week_hint, rides)
+        NumberField(R.string.minutes_per_ride, R.string.minutes_per_ride_hint, minutes)
+        Row(
+            Modifier.fillMaxWidth().toggleable(needsClearance, role = Role.Checkbox) { needsClearance = it },
+            Arrangement.spacedBy(12.dp),
+            Alignment.CenterVertically,
+        ) {
+            Checkbox(needsClearance, onCheckedChange = null)
+            Text(stringResource(R.string.medical_question), Modifier.weight(1f))
+        }
         if (!isFirstStart) {
             Text(stringResource(R.string.route_rides), style = MaterialTheme.typography.titleLarge)
             NumberField(R.string.trainer_difficulty, R.string.trainer_difficulty_hint, difficulty)

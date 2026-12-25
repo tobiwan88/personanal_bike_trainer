@@ -1,6 +1,7 @@
 package io.github.tobiwan88.biketrainer.storage
 
 import android.content.Context
+import androidx.room3.AutoMigration
 import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
@@ -12,6 +13,8 @@ import io.github.tobiwan88.biketrainer.storage.route.RoutePointEntity
 import io.github.tobiwan88.biketrainer.storage.session.SampleEntity
 import io.github.tobiwan88.biketrainer.storage.session.SessionDao
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
+import io.github.tobiwan88.biketrainer.storage.settings.CheckInDao
+import io.github.tobiwan88.biketrainer.storage.settings.CheckInEntity
 import io.github.tobiwan88.biketrainer.storage.settings.RiderSettingsDao
 import io.github.tobiwan88.biketrainer.storage.settings.RiderSettingsEntity
 import io.github.tobiwan88.biketrainer.storage.workout.WorkoutDao
@@ -28,16 +31,19 @@ import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
         RouteEntity::class,
         RoutePointEntity::class,
         RiderSettingsEntity::class,
+        CheckInEntity::class,
     ],
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class TrainingDatabase : RoomDatabase() {
     abstract fun sessions(): SessionDao
     abstract fun workouts(): WorkoutDao
     abstract fun routes(): RouteDao
     abstract fun riderSettings(): RiderSettingsDao
+    abstract fun checkIns(): CheckInDao
 
     companion object {
-        const val SCHEMA_VERSION = 1
+        const val SCHEMA_VERSION = 2
         private const val FILE_NAME = "training.db"
 
         fun open(context: Context): TrainingDatabase {

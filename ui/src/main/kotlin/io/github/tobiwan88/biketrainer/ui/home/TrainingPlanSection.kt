@@ -1,0 +1,83 @@
+package io.github.tobiwan88.biketrainer.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.tobiwan88.biketrainer.domain.Condition
+import io.github.tobiwan88.biketrainer.ui.R
+import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
+import io.github.tobiwan88.biketrainer.workout.plan.Advice
+import io.github.tobiwan88.biketrainer.workout.plan.PlanSlot
+import io.github.tobiwan88.biketrainer.workout.plan.Reason
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind
+
+/** [suggested] is null on a rest day. */
+data class TrainingPlan(val condition: Condition?, val advice: Advice, val suggested: WorkoutEntry?)
+
+internal fun LazyListScope.trainingPlan(plan: TrainingPlan, actions: HomeActions) {
+    section(R.string.today)
+    item {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val conditions = listOf(
+                Condition.GOOD to stringResource(R.string.feeling_good),
+                Condition.TIRED to stringResource(R.string.feeling_tired),
+                Condition.ILL to stringResource(R.string.feeling_ill),
+            )
+            ChoiceRow(conditions, plan.condition, actions.reportCondition)
+            if (plan.suggested == null) {
+                Text(stringResource(R.string.rest), style = MaterialTheme.typography.headlineSmall)
+            }
+            Quiet(stringResource(plan.advice.today.reason.text))
+        }
+    }
+    plan.suggested?.let { entry -> item { WorkoutRow(entry.workout) { actions.openWorkout(entry) } } }
+    section(R.string.this_week)
+    item { Column { plan.advice.week.forEach { SlotRow(it) } } }
+}
+
+@Composable
+private fun SlotRow(slot: PlanSlot) {
+    Column {
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.SpaceBetween) {
+            val color = MaterialTheme.colorScheme.run { if (slot.isDone) onSurfaceVariant else onSurface }
+            Text(stringResource(slot.kind.label), color = color, style = MaterialTheme.typography.titleMedium)
+            if (slot.isDone) Quiet(stringResource(R.string.done))
+        }
+        HorizontalDivider()
+    }
+}
+
+private val WorkoutKind.label: Int
+    get() = when (this) {
+        WorkoutKind.RECOVERY -> R.string.kind_recovery
+        WorkoutKind.ENDURANCE -> R.string.kind_endurance
+        WorkoutKind.TEMPO -> R.string.kind_tempo
+        WorkoutKind.SWEET_SPOT -> R.string.kind_sweet_spot
+        WorkoutKind.THRESHOLD -> R.string.kind_threshold
+        WorkoutKind.LONG_INTERVALS -> R.string.kind_long_intervals
+        WorkoutKind.FOUR_BY_FOUR -> R.string.kind_four_by_four
+        WorkoutKind.SHORT_INTERVALS -> R.string.kind_short_intervals
+    }
+
+private val Reason.text: Int
+    get() = when (this) {
+        Reason.ILL -> R.string.reason_ill
+        Reason.ALREADY_RIDDEN -> R.string.reason_already_ridden
+        Reason.MEDICAL_CLEARANCE -> R.string.reason_medical
+        Reason.TIRED -> R.string.reason_tired
+        Reason.AFTER_HARD_DAY -> R.string.reason_after_hard_day
+        Reason.HARD_ENOUGH -> R.string.reason_hard_enough
+        Reason.AFTER_BREAK -> R.string.reason_after_break
+        Reason.NEXT_IN_WEEK -> R.string.reason_next
+        Reason.WEEK_DONE -> R.string.reason_week_done
+    }
