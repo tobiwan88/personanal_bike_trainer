@@ -5,7 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.RideClock
@@ -16,6 +18,7 @@ import io.github.tobiwan88.biketrainer.domain.RoutePoint
 import io.github.tobiwan88.biketrainer.domain.StepTarget.FreeRide
 import io.github.tobiwan88.biketrainer.domain.StepTarget.FtpPercent
 import io.github.tobiwan88.biketrainer.domain.TrainerLink
+import io.github.tobiwan88.biketrainer.domain.TrainerLoad
 import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
 import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
@@ -124,6 +127,48 @@ class ScreenshotTest {
     @Test fun trainerLost() = capture("ride-trainer-lost") {
         WorkoutRide(LoadState.LinkLost, RideClock(18.minutes, standstill = Duration.ZERO, linkOutage = 8.seconds), link = TrainerLink.LOST, telemetry = TrainerTelemetry(heartRateBpm = 161))
     }
+
+    @Test fun ergOff() = capture("ride-erg-off") { WorkoutRide(LoadState.Direct(TrainerLoad.Free), isErgOn = false) }
+
+    @Test fun countdown() = capture("ride-countdown") { WorkoutRide(LoadState.PowerHold(275), position = 21.minutes - 3.seconds) }
+
+    @Test fun countdownNotice() = capture("ride-next-step") { WorkoutRide(LoadState.PowerHold(275), position = 21.minutes - 9.seconds) }
+
+    @Test fun locked() = capture("ride-locked", tap = "Lock") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun pausedSmallPhone() = capture("ride-paused-small") {
+        WorkoutRide(LoadState.PowerHold(275), RideClock(17.minutes, standstill = Duration.ZERO, isPaused = true))
+    }
+
+    @Test
+    @Config(qualifiers = NARROW_PHONE)
+    fun workoutRideNarrowPhone() = capture("ride-workout-narrow") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = NARROW_PHONE)
+    fun pausedNarrowPhone() = capture("ride-paused-narrow") {
+        WorkoutRide(LoadState.PowerHold(275), RideClock(17.minutes, standstill = Duration.ZERO, isPaused = true))
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun pausedLandscape() = capture("ride-paused-landscape") {
+        WorkoutRide(LoadState.PowerHold(275), RideClock(17.minutes, standstill = Duration.ZERO, isPaused = true))
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun lockedLandscape() = capture("ride-locked-landscape", tap = "Lock") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun workoutRideSmallLandscape() = capture("ride-workout-small-landscape") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun freeRideSmallLandscape() = capture("ride-free-small-landscape") { FreeRide(free) }
 
     @Test fun routeRide() = capture("ride-route") { RouteRide() }
 
@@ -240,12 +285,14 @@ class ScreenshotTest {
         clock: RideClock = RideClock(18.minutes, standstill = Duration.ZERO),
         link: TrainerLink = TrainerLink.READY,
         telemetry: TrainerTelemetry = riding,
+        isErgOn: Boolean = true,
+        position: Duration = 18.minutes + 18.seconds,
     ) = WorkoutRideScreen(
-        WorkoutRideState(WorkoutPlayback(intervals, 18.minutes + 18.seconds, clock = clock), ftpWatts = 250, loadState),
+        WorkoutRideState(WorkoutPlayback(intervals, position, clock = clock), ftpWatts = 250, loadState, isErgOn),
         link,
         telemetry,
         rideActions,
-        WorkoutActions({}, {}),
+        WorkoutActions({}, {}, {}),
     )
 
     private val free = FreeRideState(
@@ -283,8 +330,9 @@ class ScreenshotTest {
         }
     }
 
-    private fun capture(name: String, content: @Composable () -> Unit) {
+    private fun capture(name: String, tap: String? = null, content: @Composable () -> Unit) {
         compose.setContent { BikeTrainerTheme(content) }
+        tap?.let { compose.onNodeWithText(it).performClick() }
         val file = File("build/screenshots/$name.png").apply { parentFile?.mkdirs() }
         file.outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
@@ -295,3 +343,5 @@ class ScreenshotTest {
 private const val PORTRAIT = "w412dp-h892dp-port-xhdpi"
 private const val LANDSCAPE = "w892dp-h412dp-land-xhdpi"
 private const val SMALL_PHONE = "w360dp-h640dp-port-xhdpi"
+private const val NARROW_PHONE = "w360dp-h800dp-port-xhdpi"
+private const val SMALL_LANDSCAPE = "w640dp-h360dp-land-xhdpi"

@@ -1,7 +1,6 @@
 package io.github.tobiwan88.biketrainer.ui.ride
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.tobiwan88.biketrainer.domain.TrainerLink
 import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
@@ -9,7 +8,6 @@ import io.github.tobiwan88.biketrainer.route.RouteRideState
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.chart.ElevationProfile
 import io.github.tobiwan88.biketrainer.ui.component.Figure
-import io.github.tobiwan88.biketrainer.ui.component.QuietButton
 import io.github.tobiwan88.biketrainer.ui.component.toClock
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
 import io.github.tobiwan88.biketrainer.ui.theme.TrainingZone
@@ -34,11 +32,11 @@ fun RouteRideScreen(ride: RouteRideState, link: TrainerLink, telemetry: TrainerT
             PlanLine(ride.route.name, stringResource(R.string.climb_left, climb, ride.clock.ridden.toClock()))
             ElevationProfile(ride.route, chart, ride.distanceMeters)
         },
-    ) {
+    ) { arrangement ->
         if (ride.clock.isHalted) {
             HaltedControls(ride.clock, actions)
         } else {
-            ControlRow { QuietButton(stringResource(R.string.pause), Modifier.weight(1f), actions.pause) }
+            PauseAndLock(actions.pause, arrangement.lock)
         }
     }
 }

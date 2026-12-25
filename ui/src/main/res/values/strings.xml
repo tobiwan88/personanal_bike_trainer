@@ -61,6 +61,13 @@
     <string name="resume">Resume</string>
     <string name="end_ride">End ride</string>
     <string name="hold_to_skip">Hold to skip</string>
+    <string name="erg_off">ERG off</string>
+    <string name="erg_on">ERG on</string>
+    <string name="target_erg_off">target, ERG off</string>
+    <string name="up_next">next %1$s</string>
+    <string name="finishing">finishing</string>
+    <string name="lock">Lock</string>
+    <string name="hold_to_unlock">Hold to unlock</string>
     <string name="less">−5 %</string>
     <string name="more">+5 %</string>
 
@@ -111,6 +118,8 @@
     <string name="ftp_hint">The power you can hold for about an hour. Not sure? Twice your weight in kg is a careful start.</string>
     <string name="weight_kg">Weight in kg</string>
     <string name="weight_hint">Used for your speed on routes.</string>
+    <string name="riding">Riding</string>
+    <string name="interval_sounds">Beep before each new interval, at media volume.</string>
     <string name="route_rides">Route rides</string>
     <string name="trainer_difficulty">Trainer difficulty in %</string>
     <string name="trainer_difficulty_hint">50 % makes a 10 % climb feel like 5 %.</string>

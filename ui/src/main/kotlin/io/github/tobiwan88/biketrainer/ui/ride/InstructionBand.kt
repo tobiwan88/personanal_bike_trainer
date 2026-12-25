@@ -38,14 +38,14 @@ internal sealed interface Instruction {
 }
 
 @Composable
-internal fun InstructionBand(instruction: Instruction, largestDigits: Dp) {
+internal fun InstructionBand(instruction: Instruction, largestDigits: Dp, verticalPadding: Dp) {
     val color = if (instruction is Instruction.Ride) instruction.color else MaterialTheme.colorScheme.onBackground
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
             .background(color)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .padding(horizontal = 20.dp, vertical = verticalPadding)
             .heightIn(min = digitFigureHeight(largestDigits)),
         Alignment.CenterStart,
     ) {

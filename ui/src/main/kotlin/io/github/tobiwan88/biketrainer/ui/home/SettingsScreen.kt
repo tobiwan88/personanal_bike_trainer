@@ -51,6 +51,7 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
     val rides = rememberSaveable { mutableStateOf("${settings?.ridesPerWeek ?: 3}") }
     val minutes = rememberSaveable { mutableStateOf("${settings?.minutesPerRide ?: 45}") }
     var needsClearance by rememberSaveable { mutableStateOf(settings?.needsMedicalClearance ?: false) }
+    var intervalSounds by rememberSaveable { mutableStateOf(settings?.intervalSounds ?: true) }
     val edited = parseSettings(ftp.value, weight.value, difficulty.value, smoothing.value, maxGrade.value)
         .mapCatching {
             it.copy(
@@ -58,6 +59,7 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
                 ridesPerWeek = requireNotNull(rides.value.toIntOrNull()) { "Enter your rides per week" },
                 minutesPerRide = requireNotNull(minutes.value.toIntOrNull()) { "Enter your minutes per ride" },
                 needsMedicalClearance = needsClearance,
+                intervalSounds = intervalSounds,
             )
         }
 
@@ -81,15 +83,10 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
         ChoiceRow(goals, goal, { goal = it })
         NumberField(R.string.rides_per_week, R.string.rides_per_week_hint, rides)
         NumberField(R.string.minutes_per_ride, R.string.minutes_per_ride_hint, minutes)
-        Row(
-            Modifier.fillMaxWidth().toggleable(needsClearance, role = Role.Checkbox) { needsClearance = it },
-            Arrangement.spacedBy(12.dp),
-            Alignment.CenterVertically,
-        ) {
-            Checkbox(needsClearance, onCheckedChange = null)
-            Text(stringResource(R.string.medical_question), Modifier.weight(1f))
-        }
+        CheckRow(R.string.medical_question, needsClearance) { needsClearance = it }
         if (!isFirstStart) {
+            Text(stringResource(R.string.riding), style = MaterialTheme.typography.titleLarge)
+            CheckRow(R.string.interval_sounds, intervalSounds) { intervalSounds = it }
             Text(stringResource(R.string.route_rides), style = MaterialTheme.typography.titleLarge)
             NumberField(R.string.trainer_difficulty, R.string.trainer_difficulty_hint, difficulty)
             NumberField(R.string.grade_smoothing, R.string.grade_smoothing_hint, smoothing)
@@ -104,6 +101,16 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
             Quiet(stringResource(R.string.restore_hint))
         }
     }
+}
+
+@Composable
+private fun CheckRow(label: Int, isChecked: Boolean, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(isChecked, role = Role.Checkbox, onValueChange = onChange),
+    Arrangement.spacedBy(12.dp),
+    Alignment.CenterVertically,
+) {
+    Checkbox(isChecked, onCheckedChange = null)
+    Text(stringResource(label), Modifier.weight(1f))
 }
 
 private fun parseSettings(ftp: String, weight: String, difficulty: String, smoothing: String, maxGrade: String) =

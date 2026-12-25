@@ -14,6 +14,8 @@ import io.github.tobiwan88.biketrainer.heartrate.HeartRateStrap
 import io.github.tobiwan88.biketrainer.storage.session.SessionDao
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
 import io.github.tobiwan88.biketrainer.storage.session.record
+import io.github.tobiwan88.biketrainer.workout.WorkoutRide
+import io.github.tobiwan88.biketrainer.workout.intervalCues
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -31,10 +33,16 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class ActiveRide(val ride: Ride, val trainer: Trainer, val strap: HeartRateStrap?) {
+class ActiveRide(
+    val ride: Ride,
+    val trainer: Trainer,
+    val strap: HeartRateStrap?,
+    val hasIntervalSounds: Boolean,
+) {
     val telemetry: Flow<TrainerTelemetry> =
         combine(trainer.telemetry, strap?.heartRateBpm ?: flowOf(null), ::preferStrapHeartRate)
 
@@ -68,6 +76,8 @@ class RideController(
     private val mutableFinishedSessions = MutableSharedFlow<Long>(extraBufferCapacity = 1)
     val finishedSessions: SharedFlow<Long> = mutableFinishedSessions.asSharedFlow()
 
+    private val intervalSounds = IntervalSounds(context)
+
     private var rideJob: Job = scope.launch { sessions.closeOpenSessions() }
 
     fun start(activeRide: ActiveRide, session: SessionEntity) {
@@ -93,14 +103,28 @@ class RideController(
         launch { activeRide.trainer.stayConnected() }
         launch { activeRide.strap?.stayConnected() }
         launch { recordEverySecond(activeRide, sessionId) }
+        val announcing = launch { announceIntervals(activeRide) }
         activeRide.ride.run()
+        announcing.join()
         coroutineContext.cancelChildren()
+    }
+
+    private suspend fun announceIntervals(activeRide: ActiveRide) {
+        val ride = activeRide.ride as? WorkoutRide ?: return
+        if (!activeRide.hasIntervalSounds) return
+        val playback = ride.state.transformWhile {
+            emit(it.playback)
+            !it.isFinished
+        }
+        intervalSounds.play(playback.intervalCues())
     }
 
     private suspend fun recordEverySecond(activeRide: ActiveRide, sessionId: Long) {
         while (true) {
             delay(1.seconds)
-            val isRiding = activeRide.trainer.link.value == TrainerLink.READY && !activeRide.ride.state.value.clock.isHalted
+            val state = activeRide.ride.state.value
+            // A finished ride stays on screen until its last beep has sounded.
+            val isRiding = activeRide.trainer.link.value == TrainerLink.READY && !state.clock.isHalted && !state.isFinished
             if (isRiding) sessions.record(sessionId, activeRide.sample(System.currentTimeMillis()))
         }
     }

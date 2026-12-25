@@ -1,6 +1,7 @@
 package io.github.tobiwan88.biketrainer.storage
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.RoutePoint
 import io.github.tobiwan88.biketrainer.domain.StepTarget
@@ -129,8 +130,27 @@ class TrainingDatabaseTest {
         assertEquals(250, database.riderSettings().observe().first()?.ftpWatts)
     }
 
+    @Test
+    fun `a database from before the sound setting keeps its data and beeps`() = runBlocking {
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, intervalSounds = false))
+        database.close()
+        SQLiteDatabase.openDatabase(context.getDatabasePath("training.db").path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("ALTER TABLE rider_settings DROP COLUMN interval_sounds")
+            it.execSQL("UPDATE room_master_table SET identity_hash = '$VERSION_2_HASH'")
+            it.version = 2
+        }
+
+        database = TrainingDatabase.open(context)
+        val settings = database.riderSettings().observe().first()
+
+        assertEquals(260, settings?.ftpWatts)
+        assertEquals(true, settings?.intervalSounds)
+    }
+
     private fun session(workoutId: Long? = null) =
         SessionEntity(title = "Ride", startedAtMs = 0, workoutId = workoutId, ftpWatts = 250, weightKg = 75.0)
 
     private fun sample(sessionId: Long) = SampleEntity(sessionId, 1_000, 200, 200, 90.0, 140, 30.0, 8.3, null)
 }
+
+private const val VERSION_2_HASH = "e0286b7b6fa7c2faae0cd479b90cc925"

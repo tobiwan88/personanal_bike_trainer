@@ -19,6 +19,8 @@ data class WorkoutRideState(
     val playback: WorkoutPlayback,
     val ftpWatts: Int,
     val loadState: LoadState = LoadState.LinkLost,
+    /** Switched off, the resistance is released while the plan carries on. */
+    val isErgOn: Boolean = true,
 ) : RideState {
     override val clock: RideClock get() = playback.clock
     override val load: TrainerLoad get() = loadState.load
@@ -45,6 +47,8 @@ class WorkoutRide(
 
     fun adjustIntensity(deltaPercent: Int) = updatePlayback { it.adjustIntensity(deltaPercent) }
 
+    fun setErg(isOn: Boolean) = mutableState.update { it.copy(isErgOn = isOn) }
+
     private fun updatePlayback(change: (WorkoutPlayback) -> WorkoutPlayback) =
         mutableState.update { it.copy(playback = change(it.playback)) }
 
@@ -52,9 +56,9 @@ class WorkoutRide(
         val telemetry = trainer.telemetry.value
         val next = mutableState.updateAndGet { current ->
             val playback = current.playback.advance(elapsed, linkReady, telemetry.isPedaling)
-            val target = playback.targetLoad(ftpWatts)
+            val target = if (current.isErgOn) playback.targetLoad(ftpWatts) else TrainerLoad.Free
             val loadState = loadController.next(current.loadState, target, linkReady, telemetry, elapsed)
-            WorkoutRideState(playback, ftpWatts, loadState)
+            current.copy(playback = playback, loadState = loadState)
         }
         trainer.apply(next.load)
         return next.isFinished

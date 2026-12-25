@@ -17,6 +17,7 @@ fun RiderSettingsDao.observeSettings(): Flow<RiderSettings?> = observe().map { r
             ridesPerWeek = it.ridesPerWeek,
             minutesPerRide = it.minutesPerRide,
             needsMedicalClearance = it.needsMedicalClearance,
+            intervalSounds = it.intervalSounds,
         )
     }
 }
@@ -32,5 +33,6 @@ suspend fun RiderSettingsDao.saveSettings(settings: RiderSettings) = save(
         ridesPerWeek = settings.ridesPerWeek,
         minutesPerRide = settings.minutesPerRide,
         needsMedicalClearance = settings.needsMedicalClearance,
+        intervalSounds = settings.intervalSounds,
     ),
 )

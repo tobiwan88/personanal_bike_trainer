@@ -10,7 +10,6 @@ import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
 import io.github.tobiwan88.biketrainer.ui.component.Figure
-import io.github.tobiwan88.biketrainer.ui.component.QuietButton
 import io.github.tobiwan88.biketrainer.ui.component.TouchHeight
 import io.github.tobiwan88.biketrainer.ui.component.toClock
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
@@ -52,7 +51,7 @@ fun FreeRideScreen(
                 ChoiceRow(modes, ride.mode, freeRideActions.select, TouchHeight)
             }
         },
-    ) {
+    ) { arrangement ->
         AdjustRow(
             stringResource(if (isGrade) R.string.less_grade else R.string.less_watts),
             stringResource(if (isGrade) R.string.more_grade else R.string.more_watts),
@@ -67,7 +66,7 @@ fun FreeRideScreen(
         if (ride.clock.isHalted) {
             HaltedControls(ride.clock, actions)
         } else {
-            ControlRow { QuietButton(stringResource(R.string.pause), Modifier.weight(1f), actions.pause) }
+            PauseAndLock(actions.pause, arrangement.lock)
         }
     }
 }

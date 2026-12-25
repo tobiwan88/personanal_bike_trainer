@@ -1,5 +1,6 @@
 package io.github.tobiwan88.biketrainer.ui.ride
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -11,6 +12,7 @@ import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
 import io.github.tobiwan88.biketrainer.ui.component.Figure
 import io.github.tobiwan88.biketrainer.ui.component.HoldButton
 import io.github.tobiwan88.biketrainer.ui.component.NO_VALUE
+import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
 import io.github.tobiwan88.biketrainer.ui.component.QuietButton
 import io.github.tobiwan88.biketrainer.ui.component.describe
 import io.github.tobiwan88.biketrainer.ui.component.toClock
@@ -19,6 +21,8 @@ import io.github.tobiwan88.biketrainer.workout.LoadState
 import io.github.tobiwan88.biketrainer.workout.WorkoutPlayback
 import io.github.tobiwan88.biketrainer.workout.WorkoutRideState
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun WorkoutRideScreen(
@@ -31,34 +35,48 @@ fun WorkoutRideScreen(
     val playback = ride.playback
     val notice = rideNotice(ride, link)
     val isSpinningUp = notice == null && ride.loadState is LoadState.CadenceProtection
+    val target = if (ride.isErgOn) ride.load else playback.targetLoad(ride.ftpWatts)
     RideLayout(
         instruction = when {
             notice != null -> notice
             isSpinningUp -> Instruction.Notice(stringResource(R.string.spin_up), stringResource(R.string.spin_up_detail))
             else -> stepInstruction(ride)
         },
-        mainFigure = powerFigure(telemetry, (ride.load as? TrainerLoad.TargetPower)?.watts.takeIf { notice == null }),
+        mainFigure = powerFigure(telemetry, (target as? TrainerLoad.TargetPower)?.watts.takeIf { notice == null }),
         figures = listOf(
             cadenceFigure(telemetry).copy(isAlert = isSpinningUp),
             heartRateFigure(telemetry),
         ),
         plan = { chart ->
             val remaining = (playback.workout.duration - playback.position).toClock()
-            PlanLine(nextStepText(playback, ride.ftpWatts), stringResource(R.string.total_left, remaining))
+            PlanLine(nextStepText(ride), stringResource(R.string.total_left, remaining))
             WorkoutProfile(playback.workout, chart, playback.position)
         },
-    ) {
+    ) { arrangement ->
+        val erg: @Composable RowScope.() -> Unit = { ErgButton(ride.isErgOn, workoutActions.setErg) }
+        val lock: @Composable RowScope.() -> Unit = {
+            QuietButton(stringResource(R.string.lock), Modifier.weight(1f), arrangement.lock)
+        }
         AdjustRow(
             stringResource(R.string.less),
             stringResource(R.string.more),
             stringResource(R.string.percent, playback.intensityPercent),
             stringResource(R.string.intensity),
-        ) { workoutActions.adjustIntensity(it * 5) }
+            adjust = { workoutActions.adjustIntensity(it * 5) },
+        ) { if (arrangement.isLandscape) lock() }
+        // Upright these two get a row of their own; landscape has no height for it.
+        if (!arrangement.isLandscape) {
+            ControlRow {
+                erg()
+                lock()
+            }
+        }
         if (playback.clock.isHalted) {
-            HaltedControls(playback.clock, actions)
+            HaltedControls(playback.clock, actions) { if (arrangement.isLandscape) erg() }
         } else {
             ControlRow {
                 QuietButton(stringResource(R.string.pause), Modifier.weight(PRIMARY_WEIGHT), actions.pause)
+                if (arrangement.isLandscape) erg()
                 HoldButton(stringResource(R.string.hold_to_skip), Modifier.weight(1f), workoutActions.skipStep)
             }
         }
@@ -66,33 +84,57 @@ fun WorkoutRideScreen(
 }
 
 @Composable
+private fun RowScope.ErgButton(isOn: Boolean, setErg: (Boolean) -> Unit) {
+    if (isOn) {
+        QuietButton(stringResource(R.string.erg_off), Modifier.weight(1f)) { setErg(false) }
+    } else {
+        // Only switching back on is guarded: getting relief must never need a second try.
+        val isArmed = isPastDoubleTap()
+        PrimaryButton(stringResource(R.string.erg_on), Modifier.weight(1f)) { if (isArmed) setErg(true) }
+    }
+}
+
+@Composable
 private fun stepInstruction(ride: WorkoutRideState): Instruction {
-    val timeLeft = ride.playback.stepRemaining.toClock()
+    val playback = ride.playback
+    // Rounded up, so that the last beeps sound at 3, 2 and 1.
+    val remaining = (playback.stepRemaining + 999.milliseconds).inWholeSeconds.seconds
+    val timeLeft = remaining.toClock()
+    val isEnding = remaining <= COUNTDOWN_NOTICE
+    val isLastSeconds = remaining <= COUNTDOWN_ALERT
+    val upNext = playback.workout.steps.getOrNull(playback.stepIndex + 1)
+        ?.let { stringResource(R.string.up_next, it.target.describe(ride.riderFtpWatts())) }
+        ?: stringResource(R.string.finishing)
     return when (val target = ride.playback.targetLoad(ride.ftpWatts)) {
         is TrainerLoad.TargetPower -> {
             val zone = TrainingZone.ofFtpPercent(target.watts * 100.0 / ride.ftpWatts)
             val label = stringResource(zone.label)
-            val counted = ride.playback.repetition?.let { "$label ${it.number}/${it.total}" } ?: label
+            val counted = playback.repetition?.let { "$label ${it.number}/${it.total}" } ?: label
             Instruction.Ride(
                 zone.color,
-                Figure(timeLeft, counted),
-                Figure("${target.watts}", stringResource(R.string.target_watts)),
+                Figure(timeLeft, if (isEnding) upNext else counted, isLastSeconds),
+                Figure("${target.watts}", stringResource(if (ride.isErgOn) R.string.target_watts else R.string.target_erg_off)),
             )
         }
         else -> Instruction.Ride(
             TrainingZone.RECOVERY.color,
-            Figure(timeLeft, stringResource(R.string.free_ride)),
+            Figure(timeLeft, if (isEnding) upNext else stringResource(R.string.free_ride), isLastSeconds),
             Figure(stringResource(R.string.free), stringResource(R.string.no_target)),
         )
     }
 }
 
 @Composable
-private fun nextStepText(playback: WorkoutPlayback, ftpWatts: Int): String {
+private fun nextStepText(ride: WorkoutRideState): String {
+    val playback = ride.playback
     val next = playback.workout.steps.getOrNull(playback.stepIndex + 1) ?: return stringResource(R.string.last_step)
-    val riderFtpWatts = ftpWatts * playback.intensityPercent / 100
-    return stringResource(R.string.next_step, next.target.describe(riderFtpWatts), next.duration.toClock())
+    return stringResource(R.string.next_step, next.target.describe(ride.riderFtpWatts()), next.duration.toClock())
 }
+
+private fun WorkoutRideState.riderFtpWatts() = ftpWatts * playback.intensityPercent / 100
+
+private val COUNTDOWN_NOTICE = 10.seconds
+private val COUNTDOWN_ALERT = 3.seconds
 
 @Composable
 internal fun powerFigure(telemetry: TrainerTelemetry, targetWatts: Int? = null): Figure {

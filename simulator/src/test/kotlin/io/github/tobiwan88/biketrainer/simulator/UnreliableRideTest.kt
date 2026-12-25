@@ -52,6 +52,7 @@ class UnreliableRideTest {
             transport.sendsTelemetry = random.staysOrRecovers(transport.sendsTelemetry)
             if (random.nextInt(200) == 0) transport.rider.sustainablePowerWatts = random.nextInt(150, 400)
             if (random.nextInt(20) == 0) ride.resume()
+            if (random.nextInt(60) == 0) ride.setErg(!ride.state.value.isErgOn)
             advanceTimeBy(STEP)
             elapsed += STEP
 

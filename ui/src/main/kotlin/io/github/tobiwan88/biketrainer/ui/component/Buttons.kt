@@ -24,9 +24,12 @@ import io.github.tobiwan88.biketrainer.ui.R
 internal val ButtonShape = RoundedCornerShape(4.dp)
 internal val TouchHeight = 64.dp
 
+/** Narrow, so that labels stay on one line when buttons share a row. */
+private val LabelPadding = PaddingValues(horizontal = 8.dp)
+
 @Composable
 internal fun PrimaryButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick, modifier.heightIn(min = TouchHeight), enabled, shape = ButtonShape) {
+    Button(onClick, modifier.heightIn(min = TouchHeight), enabled, shape = ButtonShape, contentPadding = LabelPadding) {
         Text(label, style = MaterialTheme.typography.titleLarge)
     }
 }
@@ -37,7 +40,7 @@ internal fun QuietButton(label: String, modifier: Modifier = Modifier, onClick: 
         onClick,
         modifier.heightIn(min = TouchHeight),
         shape = ButtonShape,
-        contentPadding = PaddingValues(horizontal = 12.dp),
+        contentPadding = LabelPadding,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -51,6 +54,7 @@ internal fun OutlineButton(label: String, modifier: Modifier = Modifier, onClick
         onClick,
         modifier.heightIn(min = TouchHeight),
         shape = ButtonShape,
+        contentPadding = LabelPadding,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) { Text(label, style = MaterialTheme.typography.titleLarge) }

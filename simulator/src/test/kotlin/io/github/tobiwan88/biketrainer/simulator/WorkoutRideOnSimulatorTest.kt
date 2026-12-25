@@ -151,8 +151,78 @@ class WorkoutRideOnSimulatorTest {
         assertEquals(TrainerLoad.TargetPower(200), limitedTransport.load.value)
     }
 
-    private fun TestScope.startRide(): WorkoutRide {
-        val workout = Workout("steady", listOf(WorkoutStep(10.minutes, StepTarget.FtpPercent(100.0))))
+    @Test
+    fun `ERG off releases at once and stays off across steps`() = runTest {
+        val ride = startRide(WorkoutStep(1.minutes, StepTarget.FtpPercent(100.0)), WorkoutStep(1.minutes, StepTarget.FtpPercent(50.0)))
+        advanceTimeBy(20.seconds)
+
+        ride.setErg(false)
+        advanceTimeBy(1.seconds)
+        assertEquals(TrainerLoad.RoadGrade(0.0), transport.load.value)
+        val loads = mutableListOf<TrainerLoad>()
+        backgroundScope.launch { transport.load.toList(loads) }
+        advanceTimeBy(1.minutes)
+
+        assertEquals(listOf<TrainerLoad>(TrainerLoad.RoadGrade(0.0)), loads)
+        assertEquals(1, ride.state.value.playback.stepIndex)
+    }
+
+    @Test
+    fun `ERG on ramps softly back from what the rider is doing`() = runTest {
+        val ride = startRide()
+        advanceTimeBy(20.seconds)
+        ride.setErg(false)
+        advanceTimeBy(10.seconds)
+        val loads = mutableListOf<TrainerLoad>()
+        backgroundScope.launch { transport.load.toList(loads) }
+        val riderWatts = transport.rider.powerWatts
+
+        ride.setErg(true)
+        advanceTimeBy(10.seconds)
+
+        val rampWatts = loads.drop(1).map { assertIs<TrainerLoad.TargetPower>(it).watts }
+        assertTrue(rampWatts.first() <= riderWatts + 40, "Starts too high: $rampWatts from $riderWatts")
+        assertTrue(rampWatts.zipWithNext().all { (a, b) -> b - a in 0..40 }, "Not a soft ramp: $rampWatts")
+        assertEquals(target, loads.last())
+    }
+
+    @Test
+    fun `ERG stays off through a lost link and a pause`() = runTest {
+        val ride = startRide()
+        advanceTimeBy(20.seconds)
+        ride.setErg(false)
+
+        transport.isReachable = false
+        advanceTimeBy(40.seconds)
+        transport.isReachable = true
+        advanceTimeBy(20.seconds)
+        assertTrue(ride.state.value.playback.isPaused)
+        ride.resume()
+        advanceTimeBy(10.seconds)
+
+        assertFalse(ride.state.value.isErgOn)
+        assertEquals(TrainerLoad.RoadGrade(0.0), transport.load.value)
+    }
+
+    @Test
+    fun `cadence protection still releases after ERG was switched back on`() = runTest {
+        val ride = startRide()
+        advanceTimeBy(20.seconds)
+        ride.setErg(false)
+        advanceTimeBy(5.seconds)
+        transport.rider.sustainablePowerWatts = 200
+
+        ride.setErg(true)
+        advanceTimeBy(6.seconds)
+
+        assertIs<LoadState.CadenceProtection>(ride.state.value.loadState)
+        assertEquals(TrainerLoad.RoadGrade(0.0), transport.load.value)
+    }
+
+    private fun TestScope.startRide(
+        vararg steps: WorkoutStep = arrayOf(WorkoutStep(10.minutes, StepTarget.FtpPercent(100.0))),
+    ): WorkoutRide {
+        val workout = Workout("steady", steps.toList())
         val ride = WorkoutRide(trainer, workout, ftpWatts = 250, timeSource = testTimeSource)
         backgroundScope.launch { trainer.stayConnected() }
         backgroundScope.launch { ride.run() }

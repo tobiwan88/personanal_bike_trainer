@@ -11,6 +11,8 @@ data class RiderSettings(
     val minutesPerRide: Int = 45,
     /** Known heart, metabolic or kidney disease, or symptoms: no hard workouts are suggested. */
     val needsMedicalClearance: Boolean = false,
+    /** Beeps count down to each new step of a workout. */
+    val intervalSounds: Boolean = true,
 ) {
     init {
         require(ftpWatts in FTP_RANGE_WATTS) { "FTP must be between 50 and 600 W" }
