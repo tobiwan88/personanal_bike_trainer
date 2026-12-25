@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cadence">rpm</string>
+    <string name="heart_rate">bpm</string>
+    <string name="remaining">remaining</string>
+    <string name="intensity">intensity</string>
+    <string name="target_watts">Target %1$d W</string>
+    <string name="free_mode">Free mode</string>
+    <string name="cadence_protection">Resistance released – spin up</string>
+    <string name="link_lost">Trainer lost – reconnecting</string>
+    <string name="paused">Paused</string>
+    <string name="finished">Finished</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="skip">Skip</string>
+    <string name="less">−5 %</string>
+    <string name="more">+5 %</string>
+</resources>

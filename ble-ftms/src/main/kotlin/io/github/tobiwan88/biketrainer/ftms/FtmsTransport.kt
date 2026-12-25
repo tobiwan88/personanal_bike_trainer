@@ -1,0 +1,18 @@
+package io.github.tobiwan88.biketrainer.ftms
+
+import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+
+interface FtmsTransport {
+    suspend fun connect(): FtmsConnection
+}
+
+interface FtmsConnection : AutoCloseable {
+    /** Never completes; throws [IOException] when the link is lost. */
+    val indoorBikeData: Flow<ByteArray>
+
+    /** Writes to the control point and returns the matching response indication. */
+    suspend fun requestControlPoint(request: ByteArray): ByteArray
+}
+
+class FtmsException(message: String) : IOException(message)
