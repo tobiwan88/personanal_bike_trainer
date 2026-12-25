@@ -1,20 +1,31 @@
 package io.github.tobiwan88.biketrainer.storage
 
 import android.content.Context
+import io.github.tobiwan88.biketrainer.domain.Route
+import io.github.tobiwan88.biketrainer.domain.RoutePoint
+import io.github.tobiwan88.biketrainer.domain.StepTarget
+import io.github.tobiwan88.biketrainer.domain.Workout
+import io.github.tobiwan88.biketrainer.domain.WorkoutStep
 import io.github.tobiwan88.biketrainer.storage.backup.DatabaseBackup
 import io.github.tobiwan88.biketrainer.storage.backup.InvalidBackupException
 import io.github.tobiwan88.biketrainer.storage.backup.StagedRestore
+import io.github.tobiwan88.biketrainer.storage.route.add
+import io.github.tobiwan88.biketrainer.storage.route.load
 import io.github.tobiwan88.biketrainer.storage.session.SampleEntity
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
 import io.github.tobiwan88.biketrainer.storage.settings.RiderSettingsEntity
 import io.github.tobiwan88.biketrainer.storage.workout.WorkoutEntity
 import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
+import io.github.tobiwan88.biketrainer.storage.workout.add
+import io.github.tobiwan88.biketrainer.storage.workout.load
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -47,11 +58,35 @@ class TrainingDatabaseTest {
             WorkoutEntity(name = "Sweet spot", importedAtMs = 0),
             listOf(WorkoutStepEntity(workoutId = 0, stepIndex = 0, durationMs = 600_000, 88.0, 88.0)),
         )
-        database.sessions().insert(session(workoutId))
+        val sessionId = database.sessions().insert(session(workoutId))
 
         database.workouts().delete(workoutId)
 
-        assertNull(database.sessions().findUnfinished().single().workoutId)
+        assertNull(assertNotNull(database.sessions().find(sessionId)).workoutId)
+    }
+
+    @Test
+    fun `open sessions end at their last sample and empty ones disappear`() = runBlocking {
+        val interrupted = database.sessions().insert(session())
+        val empty = database.sessions().insert(session())
+        database.sessions().insert(sample(interrupted))
+
+        database.sessions().closeOpenSessions()
+
+        assertEquals(1_000, database.sessions().find(interrupted)?.endedAtMs)
+        assertNull(database.sessions().find(empty))
+    }
+
+    @Test
+    fun `workouts and routes survive a round trip`() = runBlocking {
+        val workout = Workout(
+            "Mixed",
+            listOf(WorkoutStep(5.minutes, StepTarget.FtpPercent(50.0, 75.0)), WorkoutStep(1.minutes, StepTarget.FreeRide)),
+        )
+        val route = Route("Hill", listOf(RoutePoint(47.0, 8.0, 0.0, 400.0), RoutePoint(47.1, 8.0, 100.0, 410.0)))
+
+        assertEquals(workout, database.workouts().load(database.workouts().add(workout, importedAtMs = 0)))
+        assertEquals(route, database.routes().load(database.routes().add(route, importedAtMs = 0)))
     }
 
     @Test

@@ -9,6 +9,8 @@ data class Route(val name: String, val points: List<RoutePoint>) {
     }
 
     val distanceMeters: Double get() = points.last().distanceMeters
+    val ascentMeters: Double
+        get() = points.zipWithNext { a, b -> (b.elevationMeters - a.elevationMeters).coerceAtLeast(0.0) }.sum()
 }
 
 data class RoutePoint(

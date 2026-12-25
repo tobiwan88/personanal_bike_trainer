@@ -24,6 +24,9 @@ interface RouteDao {
     @Query("SELECT * FROM routes ORDER BY name")
     fun observeAll(): Flow<List<RouteEntity>>
 
+    @Query("SELECT * FROM routes WHERE id = :routeId")
+    suspend fun find(routeId: Long): RouteEntity?
+
     @Query("SELECT * FROM route_points WHERE route_id = :routeId ORDER BY point_index")
     suspend fun points(routeId: Long): List<RoutePointEntity>
 

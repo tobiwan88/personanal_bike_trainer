@@ -24,8 +24,8 @@ android {
 }
 
 dependencies {
-    api(libs.coroutines.core)
-    implementation(libs.room.runtime)
+    api(project(":domain"))
+    api(libs.room.runtime)
     implementation(libs.sqlite.framework)
     ksp(libs.room.compiler)
     testImplementation(libs.coroutines.test)

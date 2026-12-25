@@ -20,6 +20,7 @@ include(
     ":app",
     ":ble-ftms",
     ":domain",
+    ":fit-export",
     ":gpx-sim",
     ":simulator",
     ":storage",

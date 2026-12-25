@@ -19,6 +19,7 @@ android {
 }
 
 dependencies {
+    api(project(":gpx-sim"))
     api(project(":workout-engine"))
     api(platform(libs.compose.bom))
     api(libs.compose.material3)

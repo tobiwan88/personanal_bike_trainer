@@ -23,7 +23,11 @@ android {
 }
 
 dependencies {
+    implementation(project(":ble-ftms"))
+    implementation(project(":fit-export"))
+    implementation(project(":gpx-sim"))
     implementation(project(":simulator"))
+    implementation(project(":storage"))
     implementation(project(":ui"))
     implementation(project(":workout-engine"))
     implementation(libs.activity.compose)
