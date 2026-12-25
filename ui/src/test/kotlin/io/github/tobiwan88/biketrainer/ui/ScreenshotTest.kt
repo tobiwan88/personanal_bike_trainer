@@ -1,13 +1,17 @@
 package io.github.tobiwan88.biketrainer.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.RideClock
@@ -23,6 +27,7 @@ import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
 import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
 import io.github.tobiwan88.biketrainer.route.RouteRideState
+import io.github.tobiwan88.biketrainer.ui.chart.MapBackdrop
 import io.github.tobiwan88.biketrainer.ui.detail.PlanActions
 import io.github.tobiwan88.biketrainer.ui.detail.RoutePlanScreen
 import io.github.tobiwan88.biketrainer.ui.detail.SessionActions
@@ -101,7 +106,11 @@ class ScreenshotTest {
     )
     private val route = Route(
         "Albula from Filisur",
-        (0..160).map { RoutePoint(46.6, 9.6, it * 100.0, 1000 + it * 7.5 + 60 * sin(it / 9.0)) },
+        (0..160).map {
+            val latitude = 46.6 + 0.0004 * it + 0.006 * sin(it / 11.0)
+            val longitude = 9.6 + 0.0009 * it + 0.008 * sin(it / 6.0)
+            RoutePoint(latitude, longitude, it * 100.0, 1000 + it * 7.5 + 60 * sin(it / 9.0))
+        },
     )
     private val riding = TrainerTelemetry(powerWatts = 273, cadenceRpm = 92.0, heartRateBpm = 167)
     private val rideActions = RideActions({}, {}, {})
@@ -175,6 +184,30 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = LANDSCAPE)
     fun routeRideLandscape() = capture("ride-route-landscape") { RouteRide() }
+
+    @Test fun routeRideMap() = capture("ride-route-map") { RouteRide(map = fakeMap) }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun routeRideMapLandscape() = capture("ride-route-map-landscape") { RouteRide(map = fakeMap) }
+
+    @Test
+    @Config(qualifiers = LOW_LANDSCAPE)
+    fun routeRideLowLandscape() = capture("ride-route-map-low-landscape") { RouteRide(map = fakeMap) }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun routeRideSmallPhone() = capture("ride-route-small") { RouteRide(map = fakeMap, isPaused = true) }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun routeRideSmallLandscape() = capture("ride-route-small-landscape") { RouteRide(map = fakeMap) }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun routeRidePausedSmallLandscape() = capture("ride-route-paused-small-landscape") { RouteRide(map = fakeMap, isPaused = true) }
+
+    @Test fun routeRideLocked() = capture("ride-route-locked", tap = "Lock") { RouteRide() }
 
     @Test fun freeRideGrade() = capture("ride-free-grade") { FreeRide(free.copy(chosenGradePercent = 5)) }
 
@@ -251,6 +284,14 @@ class ScreenshotTest {
         RoutePlanScreen(route, trainerDifficultyPercent = 50, trainerName = "DIRETO XR 0412", PlanActions({}, {}, {}))
     }
 
+    @Test fun routePlanMap() = capture("plan-route-map") {
+        RoutePlanScreen(route, trainerDifficultyPercent = 50, trainerName = null, PlanActions({}, {}, {}), fakeMap)
+    }
+
+    @Test fun settingsRouteRides() = capture("settings-route-rides", scrollTo = "Export backup") {
+        SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({}, {}, {}, {}))
+    }
+
     @Test fun session() = capture("session") {
         SessionScreen(
             sweetSpot.name,
@@ -307,12 +348,23 @@ class ScreenshotTest {
     private fun FreeRide(state: FreeRideState, telemetry: TrainerTelemetry = riding) =
         FreeRideScreen(state, TrainerLink.READY, telemetry, rideActions, FreeRideActions({}, {}))
 
+    /** Stands in for the online map, which cannot run here. */
+    private val fakeMap: MapBackdrop = { _, modifier -> Box(modifier.background(Color(0xFF17222E))) }
+
     @Composable
-    private fun RouteRide() = RouteRideScreen(
-        RouteRideState(route, RideClock(24.minutes, standstill = Duration.ZERO), distanceMeters = 5_800.0, gradePercent = 7.8, metersPerSecond = 3.9),
+    private fun RouteRide(map: MapBackdrop? = null, isPaused: Boolean = false) = RouteRideScreen(
+        RouteRideState(
+            route,
+            RideClock(24.minutes, standstill = Duration.ZERO, isPaused = isPaused),
+            distanceMeters = 5_800.0,
+            gradePercent = 7.8,
+            metersPerSecond = 3.9,
+        ),
         TrainerLink.READY,
         riding,
         rideActions,
+        {},
+        map,
     )
 
     private fun recordedSamples(): List<RideSample> {
@@ -330,9 +382,10 @@ class ScreenshotTest {
         }
     }
 
-    private fun capture(name: String, tap: String? = null, content: @Composable () -> Unit) {
+    private fun capture(name: String, tap: String? = null, scrollTo: String? = null, content: @Composable () -> Unit) {
         compose.setContent { BikeTrainerTheme(content) }
         tap?.let { compose.onNodeWithText(it).performClick() }
+        scrollTo?.let { compose.onNodeWithText(it).performScrollTo() }
         val file = File("build/screenshots/$name.png").apply { parentFile?.mkdirs() }
         file.outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
@@ -345,3 +398,5 @@ private const val LANDSCAPE = "w892dp-h412dp-land-xhdpi"
 private const val SMALL_PHONE = "w360dp-h640dp-port-xhdpi"
 private const val NARROW_PHONE = "w360dp-h800dp-port-xhdpi"
 private const val SMALL_LANDSCAPE = "w640dp-h360dp-land-xhdpi"
+/** A landscape phone once the system bars are taken off. */
+private const val LOW_LANDSCAPE = "w914dp-h340dp-land-xhdpi"

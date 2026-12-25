@@ -325,7 +325,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val trainer = FtmsTrainer(transport)
         val strap = devices.strap.device.value?.let { HeartRateStrap(app, it.address) }
         rides.start(
-            ActiveRide(createRide(trainer), trainer, strap, settings.intervalSounds),
+            ActiveRide(createRide(trainer), trainer, strap, settings.intervalSounds, settings.onlineMap),
             SessionEntity(
                 title = title,
                 startedAtMs = System.currentTimeMillis(),

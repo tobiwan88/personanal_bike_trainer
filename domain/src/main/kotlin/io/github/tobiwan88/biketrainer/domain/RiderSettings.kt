@@ -13,6 +13,8 @@ data class RiderSettings(
     val needsMedicalClearance: Boolean = false,
     /** Beeps count down to each new step of a workout. */
     val intervalSounds: Boolean = true,
+    /** Loads a map behind routes. Its server then learns which area they are in. */
+    val onlineMap: Boolean = false,
 ) {
     init {
         require(ftpWatts in FTP_RANGE_WATTS) { "FTP must be between 50 and 600 W" }

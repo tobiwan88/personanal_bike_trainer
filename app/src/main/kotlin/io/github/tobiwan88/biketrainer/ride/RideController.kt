@@ -42,6 +42,7 @@ class ActiveRide(
     val trainer: Trainer,
     val strap: HeartRateStrap?,
     val hasIntervalSounds: Boolean,
+    val hasOnlineMap: Boolean,
 ) {
     val telemetry: Flow<TrainerTelemetry> =
         combine(trainer.telemetry, strap?.heartRateBpm ?: flowOf(null), ::preferStrapHeartRate)

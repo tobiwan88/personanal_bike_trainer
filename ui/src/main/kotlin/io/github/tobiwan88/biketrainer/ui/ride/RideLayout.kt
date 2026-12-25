@@ -57,6 +57,7 @@ internal fun RideLayout(
     mainFigure: Figure,
     figures: List<Figure>,
     plan: @Composable ColumnScope.(chart: Modifier) -> Unit,
+    planWeight: Float = 1.15f,
     controls: @Composable ColumnScope.(RideArrangement) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val isLandscape = maxWidth > maxHeight
@@ -106,7 +107,7 @@ internal fun RideLayout(
         } else {
             Column(content.weight(1f), Arrangement.spacedBy(12.dp)) {
                 values()
-                planArea(Modifier.weight(1.15f))
+                planArea(Modifier.weight(planWeight))
                 controlArea()
             }
         }

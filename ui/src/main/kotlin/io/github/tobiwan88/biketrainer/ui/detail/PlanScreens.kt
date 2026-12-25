@@ -24,6 +24,9 @@ import io.github.tobiwan88.biketrainer.domain.WorkoutStep
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.chart.ElevationProfile
 import io.github.tobiwan88.biketrainer.ui.chart.LabelledChart
+import io.github.tobiwan88.biketrainer.ui.chart.MapAttribution
+import io.github.tobiwan88.biketrainer.ui.chart.MapBackdrop
+import io.github.tobiwan88.biketrainer.ui.chart.RouteMap
 import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
 import io.github.tobiwan88.biketrainer.ui.component.DeleteButton
 import io.github.tobiwan88.biketrainer.ui.component.Figure
@@ -55,7 +58,13 @@ fun WorkoutPlanScreen(workout: Workout, ftpWatts: Int, trainerName: String?, act
     }
 
 @Composable
-fun RoutePlanScreen(route: Route, trainerDifficultyPercent: Int, trainerName: String?, actions: PlanActions) =
+fun RoutePlanScreen(
+    route: Route,
+    trainerDifficultyPercent: Int,
+    trainerName: String?,
+    actions: PlanActions,
+    map: MapBackdrop? = null,
+) =
     PlanPage(route.name, trainerName, actions) {
         val distance = (route.distanceMeters / 1000).toDecimals(1)
         FigureGrid(
@@ -65,6 +74,10 @@ fun RoutePlanScreen(route: Route, trainerDifficultyPercent: Int, trainerName: St
                 Figure(stringResource(R.string.percent, trainerDifficultyPercent), stringResource(R.string.difficulty)),
             ),
         )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            RouteMap(route, map, distanceMeters = 0.0, Modifier.fillMaxWidth().height(240.dp))
+            if (map != null) MapAttribution()
+        }
         LabelledChart(
             title = stringResource(R.string.elevation),
             scale = stringResource(R.string.highest_m, route.points.maxOf { it.elevationMeters }.toDecimals(0)),

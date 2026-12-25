@@ -52,6 +52,7 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
     val minutes = rememberSaveable { mutableStateOf("${settings?.minutesPerRide ?: 45}") }
     var needsClearance by rememberSaveable { mutableStateOf(settings?.needsMedicalClearance ?: false) }
     var intervalSounds by rememberSaveable { mutableStateOf(settings?.intervalSounds ?: true) }
+    var onlineMap by rememberSaveable { mutableStateOf(settings?.onlineMap ?: false) }
     val edited = parseSettings(ftp.value, weight.value, difficulty.value, smoothing.value, maxGrade.value)
         .mapCatching {
             it.copy(
@@ -60,6 +61,7 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
                 minutesPerRide = requireNotNull(minutes.value.toIntOrNull()) { "Enter your minutes per ride" },
                 needsMedicalClearance = needsClearance,
                 intervalSounds = intervalSounds,
+                onlineMap = onlineMap,
             )
         }
 
@@ -91,6 +93,7 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
             NumberField(R.string.trainer_difficulty, R.string.trainer_difficulty_hint, difficulty)
             NumberField(R.string.grade_smoothing, R.string.grade_smoothing_hint, smoothing)
             NumberField(R.string.max_grade, R.string.max_grade_hint, maxGrade)
+            CheckRow(R.string.online_map, onlineMap) { onlineMap = it }
         }
         if (isFirstStart) {
             TextButton(actions.restoreBackup, Modifier.offset(x = (-12).dp)) { Text(stringResource(R.string.restore_existing)) }

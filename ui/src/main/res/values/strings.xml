@@ -39,6 +39,11 @@
     <string name="more_grade">+1 %</string>
     <string name="less_watts">−10 W</string>
     <string name="more_watts">+10 W</string>
+    <string name="less_difficulty">−10 %</string>
+    <string name="more_difficulty">+10 %</string>
+    <string name="difficulty_set">difficulty</string>
+    <string name="route_map">Map of %1$s</string>
+    <string name="map_attribution">OpenFreeMap © OpenMapTiles Data from OpenStreetMap</string>
     <string name="next_step">Then %1$s for %2$s</string>
     <string name="last_step">Last step</string>
     <string name="total_left">%1$s left</string>
@@ -127,6 +132,7 @@
     <string name="grade_smoothing_hint">Evens out jumps in GPS elevation.</string>
     <string name="max_grade">Steepest grade in %</string>
     <string name="max_grade_hint">Leave empty for no limit.</string>
+    <string name="online_map">Show an online map behind routes. The map server (openfreemap.org) then sees your IP address and which area your route is in.</string>
     <string name="save">Save</string>
     <string name="backup">Backup</string>
     <string name="export_backup">Export backup</string>
@@ -182,6 +188,7 @@
     <string name="studied_format">studied format</string>
     <string name="power_off_target">%1$s  %2$+d</string>
     <string name="climb_left">%1$s m up · %2$s</string>
+    <string name="ascent_left">%1$s m up</string>
     <string name="percent_of_ftp" formatted="false">% of FTP</string>
     <string name="training_load">training load</string>
     <string name="plan_summary">%1$d min · FTP %2$d W</string>

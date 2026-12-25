@@ -1,19 +1,37 @@
 package io.github.tobiwan88.biketrainer.ui.ride
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.domain.TrainerLink
 import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
 import io.github.tobiwan88.biketrainer.route.RouteRideState
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.chart.ElevationProfile
+import io.github.tobiwan88.biketrainer.ui.chart.MapAttribution
+import io.github.tobiwan88.biketrainer.ui.chart.MapBackdrop
+import io.github.tobiwan88.biketrainer.ui.chart.RouteMap
 import io.github.tobiwan88.biketrainer.ui.component.Figure
 import io.github.tobiwan88.biketrainer.ui.component.toClock
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
 import io.github.tobiwan88.biketrainer.ui.theme.TrainingZone
 
 @Composable
-fun RouteRideScreen(ride: RouteRideState, link: TrainerLink, telemetry: TrainerTelemetry, actions: RideActions) {
+fun RouteRideScreen(
+    ride: RouteRideState,
+    link: TrainerLink,
+    telemetry: TrainerTelemetry,
+    actions: RideActions,
+    adjustDifficulty: (direction: Int) -> Unit,
+    map: MapBackdrop? = null,
+) {
     val instruction = rideNotice(ride, link) ?: Instruction.Ride(
         TrainingZone.ofGradePercent(ride.gradePercent).color,
         left = Figure((ride.remainingMeters / 1000).toDecimals(1), stringResource(R.string.km_to_go)),
@@ -27,12 +45,16 @@ fun RouteRideScreen(ride: RouteRideState, link: TrainerLink, telemetry: TrainerT
             cadenceFigure(telemetry),
             heartRateFigure(telemetry),
         ),
-        plan = { chart ->
-            val climb = ride.route.ascentMetersAfter(ride.distanceMeters).toDecimals(0)
-            PlanLine(ride.route.name, stringResource(R.string.climb_left, climb, ride.clock.ridden.toClock()))
-            ElevationProfile(ride.route, chart, ride.distanceMeters)
-        },
+        planWeight = 2f,
+        plan = { area -> RouteView(ride, map, area) },
     ) { arrangement ->
+        AdjustRow(
+            stringResource(R.string.less_difficulty),
+            stringResource(R.string.more_difficulty),
+            stringResource(R.string.percent, ride.difficultyPercent),
+            stringResource(R.string.difficulty_set),
+            adjustDifficulty,
+        )
         if (ride.clock.isHalted) {
             HaltedControls(ride.clock, actions)
         } else {
@@ -40,3 +62,34 @@ fun RouteRideScreen(ride: RouteRideState, link: TrainerLink, telemetry: TrainerT
         }
     }
 }
+
+/** Where the space is wide and low, the map takes its full height beside the line and the profile. */
+@Composable
+private fun RouteView(ride: RouteRideState, map: MapBackdrop?, modifier: Modifier) = BoxWithConstraints(modifier) {
+    val climb = ride.route.ascentMetersAfter(ride.distanceMeters).toDecimals(0)
+    val time = ride.clock.ridden.toClock()
+    val gap = Arrangement.spacedBy(6.dp)
+    val routeMap: @Composable (Modifier) -> Unit = { RouteMap(ride.route, map, ride.distanceMeters, it) }
+    val profile: @Composable (Modifier) -> Unit = { ElevationProfile(ride.route, it, ride.distanceMeters) }
+    if (maxWidth > maxHeight * WIDE_AREA_RATIO) {
+        Column(verticalArrangement = gap) {
+            Row(Modifier.weight(1f), Arrangement.spacedBy(12.dp)) {
+                routeMap(Modifier.weight(1f).fillMaxHeight())
+                Column(Modifier.weight(2f), gap) {
+                    PlanLine(stringResource(R.string.ascent_left, climb), time)
+                    profile(Modifier.weight(1f).fillMaxWidth())
+                }
+            }
+            if (map != null) MapAttribution()
+        }
+    } else {
+        Column(verticalArrangement = gap) {
+            PlanLine(ride.route.name, stringResource(R.string.climb_left, climb, time))
+            routeMap(Modifier.weight(2f).fillMaxWidth())
+            if (map != null) MapAttribution()
+            profile(Modifier.weight(1f).fillMaxWidth())
+        }
+    }
+}
+
+private const val WIDE_AREA_RATIO = 2.5f

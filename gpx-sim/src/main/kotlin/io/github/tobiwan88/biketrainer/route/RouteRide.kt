@@ -24,6 +24,7 @@ data class RouteRideState(
     override val distanceMeters: Double = 0.0,
     override val gradePercent: Double = 0.0,
     val metersPerSecond: Double = 0.0,
+    val difficultyPercent: Int = 50,
 ) : RideState {
     override val speedKph: Double get() = metersPerSecond * 3.6
     override val isFinished: Boolean get() = distanceMeters >= route.distanceMeters
@@ -34,13 +35,13 @@ class RouteRide(
     private val trainer: Trainer,
     route: Route,
     riderWeightKg: Double,
-    gradeSettings: GradeSettings = GradeSettings(),
+    private val gradeSettings: GradeSettings = GradeSettings(),
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : Ride {
     private val gradeSimulation = GradeSimulation(route, gradeSettings)
     private val bike = VirtualBike(riderWeightKg)
 
-    private val mutableState = MutableStateFlow(RouteRideState(route))
+    private val mutableState = MutableStateFlow(RouteRideState(route, difficultyPercent = gradeSettings.difficultyPercent))
     override val state: StateFlow<RouteRideState> = mutableState.asStateFlow()
 
     override suspend fun run() = trainer.driveRide(timeSource, ::tick)
@@ -48,6 +49,11 @@ class RouteRide(
     override fun pause() = mutableState.update { it.copy(clock = it.clock.copy(isPaused = true)) }
 
     override fun resume() = mutableState.update { it.copy(clock = it.clock.copy(isPaused = false)) }
+
+    /** Makes the climbs of this ride feel steeper or flatter. */
+    fun adjustDifficulty(direction: Int) = mutableState.update {
+        it.copy(difficultyPercent = (it.difficultyPercent + direction * DIFFICULTY_STEP_PERCENT).coerceIn(0, 100))
+    }
 
     private fun tick(elapsed: Duration, linkReady: Boolean): Boolean {
         val telemetry = trainer.telemetry.value
@@ -63,12 +69,16 @@ class RouteRide(
         val nextSpeed = bike.nextSpeed(metersPerSecond, telemetry.powerWatts ?: 0, gradePercent, elapsed)
         val travelled = nextSpeed * elapsed.toDouble(DurationUnit.SECONDS)
         val nextDistance = (distanceMeters + travelled).coerceAtMost(route.distanceMeters)
+        val nextGrade = gradeSimulation.smoothedGradeAt(nextDistance)
+        val trainerGrade = gradeSettings.copy(difficultyPercent = difficultyPercent).loadFor(nextGrade)
         return copy(
             clock = nextClock,
-            load = if (linkReady) gradeSimulation.loadAt(nextDistance) else TrainerLoad.Free,
+            load = if (linkReady) trainerGrade else TrainerLoad.Free,
             distanceMeters = nextDistance,
-            gradePercent = gradeSimulation.smoothedGradeAt(nextDistance),
+            gradePercent = nextGrade,
             metersPerSecond = nextSpeed,
         )
     }
 }
+
+private const val DIFFICULTY_STEP_PERCENT = 10

@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import io.github.tobiwan88.biketrainer.domain.RideClock
+import io.github.tobiwan88.biketrainer.domain.Route
+import io.github.tobiwan88.biketrainer.domain.RoutePoint
 import io.github.tobiwan88.biketrainer.domain.StepTarget.FtpPercent
 import io.github.tobiwan88.biketrainer.domain.TrainerLink
 import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
@@ -14,7 +16,9 @@ import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
 import io.github.tobiwan88.biketrainer.ui.ride.FreeRideActions
 import io.github.tobiwan88.biketrainer.ui.ride.FreeRideScreen
+import io.github.tobiwan88.biketrainer.route.RouteRideState
 import io.github.tobiwan88.biketrainer.ui.ride.RideActions
+import io.github.tobiwan88.biketrainer.ui.ride.RouteRideScreen
 import io.github.tobiwan88.biketrainer.ui.ride.WorkoutActions
 import io.github.tobiwan88.biketrainer.ui.ride.WorkoutRideScreen
 import io.github.tobiwan88.biketrainer.ui.theme.BikeTrainerTheme
@@ -73,6 +77,29 @@ class RideControlsTest {
         tap("+1 %")
 
         assertEquals(emptyList(), used)
+    }
+
+    @Test
+    fun `the difficulty of a route can be changed, but not while locked`() {
+        compose.setContent {
+            BikeTrainerTheme {
+                val route = Route("Hill", listOf(RoutePoint(47.0, 8.0, 0.0, 400.0), RoutePoint(47.1, 8.0, 100.0, 410.0)))
+                RouteRideScreen(
+                    RouteRideState(route, riding),
+                    TrainerLink.READY,
+                    TrainerTelemetry(),
+                    RideActions({}, {}, {}),
+                    adjustDifficulty = { used += "difficulty $it" },
+                )
+            }
+        }
+
+        tap("−10 %")
+        tap("+10 %")
+        tap("Lock")
+        tap("+10 %")
+
+        assertEquals(listOf("difficulty -1", "difficulty 1"), used)
     }
 
     private fun showWorkout() = compose.setContent {

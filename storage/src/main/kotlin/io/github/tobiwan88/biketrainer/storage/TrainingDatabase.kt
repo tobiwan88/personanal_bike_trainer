@@ -33,7 +33,7 @@ import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
         RiderSettingsEntity::class,
         CheckInEntity::class,
     ],
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class TrainingDatabase : RoomDatabase() {
     abstract fun sessions(): SessionDao
@@ -43,7 +43,7 @@ abstract class TrainingDatabase : RoomDatabase() {
     abstract fun checkIns(): CheckInDao
 
     companion object {
-        const val SCHEMA_VERSION = 3
+        const val SCHEMA_VERSION = 4
         private const val FILE_NAME = "training.db"
 
         fun open(context: Context): TrainingDatabase {

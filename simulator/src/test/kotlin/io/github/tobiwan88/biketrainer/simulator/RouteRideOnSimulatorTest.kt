@@ -48,6 +48,24 @@ class RouteRideOnSimulatorTest {
         assertEquals(TrainerLoad.RoadGrade(0.0), transport.load.value)
     }
 
+    @Test
+    fun `difficulty scales the grade of the running ride within its limits`() = runTest {
+        val ride = startRide()
+        advanceTimeBy(20.seconds)
+
+        ride.adjustDifficulty(1)
+        advanceTimeBy(1.seconds)
+        assertEquals(TrainerLoad.RoadGrade(3.6), transport.load.value)
+
+        repeat(12) { ride.adjustDifficulty(-1) }
+        advanceTimeBy(1.seconds)
+        assertEquals(TrainerLoad.RoadGrade(0.0), transport.load.value)
+        assertEquals(0, ride.state.value.difficultyPercent)
+
+        repeat(12) { ride.adjustDifficulty(1) }
+        assertEquals(100, ride.state.value.difficultyPercent)
+    }
+
     private fun TestScope.startRide(): RouteRide {
         val ride = RouteRide(trainer, climb, riderWeightKg = 75.0, timeSource = testTimeSource)
         backgroundScope.launch { trainer.stayConnected() }

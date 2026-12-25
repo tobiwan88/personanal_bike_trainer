@@ -134,17 +134,35 @@ class TrainingDatabaseTest {
     fun `a database from before the sound setting keeps its data and beeps`() = runBlocking {
         database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, intervalSounds = false))
         database.close()
-        SQLiteDatabase.openDatabase(context.getDatabasePath("training.db").path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.execSQL("ALTER TABLE rider_settings DROP COLUMN interval_sounds")
-            it.execSQL("UPDATE room_master_table SET identity_hash = '$VERSION_2_HASH'")
-            it.version = 2
-        }
+        downgrade(version = 2, VERSION_2_HASH, "online_map", "interval_sounds")
 
         database = TrainingDatabase.open(context)
         val settings = database.riderSettings().observe().first()
 
         assertEquals(260, settings?.ftpWatts)
         assertEquals(true, settings?.intervalSounds)
+    }
+
+    @Test
+    fun `a database from before the online map keeps its data and stays offline`() = runBlocking {
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, intervalSounds = false))
+        database.close()
+        downgrade(version = 3, VERSION_3_HASH, "online_map")
+
+        database = TrainingDatabase.open(context)
+        val settings = database.riderSettings().observe().first()
+
+        assertEquals(false, settings?.intervalSounds)
+        assertEquals(false, settings?.onlineMap)
+    }
+
+    private fun downgrade(version: Int, identityHash: String, vararg addedColumns: String) {
+        val path = context.getDatabasePath("training.db").path
+        SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            addedColumns.forEach { column -> it.execSQL("ALTER TABLE rider_settings DROP COLUMN $column") }
+            it.execSQL("UPDATE room_master_table SET identity_hash = '$identityHash'")
+            it.version = version
+        }
     }
 
     private fun session(workoutId: Long? = null) =
@@ -154,3 +172,4 @@ class TrainingDatabaseTest {
 }
 
 private const val VERSION_2_HASH = "e0286b7b6fa7c2faae0cd479b90cc925"
+private const val VERSION_3_HASH = "529db4b5ef9c43673a03fb4e8b4b4019"

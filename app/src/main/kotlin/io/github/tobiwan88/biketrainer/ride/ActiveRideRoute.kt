@@ -6,6 +6,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
+import io.github.tobiwan88.biketrainer.map.mapBackdrop
 import io.github.tobiwan88.biketrainer.route.RouteRide
 import io.github.tobiwan88.biketrainer.ui.ride.FreeRideActions
 import io.github.tobiwan88.biketrainer.ui.ride.FreeRideScreen
@@ -34,7 +35,8 @@ fun ActiveRideRoute(activeRide: ActiveRide, stop: () -> Unit) {
         }
         is RouteRide -> {
             val state by ride.state.collectAsStateWithLifecycle()
-            RouteRideScreen(state, link, telemetry, actions)
+            val map = mapBackdrop(activeRide.hasOnlineMap)
+            RouteRideScreen(state, link, telemetry, actions, ride::adjustDifficulty, map)
         }
         is FreeRide -> {
             val state by ride.state.collectAsStateWithLifecycle()

@@ -17,6 +17,7 @@ data class RiderSettingsEntity(
     @ColumnInfo("minutes_per_ride", defaultValue = "45") val minutesPerRide: Int = 45,
     @ColumnInfo("needs_medical_clearance", defaultValue = "0") val needsMedicalClearance: Boolean = false,
     @ColumnInfo("interval_sounds", defaultValue = "1") val intervalSounds: Boolean = true,
+    @ColumnInfo("online_map", defaultValue = "0") val onlineMap: Boolean = false,
 ) {
     companion object {
         const val SINGLE_ROW_ID = 1

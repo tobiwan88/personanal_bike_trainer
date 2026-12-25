@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
+import io.github.tobiwan88.biketrainer.map.mapBackdrop
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.detail.PlanActions
 import io.github.tobiwan88.biketrainer.ui.detail.RoutePlanScreen
@@ -107,6 +108,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
                 delete = { viewModel.deleteRoute(current.id) },
                 back = toOverview,
             ),
+            mapBackdrop(settings.onlineMap),
         )
         is HomeDestination.Session -> SessionRoute(viewModel, current, toOverview)
     }
