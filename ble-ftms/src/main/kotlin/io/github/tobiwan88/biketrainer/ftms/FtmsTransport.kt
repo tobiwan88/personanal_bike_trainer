@@ -11,6 +11,9 @@ interface FtmsConnection : AutoCloseable {
     /** Never completes; throws [IOException] when the link is lost. */
     val indoorBikeData: Flow<ByteArray>
 
+    /** Raw Supported Power Range value, or null if the trainer does not offer it. */
+    suspend fun readSupportedPowerRange(): ByteArray?
+
     /** Writes to the control point and returns the matching response indication. */
     suspend fun requestControlPoint(request: ByteArray): ByteArray
 }

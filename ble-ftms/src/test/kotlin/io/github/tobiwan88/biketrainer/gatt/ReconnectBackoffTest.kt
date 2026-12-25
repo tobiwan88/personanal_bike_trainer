@@ -1,4 +1,4 @@
-package io.github.tobiwan88.biketrainer.ftms
+package io.github.tobiwan88.biketrainer.gatt
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

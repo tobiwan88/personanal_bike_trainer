@@ -108,6 +108,34 @@ class WorkoutRideOnSimulatorTest {
         assertEquals(TrainerLoad.RoadGrade(0.0), transport.load.value)
     }
 
+    @Test
+    fun `silent trainer counts as standstill and releases resistance`() = runTest {
+        startRide()
+        advanceTimeBy(20.seconds)
+
+        transport.sendsTelemetry = false
+        advanceTimeBy(6.seconds)
+        assertEquals(0.0, trainer.telemetry.value.cadenceRpm)
+        assertEquals(TrainerLoad.RoadGrade(0.0), transport.load.value)
+
+        transport.sendsTelemetry = true
+        advanceTimeBy(10.seconds)
+        assertEquals(target, transport.load.value)
+    }
+
+    @Test
+    fun `target power is limited to the range the trainer supports`() = runTest {
+        val limitedTransport = SimulatedFtmsTransport(supportedPowerWatts = 50..200)
+        val limitedTrainer = FtmsTrainer(limitedTransport)
+        backgroundScope.launch { limitedTrainer.stayConnected() }
+        advanceTimeBy(1.seconds)
+
+        limitedTrainer.apply(target)
+        advanceTimeBy(1.seconds)
+
+        assertEquals(TrainerLoad.TargetPower(200), limitedTransport.load.value)
+    }
+
     private fun TestScope.startRide(): WorkoutRide {
         val workout = Workout("steady", listOf(WorkoutStep(10.minutes, StepTarget.FtpPercent(100.0))))
         val ride = WorkoutRide(trainer, workout, ftpWatts = 250, timeSource = testTimeSource)

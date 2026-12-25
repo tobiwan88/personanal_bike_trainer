@@ -17,6 +17,7 @@ android {
 
 dependencies {
     api(project(":ble-ftms"))
+    testImplementation(project(":gpx-sim"))
     testImplementation(project(":workout-engine"))
     testImplementation(libs.coroutines.test)
     testImplementation(libs.kotlin.test)

@@ -15,8 +15,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 
-class SimulatedFtmsTransport(val rider: SimulatedRider = SimulatedRider()) : FtmsTransport {
+class SimulatedFtmsTransport(
+    val rider: SimulatedRider = SimulatedRider(),
+    private val supportedPowerWatts: IntRange = 0..2300,
+) : FtmsTransport {
     @Volatile var isReachable = true
+    @Volatile var sendsTelemetry = true
 
     private val mutableLoad = MutableStateFlow<TrainerLoad>(TrainerLoad.Free)
     val load: StateFlow<TrainerLoad> = mutableLoad.asStateFlow()
@@ -39,9 +43,16 @@ class SimulatedFtmsTransport(val rider: SimulatedRider = SimulatedRider()) : Ftm
                 delay(TELEMETRY_INTERVAL)
                 requireReachable()
                 rider.ride(load.value, TELEMETRY_INTERVAL)
-                emit(encodeIndoorBikeData())
+                if (sendsTelemetry) emit(encodeIndoorBikeData())
             }
         }
+
+        override suspend fun readSupportedPowerRange(): ByteArray = ByteBuffer.allocate(6)
+            .order(ByteOrder.LITTLE_ENDIAN)
+            .putShort(supportedPowerWatts.first.toShort())
+            .putShort(supportedPowerWatts.last.toShort())
+            .putShort(1)
+            .array()
 
         override suspend fun requestControlPoint(request: ByteArray): ByteArray {
             delay(RESPONSE_LATENCY)

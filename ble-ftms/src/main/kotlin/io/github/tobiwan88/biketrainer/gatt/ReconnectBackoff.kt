@@ -1,4 +1,4 @@
-package io.github.tobiwan88.biketrainer.ftms
+package io.github.tobiwan88.biketrainer.gatt
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
