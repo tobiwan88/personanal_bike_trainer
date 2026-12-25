@@ -18,6 +18,7 @@ import io.github.tobiwan88.biketrainer.storage.workout.WorkoutEntity
 import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
 import io.github.tobiwan88.biketrainer.storage.workout.add
 import io.github.tobiwan88.biketrainer.storage.workout.load
+import io.github.tobiwan88.biketrainer.storage.workout.update
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -87,6 +88,19 @@ class TrainingDatabaseTest {
 
         assertEquals(workout, database.workouts().load(database.workouts().add(workout, importedAtMs = 0)))
         assertEquals(route, database.routes().load(database.routes().add(route, importedAtMs = 0)))
+    }
+
+    @Test
+    fun `editing a workout replaces its steps and keeps its rides`() = runBlocking {
+        val before = Workout("Old", List(3) { WorkoutStep(5.minutes, StepTarget.FtpPercent(60.0)) })
+        val after = Workout("New", listOf(WorkoutStep(1.minutes, StepTarget.FreeRide)))
+        val workoutId = database.workouts().add(before, importedAtMs = 0)
+        val sessionId = database.sessions().insert(session(workoutId))
+
+        database.workouts().update(workoutId, after)
+
+        assertEquals(after, database.workouts().load(workoutId))
+        assertEquals(workoutId, database.sessions().find(sessionId)?.workoutId)
     }
 
     @Test

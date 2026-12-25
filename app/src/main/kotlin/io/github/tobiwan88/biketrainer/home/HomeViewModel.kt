@@ -40,6 +40,8 @@ import io.github.tobiwan88.biketrainer.storage.settings.observeSettings
 import io.github.tobiwan88.biketrainer.storage.settings.saveSettings
 import io.github.tobiwan88.biketrainer.storage.workout.add
 import io.github.tobiwan88.biketrainer.storage.workout.load
+import io.github.tobiwan88.biketrainer.storage.workout.update
+import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
 import io.github.tobiwan88.biketrainer.ui.home.HomeContent
 import io.github.tobiwan88.biketrainer.ui.home.NearbyDevice
@@ -52,6 +54,8 @@ import io.github.tobiwan88.biketrainer.workout.file.ErgParser
 import io.github.tobiwan88.biketrainer.workout.file.ZwoParser
 import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCatalogue
+import io.github.tobiwan88.biketrainer.workout.toBlocks
+import io.github.tobiwan88.biketrainer.workout.toWorkout
 import java.io.IOException
 import java.text.DateFormat
 import java.time.Instant
@@ -61,6 +65,7 @@ import java.util.Date
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -95,6 +100,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Imported routes never change, so their thumbnails are only read once. */
     private val routeOutlines = mutableMapOf<Long, Route>()
+
+    /** Keeps a double tap on save from storing a new workout twice. */
+    private var saving: Job? = null
 
     val activeRide = rides.active
 
@@ -193,6 +201,25 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val settings = currentSettings() ?: return@launchReporting
         database.riderSettings().saveSettings(settings.copy(ftpWatts = ftpWatts))
         navigateTo(HomeDestination.Overview)
+    }
+
+    fun newWorkout() = navigateTo(HomeDestination.Editor(null, "", emptyList(), HomeDestination.Workouts))
+
+    /** Built-in workouts are edited as a copy. */
+    fun editWorkout(plan: HomeDestination.WorkoutPlan) {
+        val name = if (plan.id == null) app.getString(R.string.copy_name, plan.workout.name) else plan.workout.name
+        navigateTo(HomeDestination.Editor(plan.id, name, plan.workout.toBlocks(), plan))
+    }
+
+    fun saveWorkout(editor: HomeDestination.Editor) {
+        if (saving?.isActive != true) saving = launchReporting { store(editor) }
+    }
+
+    private suspend fun store(editor: HomeDestination.Editor) {
+        val workout = editor.blocks.toWorkout(editor.name.trim())
+        val id = editor.id?.also { database.workouts().update(it, workout) }
+            ?: database.workouts().add(workout, System.currentTimeMillis())
+        navigateTo(HomeDestination.WorkoutPlan(id, workout, isFromList = true))
     }
 
     fun openRoute(id: Long) = launchReporting {
@@ -327,7 +354,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             ?: throw IOException("File has no name")
     }
 
-    private fun launchReporting(action: suspend () -> Unit) {
+    private fun launchReporting(action: suspend () -> Unit): Job =
         viewModelScope.launch {
             try {
                 action()
@@ -337,7 +364,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 messageQueue.send(e.message ?: "Invalid file")
             }
         }
-    }
 }
 
 private const val OUTLINE_POINTS = 80

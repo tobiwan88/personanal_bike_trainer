@@ -24,6 +24,7 @@ dependencies {
     api(project(":workout-engine"))
     api(platform(libs.compose.bom))
     api(libs.compose.material3)
+    implementation(libs.activity.compose)
     implementation(libs.compose.tooling.preview)
     debugImplementation(libs.compose.tooling)
     debugImplementation(libs.compose.ui.test.manifest)

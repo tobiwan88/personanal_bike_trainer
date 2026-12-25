@@ -25,6 +25,8 @@ import io.github.tobiwan88.biketrainer.ui.detail.RoutePlanScreen
 import io.github.tobiwan88.biketrainer.ui.detail.SessionActions
 import io.github.tobiwan88.biketrainer.ui.detail.SessionScreen
 import io.github.tobiwan88.biketrainer.ui.detail.WorkoutPlanScreen
+import io.github.tobiwan88.biketrainer.ui.editor.EditorActions
+import io.github.tobiwan88.biketrainer.ui.editor.WorkoutEditorScreen
 import io.github.tobiwan88.biketrainer.ui.home.DevicePickerActions
 import io.github.tobiwan88.biketrainer.ui.home.DevicePickerScreen
 import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
@@ -50,6 +52,8 @@ import io.github.tobiwan88.biketrainer.workout.WorkoutPlayback
 import io.github.tobiwan88.biketrainer.workout.WorkoutRideState
 import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCatalogue
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind
+import io.github.tobiwan88.biketrainer.workout.toBlocks
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -151,11 +155,19 @@ class ScreenshotTest {
 
     @Test fun workoutList() = capture("workout-list") {
         val entries = WorkoutCatalogue.workouts.map { WorkoutEntry(null, it.workout, kind = it.kind) }
-        WorkoutListScreen(HomeContent(workouts = entries), WorkoutListActions({}, {}, {}))
+        WorkoutListScreen(HomeContent(workouts = entries), WorkoutListActions({}, {}, {}, {}))
+    }
+
+    @Test fun workoutEditor() = capture("workout-editor") {
+        WorkoutEditorScreen("Tuesday 4 × 4", WorkoutCatalogue.pick(WorkoutKind.VO2_MAX, 45).toBlocks(), false, EditorActions({ _, _ -> }, {}, {}))
+    }
+
+    @Test fun workoutEditorEmpty() = capture("workout-editor-new") {
+        WorkoutEditorScreen("", emptyList(), false, EditorActions({ _, _ -> }, {}, {}))
     }
 
     @Test fun workoutPlan() = capture("plan-workout") {
-        WorkoutPlanScreen(intervals, ftpWatts = 250, trainerName = "DIRETO XR 0412", PlanActions({}, {}, {}))
+        WorkoutPlanScreen(intervals, ftpWatts = 250, trainerName = "DIRETO XR 0412", PlanActions({}, {}, {}, edit = {}))
     }
 
     @Test fun routePlan() = capture("plan-route") {

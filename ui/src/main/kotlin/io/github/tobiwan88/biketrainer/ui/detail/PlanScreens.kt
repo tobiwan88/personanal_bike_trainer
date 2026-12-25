@@ -28,6 +28,7 @@ import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
 import io.github.tobiwan88.biketrainer.ui.component.DeleteButton
 import io.github.tobiwan88.biketrainer.ui.component.Figure
 import io.github.tobiwan88.biketrainer.ui.component.FigureGrid
+import io.github.tobiwan88.biketrainer.ui.component.OutlineButton
 import io.github.tobiwan88.biketrainer.ui.component.Page
 import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
 import io.github.tobiwan88.biketrainer.ui.component.describe
@@ -37,8 +38,13 @@ import io.github.tobiwan88.biketrainer.ui.home.Quiet
 import io.github.tobiwan88.biketrainer.ui.theme.NumberStyle
 import io.github.tobiwan88.biketrainer.ui.theme.TrainingZone
 
-/** [delete] is null for the built-in workout. */
-class PlanActions(val start: () -> Unit, val delete: (() -> Unit)?, val back: () -> Unit)
+/** [delete] is null for built-in workouts, [edit] where there is nothing to edit. */
+class PlanActions(
+    val start: () -> Unit,
+    val delete: (() -> Unit)?,
+    val back: () -> Unit,
+    val edit: (() -> Unit)? = null,
+)
 
 @Composable
 fun WorkoutPlanScreen(workout: Workout, ftpWatts: Int, trainerName: String?, actions: PlanActions) =
@@ -73,6 +79,10 @@ private fun PlanPage(title: String, trainerName: String?, actions: PlanActions, 
     actions.back,
     topAction = { actions.delete?.let { DeleteButton(stringResource(R.string.delete_question, title), it) } },
     bottomAction = {
+        actions.edit?.let {
+            val label = stringResource(if (actions.delete == null) R.string.copy_and_edit else R.string.edit)
+            OutlineButton(label, Modifier.fillMaxWidth(), it)
+        }
         Quiet(stringResource(R.string.rides_on, trainerName ?: stringResource(R.string.simulated_trainer)))
         PrimaryButton(stringResource(R.string.start), Modifier.fillMaxWidth(), onClick = actions.start)
     },

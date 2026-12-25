@@ -22,6 +22,8 @@ import io.github.tobiwan88.biketrainer.ui.detail.RoutePlanScreen
 import io.github.tobiwan88.biketrainer.ui.detail.SessionActions
 import io.github.tobiwan88.biketrainer.ui.detail.SessionScreen
 import io.github.tobiwan88.biketrainer.ui.detail.WorkoutPlanScreen
+import io.github.tobiwan88.biketrainer.ui.editor.EditorActions
+import io.github.tobiwan88.biketrainer.ui.editor.WorkoutEditorScreen
 import io.github.tobiwan88.biketrainer.ui.home.DevicePickerActions
 import io.github.tobiwan88.biketrainer.ui.home.DevicePickerScreen
 import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
@@ -56,6 +58,18 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
     when (val current = destination) {
         HomeDestination.Overview -> OverviewRoute(viewModel, content)
         HomeDestination.Workouts -> WorkoutListRoute(viewModel, content, toOverview)
+        is HomeDestination.Editor -> WorkoutEditorScreen(
+            current.name,
+            current.blocks,
+            current.isChanged,
+            EditorActions(
+                change = { name, blocks ->
+                    viewModel.navigateTo(current.copy(name = name, blocks = blocks, isChanged = true))
+                },
+                save = { viewModel.saveWorkout(current) },
+                back = { viewModel.navigateTo(current.origin) },
+            ),
+        )
         HomeDestination.Settings -> SettingsRoute(viewModel, settings, restartApp)
         HomeDestination.TrainerPicker -> DevicePickerRoute(
             title = stringResource(R.string.choose_trainer),
@@ -80,6 +94,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
             PlanActions(
                 start = { viewModel.rideWorkout(current, settings) },
                 delete = current.id?.let { id -> { viewModel.deleteWorkout(id) } },
+                edit = { viewModel.editWorkout(current) }.takeIf { current.ftpTest == null },
                 back = { viewModel.navigateTo(if (current.isFromList) HomeDestination.Workouts else HomeDestination.Overview) },
             ),
         )
@@ -123,6 +138,7 @@ private fun WorkoutListRoute(viewModel: HomeViewModel, content: HomeContent, bac
         content,
         WorkoutListActions(
             open = viewModel::openWorkout,
+            create = viewModel::newWorkout,
             importFile = { importPicker.launch(arrayOf("*/*")) },
             back = back,
         ),

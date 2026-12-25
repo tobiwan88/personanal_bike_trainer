@@ -4,10 +4,20 @@ import io.github.tobiwan88.biketrainer.domain.FtpTest
 import io.github.tobiwan88.biketrainer.domain.RideSample
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.Workout
+import io.github.tobiwan88.biketrainer.workout.WorkoutBlock
 
 sealed interface HomeDestination {
     data object Overview : HomeDestination
     data object Workouts : HomeDestination
+    /** [id] is null until a new workout is saved. Back returns to [origin]. */
+    data class Editor(
+        val id: Long?,
+        val name: String,
+        val blocks: List<WorkoutBlock>,
+        val origin: HomeDestination,
+        val isChanged: Boolean = false,
+    ) : HomeDestination
+
     data object TrainerPicker : HomeDestination
     data object StrapPicker : HomeDestination
     data object Settings : HomeDestination

@@ -35,7 +35,12 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.DurationUnit
 
-class WorkoutListActions(val open: (WorkoutEntry) -> Unit, val importFile: () -> Unit, val back: () -> Unit)
+class WorkoutListActions(
+    val open: (WorkoutEntry) -> Unit,
+    val create: () -> Unit,
+    val importFile: () -> Unit,
+    val back: () -> Unit,
+)
 
 /** Recently ridden and own workouts first, then the built-in ones by goal. */
 @Composable
@@ -55,6 +60,7 @@ fun WorkoutListScreen(content: HomeContent, actions: WorkoutListActions) {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(actions.back) { Text(stringResource(R.string.back)) }
                     Text("", Modifier.weight(1f))
+                    TextButton(actions.create) { Text(stringResource(R.string.new_workout)) }
                     TextButton(actions.importFile) { Text(stringResource(R.string.import_file)) }
                 }
                 Text(stringResource(R.string.workouts), style = MaterialTheme.typography.headlineMedium)

@@ -21,6 +21,19 @@ interface WorkoutDao {
         return workoutId
     }
 
+    @Query("UPDATE workouts SET name = :name WHERE id = :workoutId")
+    suspend fun rename(workoutId: Long, name: String)
+
+    @Query("DELETE FROM workout_steps WHERE workout_id = :workoutId")
+    suspend fun deleteSteps(workoutId: Long)
+
+    @Transaction
+    suspend fun replace(workoutId: Long, name: String, steps: List<WorkoutStepEntity>) {
+        rename(workoutId, name)
+        deleteSteps(workoutId)
+        insertSteps(steps.map { it.copy(workoutId = workoutId) })
+    }
+
     @Query("SELECT * FROM workouts ORDER BY name")
     fun observeAll(): Flow<List<WorkoutEntity>>
 

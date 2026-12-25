@@ -167,4 +167,33 @@
     <string name="percent_of_ftp" formatted="false">% of FTP</string>
     <string name="training_load">training load</string>
     <string name="plan_summary">%1$d min · FTP %2$d W</string>
+    <string name="new_workout">New</string>
+    <string name="edit">Edit</string>
+    <string name="copy_and_edit">Copy and edit</string>
+    <string name="edit_workout">Your workout</string>
+    <string name="workout_name">Name</string>
+    <string name="add_block">Add</string>
+    <string name="add_steady">Steady</string>
+    <string name="add_intervals">Intervals</string>
+    <string name="add_ramp">Ramp</string>
+    <string name="add_free">Free</string>
+    <string name="add_warm_up">Warm-up</string>
+    <string name="add_cool_down">Cool-down</string>
+    <string name="copy_name">%1$s copy</string>
+    <string name="name_needed">Needed to save</string>
+    <string name="discard_question">Discard changes?</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="repeats">Repeats</string>
+    <string name="effort_part">Effort</string>
+    <string name="rest_part">Rest between</string>
+    <string name="duration">Time</string>
+    <string name="of_ftp">Power</string>
+    <string name="from_ftp">From</string>
+    <string name="to_ftp">To</string>
+    <string name="move_up">Up</string>
+    <string name="duplicate">Duplicate</string>
+    <string name="remove">Remove</string>
+    <string name="less_of">Less %1$s</string>
+    <string name="more_of">More %1$s</string>
 </resources>
