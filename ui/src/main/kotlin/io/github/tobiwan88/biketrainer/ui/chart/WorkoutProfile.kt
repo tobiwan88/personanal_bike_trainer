@@ -20,13 +20,14 @@ internal fun WorkoutProfile(workout: Workout, modifier: Modifier = Modifier, pos
     val markerColor = MaterialTheme.colorScheme.onBackground
     Canvas(modifier.semantics { contentDescription = workout.name }) {
         val highest = maxOf(FULL_HEIGHT_FTP_PERCENT, workout.steps.maxOf { it.target.highestPercent() })
-        val gap = 1.dp.toPx()
         workout.steps.forEachIndexed { index, step ->
             val end = workout.stepEnds[index]
             val left = ((end - step.duration) / workout.duration * size.width).toFloat()
             val right = ((end / workout.duration) * size.width).toFloat()
             val (startPercent, endPercent) = step.target.percentRange()
             val isRidden = position != null && end <= position
+            // Short steps would disappear behind a full gap.
+            val gap = minOf(1.dp.toPx(), (right - left) * 0.1f)
             val blockLeft = left + gap
             val blockWidth = maxOf(right - left - 2 * gap, 1f)
             splitAtZones(startPercent, endPercent).zipWithNext { from, to ->

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -90,7 +89,7 @@ private fun CatalogueRow(entry: WorkoutEntry, onClick: () -> Unit) {
         entry.kind?.takeIf { it.isStudied }?.let { stringResource(R.string.studied_format) },
     )
     EntryRow(entry.workout.name, details.joinToString(" · "), onClick) {
-        WorkoutProfile(entry.workout, Modifier.size(width = 112.dp, height = 48.dp))
+        WorkoutProfile(entry.workout, ProfileSize)
     }
 }
 

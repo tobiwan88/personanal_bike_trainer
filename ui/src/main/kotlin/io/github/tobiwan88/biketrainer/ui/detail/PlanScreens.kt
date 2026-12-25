@@ -43,6 +43,7 @@ class PlanActions(val start: () -> Unit, val delete: (() -> Unit)?, val back: ()
 @Composable
 fun WorkoutPlanScreen(workout: Workout, ftpWatts: Int, trainerName: String?, actions: PlanActions) =
     PlanPage(workout.name, trainerName, actions) {
+        Quiet(stringResource(R.string.plan_summary, workout.duration.inWholeMinutes, ftpWatts))
         WorkoutProfile(workout, Modifier.fillMaxWidth().height(140.dp))
         Column { workout.repeatedBlocks().forEach { BlockRow(it, ftpWatts) } }
     }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An interval workout in the training zone colours. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#4A90D9" android:pathData="M26,72 V60 L36,53 V72 Z" />
+    <path android:fillColor="#E0484F" android:pathData="M39,72 V34 H49 V72 Z" />
+    <path android:fillColor="#8A9099" android:pathData="M52,72 V58 H58 V72 Z" />
+    <path android:fillColor="#E0484F" android:pathData="M61,72 V34 H71 V72 Z" />
+    <path android:fillColor="#8A9099" android:pathData="M74,72 V55 L82,62 V72 Z" />
+</vector>

@@ -13,12 +13,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.tobiwan88.biketrainer.ui.theme.NumberStyle
 
-internal data class Figure(val value: String, val label: String)
+internal data class Figure(val value: String, val label: String, val isAlert: Boolean = false)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FigureGrid(figures: List<Figure>) {
-    val columns = if (figures.size % 3 == 1) 2 else 3
+    val columns = 3
     FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = columns) {
         figures.forEach { figure ->
             Column(Modifier.weight(1f).padding(vertical = 10.dp)) {

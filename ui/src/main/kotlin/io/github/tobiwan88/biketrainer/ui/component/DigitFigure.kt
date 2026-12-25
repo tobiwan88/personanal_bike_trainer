@@ -5,6 +5,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
@@ -25,18 +29,32 @@ internal fun DigitFigure(
     labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     alignment: Alignment.Horizontal = Alignment.Start,
 ) {
+    val alert = MaterialTheme.colorScheme.onBackground
+    val ground = MaterialTheme.colorScheme.background
     Layout(
-        modifier = modifier.semantics(mergeDescendants = true) {},
+        modifier = modifier
+            .semantics(mergeDescendants = true) {}
+            // Drawn around the figure so that nothing moves when it lights up.
+            .drawBehind {
+                if (!figure.isAlert) return@drawBehind
+                val margin = AlertMargin.toPx()
+                drawRoundRect(
+                    alert,
+                    topLeft = Offset(-margin, -margin),
+                    size = Size(size.width + 2 * margin, size.height + 2 * margin),
+                    cornerRadius = CornerRadius(margin),
+                )
+            },
         content = {
             Text(
                 figure.value,
-                color = valueColor,
+                color = if (figure.isAlert) ground else valueColor,
                 style = NumberStyle,
                 fontSize = with(LocalDensity.current) { digitSize.toSp() },
                 maxLines = 1,
                 softWrap = false,
             )
-            Text(figure.label, color = labelColor, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Text(figure.label, color = if (figure.isAlert) ground else labelColor, style = MaterialTheme.typography.titleMedium, maxLines = 1)
         },
     ) { (value, label), constraints ->
         val unbounded = Constraints(maxWidth = constraints.maxWidth)
@@ -61,4 +79,5 @@ internal fun digitFigureHeight(digitSize: Dp): Dp = digitSize * DIGIT_HEIGHT + D
 private const val DIGIT_WIDTH = 0.52f
 private const val DIGIT_HEIGHT = 0.72f
 private val LabelGap = 6.dp
+private val AlertMargin = 8.dp
 private val DigitLabelHeight = 32.dp

@@ -1,5 +1,6 @@
 package io.github.tobiwan88.biketrainer.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,14 +8,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,7 +99,12 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
         items(content.routes) { route ->
             val distance = (route.distanceMeters / 1000).toDecimals(1)
             val detail = stringResource(R.string.route_size, distance, route.ascentMeters.toDecimals(0))
-            EntryRow(route.outline.name, detail, { actions.openRoute(route.id) }) { ElevationProfile(route.outline, ThumbnailSize) }
+            EntryRow(
+                route.outline.name,
+                detail,
+                onClick = { actions.openRoute(route.id) },
+                below = { ElevationProfile(route.outline, ProfileSize) },
+            )
         }
         section(R.string.history)
         if (content.sessions.isEmpty()) item { Quiet(stringResource(R.string.no_sessions)) }
@@ -138,31 +146,41 @@ private fun DeviceRow(label: String, name: String, onClick: () -> Unit) {
     }
 }
 
-private val ThumbnailSize = Modifier.size(width = 148.dp, height = 48.dp)
+internal val ProfileSize = Modifier.fillMaxWidth().height(40.dp)
 
 @Composable
 internal fun WorkoutRow(workout: Workout, onClick: () -> Unit) {
     val detail = stringResource(R.string.minutes, workout.duration.inWholeMinutes)
-    EntryRow(workout.name, detail, onClick) { WorkoutProfile(workout, ThumbnailSize) }
+    EntryRow(workout.name, detail, onClick) { WorkoutProfile(workout, ProfileSize) }
 }
 
+/** A card for something that can be opened, with room [below] its name for a profile. */
 @Composable
-internal fun EntryRow(title: String, detail: String, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
-    Column(Modifier.clickable(onClick = onClick)) {
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 14.dp),
-            Arrangement.spacedBy(16.dp),
-            Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (detail.isNotEmpty()) Quiet(detail)
-            }
-            trailing()
+internal fun EntryRow(
+    title: String,
+    detail: String,
+    onClick: () -> Unit,
+    below: @Composable () -> Unit = {},
+) {
+    Column(
+        Modifier
+            .padding(vertical = 4.dp)
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        Arrangement.spacedBy(8.dp),
+    ) {
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (detail.isNotEmpty()) Quiet(detail)
         }
-        HorizontalDivider()
+        below()
     }
 }
+
+private val CardShape = RoundedCornerShape(8.dp)
 
 @Composable
 internal fun Quiet(text: String) =

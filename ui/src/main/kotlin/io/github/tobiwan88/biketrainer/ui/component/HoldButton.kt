@@ -70,4 +70,4 @@ internal fun HoldButton(label: String, modifier: Modifier = Modifier, onHeld: ()
     ) { Text(label, style = MaterialTheme.typography.titleMedium) }
 }
 
-private const val HOLD_MILLIS = 600
+private const val HOLD_MILLIS = 1000

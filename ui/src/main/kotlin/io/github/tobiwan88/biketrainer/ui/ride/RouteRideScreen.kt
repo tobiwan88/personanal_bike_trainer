@@ -30,7 +30,8 @@ fun RouteRideScreen(ride: RouteRideState, link: TrainerLink, telemetry: TrainerT
             heartRateFigure(telemetry),
         ),
         plan = { chart ->
-            PlanLine(ride.route.name, ride.clock.ridden.toClock())
+            val climb = ride.route.ascentMetersAfter(ride.distanceMeters).toDecimals(0)
+            PlanLine(ride.route.name, stringResource(R.string.climb_left, climb, ride.clock.ridden.toClock()))
             ElevationProfile(ride.route, chart, ride.distanceMeters)
         },
     ) {

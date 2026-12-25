@@ -41,9 +41,9 @@ fun WorkoutRideScreen(
             isSpinningUp -> Instruction.Notice(stringResource(R.string.spin_up), stringResource(R.string.spin_up_detail))
             else -> stepInstruction(ride)
         },
-        mainFigure = if (isSpinningUp) cadenceFigure(telemetry) else powerFigure(telemetry),
+        mainFigure = powerFigure(telemetry, (ride.load as? TrainerLoad.TargetPower)?.watts.takeIf { notice == null }),
         figures = listOf(
-            if (isSpinningUp) powerFigure(telemetry) else cadenceFigure(telemetry),
+            cadenceFigure(telemetry).copy(isAlert = isSpinningUp),
             heartRateFigure(telemetry),
         ),
         plan = { chart ->
@@ -70,9 +70,11 @@ private fun stepInstruction(ride: WorkoutRideState): Instruction {
     return when (val target = ride.playback.targetLoad(ride.ftpWatts)) {
         is TrainerLoad.TargetPower -> {
             val zone = TrainingZone.ofFtpPercent(target.watts * 100.0 / ride.ftpWatts)
+            val label = stringResource(zone.label)
+            val counted = ride.playback.repetition?.let { "$label ${it.number}/${it.total}" } ?: label
             Instruction.Ride(
                 zone.color,
-                Figure(timeLeft, stringResource(zone.label)),
+                Figure(timeLeft, counted),
                 Figure("${target.watts}", stringResource(R.string.target_watts)),
             )
         }
@@ -106,8 +108,16 @@ private fun IntensityControls(intensityPercent: Int, adjust: (Int) -> Unit) = Co
 }
 
 @Composable
-internal fun powerFigure(telemetry: TrainerTelemetry) =
-    Figure("${telemetry.powerWatts ?: NO_VALUE}", stringResource(R.string.your_power))
+internal fun powerFigure(telemetry: TrainerTelemetry, targetWatts: Int? = null): Figure {
+    val watts = telemetry.powerWatts
+    val unit = stringResource(R.string.your_power)
+    val label = if (watts != null && targetWatts != null) {
+        stringResource(R.string.power_off_target, unit, watts - targetWatts)
+    } else {
+        unit
+    }
+    return Figure("${watts ?: NO_VALUE}", label)
+}
 
 @Composable
 internal fun cadenceFigure(telemetry: TrainerTelemetry) =

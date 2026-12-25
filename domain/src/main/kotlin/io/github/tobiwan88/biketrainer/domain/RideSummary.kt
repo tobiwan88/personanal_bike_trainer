@@ -5,6 +5,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
 
 data class RideSummary(
     val ridingTime: Duration,
@@ -17,6 +18,14 @@ data class RideSummary(
     val averageCadenceRpm: Int?,
     val distanceMeters: Double?,
 ) {
+    /** Weighted power as a share of FTP, in percent. */
+    fun ftpPercent(ftpWatts: Int): Int? = weightedPowerWatts?.let { (it * 100.0 / ftpWatts).roundToInt() }
+
+    /** An hour at FTP is 100. */
+    fun trainingLoad(ftpWatts: Int): Int? = weightedPowerWatts?.let {
+        (ridingTime.toDouble(DurationUnit.HOURS) * (it.toDouble() / ftpWatts).pow(2) * 100).roundToInt()
+    }
+
     companion object {
         private const val ROLLING_AVERAGE_SAMPLES = 30
 

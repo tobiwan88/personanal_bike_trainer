@@ -8,6 +8,8 @@ import io.github.tobiwan88.biketrainer.domain.WorkoutStep
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
+data class Repetition(val number: Int, val total: Int)
+
 data class WorkoutPlayback(
     val workout: Workout,
     val position: Duration = Duration.ZERO,
@@ -19,6 +21,13 @@ data class WorkoutPlayback(
     val stepIndex: Int get() = workout.stepEnds.indexOfFirst { position < it }.takeIf { it >= 0 } ?: workout.steps.lastIndex
     val step: WorkoutStep get() = workout.steps[stepIndex]
     val stepRemaining: Duration get() = workout.stepEnds[stepIndex] - position
+
+    /** Which of its identical steps this is, or null for a step that occurs once. */
+    val repetition: Repetition?
+        get() {
+            val alike = workout.steps.indices.filter { workout.steps[it] == step }
+            return if (alike.size > 1) Repetition(alike.indexOf(stepIndex) + 1, alike.size) else null
+        }
 
     fun advance(elapsed: Duration, linkReady: Boolean, isPedaling: Boolean): WorkoutPlayback {
         val nextClock = clock.advance(elapsed, linkReady, isPedaling)

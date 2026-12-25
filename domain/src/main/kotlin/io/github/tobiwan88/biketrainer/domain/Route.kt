@@ -9,8 +9,14 @@ data class Route(val name: String, val points: List<RoutePoint>) {
     }
 
     val distanceMeters: Double get() = points.last().distanceMeters
-    val ascentMeters: Double
-        get() = points.zipWithNext { a, b -> (b.elevationMeters - a.elevationMeters).coerceAtLeast(0.0) }.sum()
+    val ascentMeters: Double get() = ascentMetersAfter(0.0)
+
+    /** The climbing still ahead of a rider at [distanceMeters]. */
+    fun ascentMetersAfter(distanceMeters: Double): Double {
+        val ahead = points.filter { it.distanceMeters > distanceMeters }.map { it.elevationMeters }
+        val here = elevationAt(distanceMeters.coerceIn(points.first().distanceMeters, this.distanceMeters))
+        return (listOf(here) + ahead).zipWithNext { a, b -> (b - a).coerceAtLeast(0.0) }.sum()
+    }
 
     fun elevationAt(distanceMeters: Double): Double {
         val match = points.binarySearchBy(distanceMeters) { it.distanceMeters }

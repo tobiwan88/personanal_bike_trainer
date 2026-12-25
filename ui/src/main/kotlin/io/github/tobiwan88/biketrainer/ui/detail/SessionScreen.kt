@@ -78,7 +78,7 @@ fun SessionScreen(
     Text(stringResource(R.string.effort), style = MaterialTheme.typography.titleLarge)
     listOf(1..5, 6..10).forEach { row -> ChoiceRow(row.map { it to "$it" }, effort, actions.rate) }
     Quiet(stringResource(R.string.effort_hint))
-    FigureGrid(summary.details())
+    FigureGrid(summary.details(ftpWatts))
 
     val power = samples.toChart { it.powerWatts }
     if (power.size > 1) {
@@ -99,8 +99,10 @@ fun SessionScreen(
 }
 
 @Composable
-private fun RideSummary.details(): List<Figure> = listOfNotNull(
+private fun RideSummary.details(ftpWatts: Int): List<Figure> = listOfNotNull(
     weightedPowerWatts?.let { Figure("$it", stringResource(R.string.weighted_power)) },
+    ftpPercent(ftpWatts)?.let { Figure("$it", stringResource(R.string.percent_of_ftp)) },
+    trainingLoad(ftpWatts)?.let { Figure("$it", stringResource(R.string.training_load)) },
     workKilojoules?.let { Figure("$it", stringResource(R.string.work)) },
     averageHeartRateBpm?.let { Figure("$it", stringResource(R.string.average_heart_rate)) },
     averageCadenceRpm?.let { Figure("$it", stringResource(R.string.average_cadence)) },
