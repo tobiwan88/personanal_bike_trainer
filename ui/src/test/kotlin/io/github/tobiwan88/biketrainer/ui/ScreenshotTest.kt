@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.FtpChange
 import io.github.tobiwan88.biketrainer.domain.FtpTest
@@ -48,6 +49,8 @@ import io.github.tobiwan88.biketrainer.ui.home.HomeActions
 import io.github.tobiwan88.biketrainer.ui.home.HomeContent
 import io.github.tobiwan88.biketrainer.ui.home.HomeScreen
 import io.github.tobiwan88.biketrainer.ui.home.NearbyDevice
+import io.github.tobiwan88.biketrainer.ui.home.OnboardingActions
+import io.github.tobiwan88.biketrainer.ui.home.OnboardingScreen
 import io.github.tobiwan88.biketrainer.ui.home.RouteEntry
 import io.github.tobiwan88.biketrainer.ui.home.SessionEntry
 import io.github.tobiwan88.biketrainer.ui.home.SettingsActions
@@ -467,7 +470,48 @@ class ScreenshotTest {
         )
     }
 
-    @Test fun firstStart() = capture("first-start") { SettingsScreen(null, SettingsActions({}, {}, {}, {})) }
+    @Test fun onboarding() = capture("onboarding-rider") { Onboarding() }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun onboardingSmallPhone() = capture("onboarding-rider-small") { Onboarding() }
+
+    @Test fun onboardingFtpUnknown() = capture("onboarding-ftp-unknown", before = {
+        type("Weight in kg", "72")
+        tick("I don’t know my FTP")
+    }) { Onboarding() }
+
+    @Test fun onboardingTraining() = capture("onboarding-training", before = {
+        type("Weight in kg", "72")
+        type("Functional threshold power (FTP) in watts", "230")
+        tap("Next")
+    }) { Onboarding() }
+
+    @Test fun onboardingDevices() = capture("onboarding-devices", before = {
+        type("Weight in kg", "72")
+        tick("I don’t know my FTP")
+        tap("Next")
+        tap("Next")
+    }) { Onboarding() }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun onboardingDevicesSmallPhone() = capture("onboarding-devices-small", before = {
+        type("Weight in kg", "72")
+        tick("I don’t know my FTP")
+        tap("Next")
+        tap("Next")
+    }) { Onboarding() }
+
+    @Composable
+    private fun Onboarding() = OnboardingScreen(null, null, OnboardingActions({}, {}, {}, { _, _ -> }))
+
+    private fun type(label: String, text: String) = compose.onNodeWithText(label).performTextInput(text)
+
+    private fun tap(label: String) = compose.onNodeWithText(label).performClick()
+
+    /** Scrolls first: a tap on something below the fold is lost. */
+    private fun tick(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
 
     @Test fun about() = capture("about") { AboutScreen {} }
 
@@ -537,8 +581,15 @@ class ScreenshotTest {
         }
     }
 
-    private fun capture(name: String, tap: String? = null, scrollTo: String? = null, content: @Composable () -> Unit) {
+    private fun capture(
+        name: String,
+        tap: String? = null,
+        scrollTo: String? = null,
+        before: () -> Unit = {},
+        content: @Composable () -> Unit,
+    ) {
         compose.setContent { BikeTrainerTheme(content) }
+        before()
         tap?.let { compose.onNodeWithText(it).performClick() }
         scrollTo?.let { compose.onNodeWithText(it).performScrollTo() }
         val file = File("build/screenshots/$name.png").apply { parentFile?.mkdirs() }

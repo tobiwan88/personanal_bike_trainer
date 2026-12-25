@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +34,8 @@ import io.github.tobiwan88.biketrainer.ui.home.HomeActions
 import io.github.tobiwan88.biketrainer.ui.home.HomeContent
 import io.github.tobiwan88.biketrainer.ui.home.HomeScreen
 import io.github.tobiwan88.biketrainer.ui.home.NearbyDevice
+import io.github.tobiwan88.biketrainer.ui.home.OnboardingActions
+import io.github.tobiwan88.biketrainer.ui.home.OnboardingScreen
 import io.github.tobiwan88.biketrainer.ui.home.SettingsActions
 import io.github.tobiwan88.biketrainer.ui.home.SettingsScreen
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListActions
@@ -50,13 +53,22 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
         SettingsState.Loading -> return
         is SettingsState.Loaded -> state.settings
     }
-    if (settings == null) return SettingsRoute(viewModel, null, restartApp)
-
     val destination by viewModel.destination.collectAsStateWithLifecycle()
     val content by viewModel.content.collectAsStateWithLifecycle()
     val toOverview = { viewModel.navigateTo(HomeDestination.Overview) }
+    // Keeps what was typed during onboarding while a device is chosen.
+    val onboarding = rememberSaveableStateHolder()
     BackHandler(destination != HomeDestination.Overview) {
         viewModel.navigateTo((destination as? HomeDestination.WorkoutPlan)?.origin ?: HomeDestination.Overview)
+    }
+
+    if (settings == null) {
+        when (destination) {
+            HomeDestination.TrainerPicker -> TrainerPickerRoute(viewModel, toOverview)
+            HomeDestination.StrapPicker -> StrapPickerRoute(viewModel, toOverview)
+            else -> onboarding.SaveableStateProvider("onboarding") { OnboardingRoute(viewModel, restartApp) }
+        }
+        return
     }
 
     when (val current = destination) {
@@ -77,22 +89,8 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
         HomeDestination.Settings -> SettingsRoute(viewModel, settings, restartApp)
         HomeDestination.Progress -> ProgressRoute(viewModel, toOverview)
         HomeDestination.Plan -> PlanRoute(viewModel, toOverview)
-        HomeDestination.TrainerPicker -> DevicePickerRoute(
-            title = stringResource(R.string.choose_trainer),
-            hint = stringResource(R.string.search_trainer_hint),
-            withoutDevice = stringResource(R.string.simulated_trainer),
-            search = viewModel::searchTrainers,
-            select = viewModel::selectTrainer,
-            back = toOverview,
-        )
-        HomeDestination.StrapPicker -> DevicePickerRoute(
-            title = stringResource(R.string.choose_strap),
-            hint = stringResource(R.string.search_strap_hint),
-            withoutDevice = stringResource(R.string.no_strap),
-            search = viewModel::searchStraps,
-            select = viewModel::selectStrap,
-            back = toOverview,
-        )
+        HomeDestination.TrainerPicker -> TrainerPickerRoute(viewModel, toOverview)
+        HomeDestination.StrapPicker -> StrapPickerRoute(viewModel, toOverview)
         is HomeDestination.WorkoutPlan -> WorkoutPlanScreen(
             current.workout,
             settings.ftpWatts,
@@ -201,21 +199,62 @@ private fun SessionRoute(viewModel: HomeViewModel, session: HomeDestination.Sess
 }
 
 @Composable
-private fun SettingsRoute(viewModel: HomeViewModel, settings: RiderSettings?, restartApp: () -> Unit) {
-    val exportPicker = rememberLauncherForActivityResult(CreateDocument(BINARY)) { it?.let(viewModel::exportBackup) }
-    val restorePicker = rememberLauncherForActivityResult(OpenDocument()) { document ->
+private fun OnboardingRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
+    val trainer by viewModel.trainerDevice.collectAsStateWithLifecycle()
+    val strap by viewModel.strapDevice.collectAsStateWithLifecycle()
+    OnboardingScreen(
+        trainer?.name,
+        strap?.name,
+        OnboardingActions(
+            chooseTrainer = { viewModel.navigateTo(HomeDestination.TrainerPicker) },
+            chooseStrap = { viewModel.navigateTo(HomeDestination.StrapPicker) },
+            restoreBackup = rememberRestore(viewModel, restartApp),
+            finish = viewModel::finishOnboarding,
+        ),
+    )
+}
+
+@Composable
+private fun rememberRestore(viewModel: HomeViewModel, restartApp: () -> Unit): () -> Unit {
+    val picker = rememberLauncherForActivityResult(OpenDocument()) { document ->
         document?.let { viewModel.restoreBackup(it, onStaged = restartApp) }
     }
+    return { picker.launch(arrayOf("*/*")) }
+}
+
+@Composable
+private fun SettingsRoute(viewModel: HomeViewModel, settings: RiderSettings, restartApp: () -> Unit) {
+    val exportPicker = rememberLauncherForActivityResult(CreateDocument(BINARY)) { it?.let(viewModel::exportBackup) }
     SettingsScreen(
         settings,
         SettingsActions(
             save = viewModel::saveSettings,
             exportBackup = { exportPicker.launch("bike-trainer-${LocalDate.now()}.db") },
-            restoreBackup = { restorePicker.launch(arrayOf("*/*")) },
+            restoreBackup = rememberRestore(viewModel, restartApp),
             back = { viewModel.navigateTo(HomeDestination.Overview) },
         ),
     )
 }
+
+@Composable
+private fun TrainerPickerRoute(viewModel: HomeViewModel, back: () -> Unit) = DevicePickerRoute(
+    title = stringResource(R.string.choose_trainer),
+    hint = stringResource(R.string.search_trainer_hint),
+    withoutDevice = stringResource(R.string.simulated_trainer),
+    search = viewModel::searchTrainers,
+    select = viewModel::selectTrainer,
+    back = back,
+)
+
+@Composable
+private fun StrapPickerRoute(viewModel: HomeViewModel, back: () -> Unit) = DevicePickerRoute(
+    title = stringResource(R.string.choose_strap),
+    hint = stringResource(R.string.search_strap_hint),
+    withoutDevice = stringResource(R.string.no_strap),
+    search = viewModel::searchStraps,
+    select = viewModel::selectStrap,
+    back = back,
+)
 
 @Composable
 private fun DevicePickerRoute(

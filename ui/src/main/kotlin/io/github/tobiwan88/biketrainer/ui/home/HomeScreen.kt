@@ -145,7 +145,7 @@ internal fun SectionTitle(title: String) {
 }
 
 @Composable
-private fun DeviceRow(label: String, name: String, onClick: () -> Unit) {
+internal fun DeviceRow(label: String, name: String, onClick: () -> Unit) {
     Column(Modifier.clickable(onClick = onClick)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp),

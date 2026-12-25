@@ -38,82 +38,91 @@ class SettingsActions(
     val back: () -> Unit,
 )
 
-/** Without [settings] this is the first start, which only asks for what a ride needs. */
 @Composable
-fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
-    val isFirstStart = settings == null
-    val ftp = rememberSaveable { mutableStateOf(settings?.ftpWatts?.toString().orEmpty()) }
-    val weight = rememberSaveable { mutableStateOf(settings?.weightKg?.toInput().orEmpty()) }
-    val difficulty = rememberSaveable { mutableStateOf("${settings?.trainerDifficultyPercent ?: 50}") }
-    val smoothing = rememberSaveable { mutableStateOf((settings?.gradeSmoothingMeters ?: 40.0).toInput()) }
-    val maxGrade = rememberSaveable { mutableStateOf(settings?.maxGradePercent?.toInput().orEmpty()) }
-    var goal by rememberSaveable { mutableStateOf(settings?.goal ?: TrainingGoal.FTP) }
-    val rides = rememberSaveable { mutableStateOf("${settings?.ridesPerWeek ?: 3}") }
-    val minutes = rememberSaveable { mutableStateOf("${settings?.minutesPerRide ?: 45}") }
-    var needsClearance by rememberSaveable { mutableStateOf(settings?.needsMedicalClearance ?: false) }
-    var intervalSounds by rememberSaveable { mutableStateOf(settings?.intervalSounds ?: true) }
-    var onlineMap by rememberSaveable { mutableStateOf(settings?.onlineMap ?: false) }
+fun SettingsScreen(settings: RiderSettings, actions: SettingsActions) {
+    val ftp = rememberSaveable { mutableStateOf(settings.ftpWatts.toString()) }
+    val weight = rememberSaveable { mutableStateOf(settings.weightKg.toInput()) }
+    val difficulty = rememberSaveable { mutableStateOf("${settings.trainerDifficultyPercent}") }
+    val smoothing = rememberSaveable { mutableStateOf(settings.gradeSmoothingMeters.toInput()) }
+    val maxGrade = rememberSaveable { mutableStateOf(settings.maxGradePercent?.toInput().orEmpty()) }
+    val training = rememberTrainingInput(settings)
+    var intervalSounds by rememberSaveable { mutableStateOf(settings.intervalSounds) }
+    var onlineMap by rememberSaveable { mutableStateOf(settings.onlineMap) }
     var isAboutShown by rememberSaveable { mutableStateOf(false) }
     // Shown from here, so that what is typed above survives a look at it.
     if (isAboutShown) return AboutScreen { isAboutShown = false }
     val edited = parseSettings(ftp.value, weight.value, difficulty.value, smoothing.value, maxGrade.value)
-        .mapCatching {
-            it.copy(
-                goal = goal,
-                ridesPerWeek = requireNotNull(rides.value.toIntOrNull()) { "Enter your rides per week" },
-                minutesPerRide = requireNotNull(minutes.value.toIntOrNull()) { "Enter your minutes per ride" },
-                needsMedicalClearance = needsClearance,
-                intervalSounds = intervalSounds,
-                onlineMap = onlineMap,
-            )
-        }
+        .mapCatching { training.applyTo(it).copy(intervalSounds = intervalSounds, onlineMap = onlineMap) }
 
     Page(
-        title = stringResource(if (isFirstStart) R.string.about_you else R.string.settings),
-        onBack = actions.back.takeUnless { isFirstStart },
+        title = stringResource(R.string.settings),
+        onBack = actions.back,
         bottomAction = {
             edited.exceptionOrNull()?.message?.let { Quiet(it) }
-            val label = stringResource(if (isFirstStart) R.string.get_started else R.string.save)
-            PrimaryButton(label, Modifier.fillMaxWidth(), edited.isSuccess) { edited.onSuccess(actions.save) }
+            PrimaryButton(stringResource(R.string.save), Modifier.fillMaxWidth(), edited.isSuccess) {
+                edited.onSuccess(actions.save)
+            }
         },
     ) {
-        if (isFirstStart) Text(stringResource(R.string.first_start))
         NumberField(R.string.ftp_watts, R.string.ftp_hint, ftp)
         NumberField(R.string.weight_kg, R.string.weight_hint, weight)
         Text(stringResource(R.string.training), style = MaterialTheme.typography.titleLarge)
-        val goals = listOf(
-            TrainingGoal.FTP to stringResource(R.string.goal_ftp),
-            TrainingGoal.FITNESS to stringResource(R.string.goal_fitness),
-        )
-        ChoiceRow(goals, goal, { goal = it })
-        NumberField(R.string.rides_per_week, R.string.rides_per_week_hint, rides)
-        NumberField(R.string.minutes_per_ride, R.string.minutes_per_ride_hint, minutes)
-        CheckRow(R.string.medical_question, needsClearance) { needsClearance = it }
-        if (!isFirstStart) {
-            Text(stringResource(R.string.riding), style = MaterialTheme.typography.titleLarge)
-            CheckRow(R.string.interval_sounds, intervalSounds) { intervalSounds = it }
-            Text(stringResource(R.string.route_rides), style = MaterialTheme.typography.titleLarge)
-            NumberField(R.string.trainer_difficulty, R.string.trainer_difficulty_hint, difficulty)
-            NumberField(R.string.grade_smoothing, R.string.grade_smoothing_hint, smoothing)
-            NumberField(R.string.max_grade, R.string.max_grade_hint, maxGrade)
-            CheckRow(R.string.online_map, onlineMap) { onlineMap = it }
-        }
-        if (isFirstStart) {
-            TextButton(actions.restoreBackup, Modifier.offset(x = (-12).dp)) { Text(stringResource(R.string.restore_existing)) }
-        } else {
-            Text(stringResource(R.string.backup), style = MaterialTheme.typography.titleLarge)
-            OutlineButton(stringResource(R.string.export_backup), Modifier.fillMaxWidth(), actions.exportBackup)
-            OutlineButton(stringResource(R.string.restore_backup), Modifier.fillMaxWidth(), actions.restoreBackup)
-            Quiet(stringResource(R.string.restore_hint))
-        }
+        TrainingFields(training)
+        Text(stringResource(R.string.riding), style = MaterialTheme.typography.titleLarge)
+        CheckRow(R.string.interval_sounds, intervalSounds) { intervalSounds = it }
+        Text(stringResource(R.string.route_rides), style = MaterialTheme.typography.titleLarge)
+        NumberField(R.string.trainer_difficulty, R.string.trainer_difficulty_hint, difficulty)
+        NumberField(R.string.grade_smoothing, R.string.grade_smoothing_hint, smoothing)
+        NumberField(R.string.max_grade, R.string.max_grade_hint, maxGrade)
+        CheckRow(R.string.online_map, onlineMap) { onlineMap = it }
+        Text(stringResource(R.string.backup), style = MaterialTheme.typography.titleLarge)
+        OutlineButton(stringResource(R.string.export_backup), Modifier.fillMaxWidth(), actions.exportBackup)
+        OutlineButton(stringResource(R.string.restore_backup), Modifier.fillMaxWidth(), actions.restoreBackup)
+        Quiet(stringResource(R.string.restore_hint))
         TextButton({ isAboutShown = true }, Modifier.offset(x = (-12).dp)) {
             Text(stringResource(R.string.about_privacy_licences))
         }
     }
 }
 
+/** What the suggestions and the plan are built from, as typed. */
+internal class TrainingInput(
+    val goal: MutableState<TrainingGoal>,
+    val rides: MutableState<String>,
+    val minutes: MutableState<String>,
+    val needsClearance: MutableState<Boolean>,
+) {
+    /** Throws if something typed is not usable. */
+    fun applyTo(settings: RiderSettings) = settings.copy(
+        goal = goal.value,
+        ridesPerWeek = requireNotNull(rides.value.toIntOrNull()) { "Enter your rides per week" },
+        minutesPerRide = requireNotNull(minutes.value.toIntOrNull()) { "Enter your minutes per ride" },
+        needsMedicalClearance = needsClearance.value,
+    )
+}
+
 @Composable
-private fun CheckRow(label: Int, isChecked: Boolean, onChange: (Boolean) -> Unit) = Row(
+internal fun rememberTrainingInput(settings: RiderSettings?) = TrainingInput(
+    rememberSaveable { mutableStateOf(settings?.goal ?: TrainingGoal.FTP) },
+    rememberSaveable { mutableStateOf("${settings?.ridesPerWeek ?: 3}") },
+    rememberSaveable { mutableStateOf("${settings?.minutesPerRide ?: 45}") },
+    rememberSaveable { mutableStateOf(settings?.needsMedicalClearance ?: false) },
+)
+
+@Composable
+internal fun TrainingFields(input: TrainingInput) {
+    val goals = listOf(
+        TrainingGoal.FTP to stringResource(R.string.goal_ftp),
+        TrainingGoal.FITNESS to stringResource(R.string.goal_fitness),
+    )
+    ChoiceRow(goals, input.goal.value, { input.goal.value = it })
+    NumberField(R.string.rides_per_week, R.string.rides_per_week_hint, input.rides)
+    NumberField(R.string.minutes_per_ride, R.string.minutes_per_ride_hint, input.minutes)
+    CheckRow(R.string.medical_question, input.needsClearance.value) { input.needsClearance.value = it }
+}
+
+@Composable
+internal fun CheckRow(label: Int, isChecked: Boolean, onChange: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().toggleable(isChecked, role = Role.Checkbox, onValueChange = onChange),
     Arrangement.spacedBy(12.dp),
     Alignment.CenterVertically,
@@ -135,12 +144,12 @@ private fun parseSettings(ftp: String, weight: String, difficulty: String, smoot
         )
     }
 
-private fun String.toDecimalOrNull() = replace(',', '.').toDoubleOrNull()
+internal fun String.toDecimalOrNull() = replace(',', '.').toDoubleOrNull()
 
-private fun Double.toInput() = toString().removeSuffix(".0")
+internal fun Double.toInput() = toString().removeSuffix(".0")
 
 @Composable
-private fun NumberField(label: Int, hint: Int, value: MutableState<String>) = OutlinedTextField(
+internal fun NumberField(label: Int, hint: Int, value: MutableState<String>) = OutlinedTextField(
     value = value.value,
     onValueChange = { value.value = it },
     label = { Text(stringResource(label)) },

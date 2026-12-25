@@ -113,6 +113,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private var saving: Job? = null
 
     val activeRide = rides.active
+    val trainerDevice = devices.trainer.device
+    val strapDevice = devices.strap.device
 
     private val mutableDestination = MutableStateFlow<HomeDestination>(HomeDestination.Overview)
     val destination: StateFlow<HomeDestination> = mutableDestination.asStateFlow()
@@ -213,6 +215,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (!settings.onlineMap && currentSettings()?.onlineMap == true) forgetMapTiles(app)
         database.riderSettings().saveSettings(settings)
         navigateTo(HomeDestination.Overview)
+    }
+
+    /** Onboarding may lead straight to an FTP test, which the rider still has to start. */
+    fun finishOnboarding(settings: RiderSettings, ftpTest: FtpTest?) = launchReporting {
+        database.riderSettings().saveSettings(settings)
+        navigateTo(
+            ftpTest?.let { HomeDestination.WorkoutPlan(null, WorkoutCatalogue.ftpTest(it), it) }
+                ?: HomeDestination.Overview,
+        )
     }
 
     fun openWorkout(entry: WorkoutEntry) {
