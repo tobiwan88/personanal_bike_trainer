@@ -37,6 +37,8 @@ import io.github.tobiwan88.biketrainer.ui.home.SettingsActions
 import io.github.tobiwan88.biketrainer.ui.home.SettingsScreen
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListActions
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListScreen
+import io.github.tobiwan88.biketrainer.ui.plan.PlanScreen
+import io.github.tobiwan88.biketrainer.ui.plan.PlanScreenActions
 import io.github.tobiwan88.biketrainer.ui.progress.ProgressScreen
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -54,8 +56,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
     val content by viewModel.content.collectAsStateWithLifecycle()
     val toOverview = { viewModel.navigateTo(HomeDestination.Overview) }
     BackHandler(destination != HomeDestination.Overview) {
-        val isPlanFromList = (destination as? HomeDestination.WorkoutPlan)?.isFromList == true
-        viewModel.navigateTo(if (isPlanFromList) HomeDestination.Workouts else HomeDestination.Overview)
+        viewModel.navigateTo((destination as? HomeDestination.WorkoutPlan)?.origin ?: HomeDestination.Overview)
     }
 
     when (val current = destination) {
@@ -75,6 +76,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
         )
         HomeDestination.Settings -> SettingsRoute(viewModel, settings, restartApp)
         HomeDestination.Progress -> ProgressRoute(viewModel, toOverview)
+        HomeDestination.Plan -> PlanRoute(viewModel, toOverview)
         HomeDestination.TrainerPicker -> DevicePickerRoute(
             title = stringResource(R.string.choose_trainer),
             hint = stringResource(R.string.search_trainer_hint),
@@ -99,7 +101,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
                 start = { viewModel.rideWorkout(current, settings) },
                 delete = current.id?.let { id -> { viewModel.deleteWorkout(id) } },
                 edit = { viewModel.editWorkout(current) }.takeIf { current.ftpTest == null },
-                back = { viewModel.navigateTo(if (current.isFromList) HomeDestination.Workouts else HomeDestination.Overview) },
+                back = { viewModel.navigateTo(current.origin) },
             ),
         )
         is HomeDestination.RoutePlan -> RoutePlanScreen(
@@ -134,6 +136,7 @@ private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent, settin
             openSession = viewModel::openSession,
             startFreeRide = { viewModel.startFreeRide(settings) },
             openProgress = { viewModel.navigateTo(HomeDestination.Progress) },
+            openPlan = { viewModel.navigateTo(HomeDestination.Plan) },
         ),
     )
 }
@@ -142,6 +145,14 @@ private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent, settin
 private fun ProgressRoute(viewModel: HomeViewModel, back: () -> Unit) {
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     ProgressScreen(progress, back)
+}
+
+@Composable
+private fun PlanRoute(viewModel: HomeViewModel, back: () -> Unit) {
+    val content by viewModel.planContent.collectAsStateWithLifecycle()
+    content?.let {
+        PlanScreen(it, PlanScreenActions(viewModel::startPlan, viewModel::stopPlan, viewModel::openWorkout, back))
+    }
 }
 
 @Composable

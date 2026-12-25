@@ -1,0 +1,42 @@
+package io.github.tobiwan88.biketrainer.workout.plan
+
+import io.github.tobiwan88.biketrainer.domain.PastRide
+import io.github.tobiwan88.biketrainer.domain.RiderSettings
+import io.github.tobiwan88.biketrainer.domain.TrainingGoal
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind.ENDURANCE
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind.LONG_INTERVALS
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind.RECOVERY
+import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind.TEMPO
+
+/** What one week is made of, with and without a plan. */
+internal object WeekShape {
+    /** [alternating] is the hard ride that takes turns with other kinds. */
+    fun of(settings: RiderSettings, alternating: WorkoutKind): List<WorkoutKind> {
+        val rides = when (settings.goal) {
+            TrainingGoal.FTP -> when (settings.ridesPerWeek) {
+                1 -> listOf(LONG_INTERVALS)
+                2 -> listOf(LONG_INTERVALS, alternating)
+                else -> listOf(LONG_INTERVALS, ENDURANCE, alternating)
+            }
+            TrainingGoal.FITNESS -> when (settings.ridesPerWeek) {
+                1 -> listOf(ENDURANCE)
+                2 -> listOf(alternating, ENDURANCE)
+                else -> listOf(alternating, ENDURANCE, TEMPO)
+            }
+        }
+        val extra = List((settings.ridesPerWeek - 3).coerceAtLeast(0)) { if (it % 2 == 0) ENDURANCE else RECOVERY }
+        return (rides + extra).map {
+            if (settings.needsMedicalClearance && (it.isHard || it == TEMPO)) ENDURANCE else it
+        }
+    }
+
+    /** A hard ride ticks off a hard slot, any other ride an easy one. */
+    fun tick(planned: List<CatalogueWorkout>, ridden: List<PastRide>): List<PlanSlot> {
+        var hardRidden = ridden.count { it.isHard }
+        var easyRidden = ridden.size - hardRidden
+        return planned.map {
+            val isDone = if (it.kind.isHard) hardRidden-- > 0 else easyRidden-- > 0
+            PlanSlot(it.kind, it.workout, isDone)
+        }
+    }
+}

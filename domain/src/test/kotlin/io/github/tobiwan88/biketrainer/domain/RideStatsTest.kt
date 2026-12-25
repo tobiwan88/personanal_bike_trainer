@@ -32,8 +32,8 @@ class RideStatsTest {
     }
 
     @Test
-    fun `hard seconds count power from ninety percent of FTP`() {
-        val samples = samples(0 until 100) { if (it < 40) 225 else 224 }
+    fun `hard seconds count power from just below sweet spot`() {
+        val samples = samples(0 until 100) { if (it < 40) 220 else 219 }
 
         assertEquals(40, RideStats.of(samples, ftpWatts = 250).hardSeconds)
     }

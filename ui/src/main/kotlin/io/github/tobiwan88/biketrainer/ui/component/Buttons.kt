@@ -61,11 +61,14 @@ internal fun OutlineButton(label: String, modifier: Modifier = Modifier, onClick
 }
 
 @Composable
-internal fun DeleteButton(question: String, onConfirm: () -> Unit) {
+internal fun DeleteButton(question: String, onConfirm: () -> Unit) =
+    ConfirmButton(stringResource(R.string.delete), question, onConfirm)
+
+/** A quiet action that asks [question] before it happens. */
+@Composable
+internal fun ConfirmButton(label: String, question: String, onConfirm: () -> Unit, modifier: Modifier = Modifier) {
     var isAsking by rememberSaveable { mutableStateOf(false) }
-    TextButton({ isAsking = true }) {
-        Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    TextButton({ isAsking = true }, modifier) { Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     if (isAsking) {
         AlertDialog(
             onDismissRequest = { isAsking = false },
@@ -74,7 +77,7 @@ internal fun DeleteButton(question: String, onConfirm: () -> Unit) {
                 TextButton({
                     isAsking = false
                     onConfirm()
-                }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+                }) { Text(label, color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton({ isAsking = false }) { Text(stringResource(R.string.keep)) } },
         )

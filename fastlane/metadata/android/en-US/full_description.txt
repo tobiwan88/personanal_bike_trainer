@@ -2,6 +2,7 @@ Bike Trainer controls your smart trainer over Bluetooth (FTMS) for structured wo
 
 Train
 • Today's suggestion, with its reason, from your goal, your recent rides and how you feel
+• Training plan over 4 to 6 weeks, built by plain rules from your goal and time
 • Workouts grouped by goal, sized to your FTP, and an editor for your own
 • FTP tests
 • Free ride with a grade or fixed watts

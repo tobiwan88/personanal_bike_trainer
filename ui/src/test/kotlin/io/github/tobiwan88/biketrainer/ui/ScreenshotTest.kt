@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.FtpChange
+import io.github.tobiwan88.biketrainer.domain.FtpTest
 import io.github.tobiwan88.biketrainer.domain.RideStats
 import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.RideClock
@@ -26,6 +27,7 @@ import io.github.tobiwan88.biketrainer.domain.StepTarget.FtpPercent
 import io.github.tobiwan88.biketrainer.domain.TrainerLink
 import io.github.tobiwan88.biketrainer.domain.TrainerLoad
 import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
+import io.github.tobiwan88.biketrainer.domain.TrainingPlan
 import io.github.tobiwan88.biketrainer.domain.TrainingWeek
 import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
@@ -50,10 +52,13 @@ import io.github.tobiwan88.biketrainer.ui.home.RouteEntry
 import io.github.tobiwan88.biketrainer.ui.home.SessionEntry
 import io.github.tobiwan88.biketrainer.ui.home.SettingsActions
 import io.github.tobiwan88.biketrainer.ui.home.SettingsScreen
-import io.github.tobiwan88.biketrainer.ui.home.TrainingPlan
+import io.github.tobiwan88.biketrainer.ui.home.Today
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListActions
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListScreen
+import io.github.tobiwan88.biketrainer.ui.plan.PlanContent
+import io.github.tobiwan88.biketrainer.ui.plan.PlanScreen
+import io.github.tobiwan88.biketrainer.ui.plan.PlanScreenActions
 import io.github.tobiwan88.biketrainer.ui.progress.ProgressContent
 import io.github.tobiwan88.biketrainer.ui.progress.ProgressScreen
 import io.github.tobiwan88.biketrainer.ui.ride.FreeRideActions
@@ -250,7 +255,7 @@ class ScreenshotTest {
                 strapName = "HRM-Dual",
                 workouts = listOf(WorkoutEntry(1, intervals), WorkoutEntry(2, sweetSpot)),
                 routes = listOf(RouteEntry(1, route, route.distanceMeters, route.ascentMeters)),
-                plan = TrainingPlan(
+                today = Today(
                     Condition.GOOD,
                     TrainingAdvisor.advise(
                         RiderSettings(ftpWatts = 250, weightKg = 75.0),
@@ -265,7 +270,80 @@ class ScreenshotTest {
                     SessionEntry(1, route.name, "20 Dec 2026", 71),
                 ),
             ),
-            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+        )
+    }
+
+    private val planSettings = RiderSettings(ftpWatts = 250, weightKg = 75.0, minutesPerRide = 60)
+    private val planStart = LocalDate.of(2027, 1, 4)
+
+    /** Week 1 done, one ride in week 2. */
+    private val planRides = listOf(
+        PastRide(planStart, hardSeconds = 900),
+        PastRide(planStart.plusDays(2), hardSeconds = 0),
+        PastRide(planStart.plusDays(4), hardSeconds = 900),
+        PastRide(planStart.plusDays(7), hardSeconds = 900),
+    )
+
+    @Test fun homePlan() = capture("home-plan") { HomeWithPlan(TrainingPlan(planStart, 5), planStart.plusDays(9)) }
+
+    @Test fun homePlanEasierWeek() = capture("home-plan-easier", scrollTo = "Training plan") {
+        HomeWithPlan(TrainingPlan(planStart, 4), planStart.plusDays(22))
+    }
+
+    @Test fun homePlanFinished() = capture("home-plan-finished", scrollTo = "Your plan is finished.") {
+        HomeWithPlan(TrainingPlan(planStart, 4), planStart.plusDays(29))
+    }
+
+    @Test fun planPreview() = capture("plan-preview") { Plan(null, planStart, emptyList()) }
+
+    @Test fun planPreviewWeeks() = capture("plan-preview-weeks", tap = "4 weeks", scrollTo = "Week 4") {
+        Plan(null, planStart, emptyList())
+    }
+
+    @Test fun planRunning() = capture("plan-running") { Plan(TrainingPlan(planStart, 5), planStart.plusDays(9)) }
+
+    @Test fun planRunningWeeks() = capture("plan-running-weeks", scrollTo = "Week 5") {
+        Plan(TrainingPlan(planStart, 5), planStart.plusDays(9))
+    }
+
+    @Test fun planFinished() = capture("plan-finished") { Plan(TrainingPlan(planStart, 4), planStart.plusDays(29)) }
+
+    @Test fun planRestart() = capture("plan-restart", tap = "Restart from today") {
+        Plan(TrainingPlan(planStart, 5), planStart.plusDays(9))
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun planRunningSmallPhone() = capture("plan-running-small") { Plan(TrainingPlan(planStart, 5), planStart.plusDays(9)) }
+
+    @Test fun planMedicalClearance() = capture("plan-medical") {
+        Plan(null, planStart, emptyList(), planSettings.copy(needsMedicalClearance = true))
+    }
+
+    @Composable
+    private fun Plan(
+        plan: TrainingPlan?,
+        today: LocalDate,
+        rides: List<PastRide> = planRides,
+        settings: RiderSettings = planSettings,
+    ) = PlanScreen(
+        PlanContent(
+            settings,
+            plan,
+            rides,
+            today,
+            FtpTest.entries.map { WorkoutEntry(null, WorkoutCatalogue.ftpTest(it), it) },
+        ),
+        PlanScreenActions({}, {}, {}, {}),
+    )
+
+    @Composable
+    private fun HomeWithPlan(plan: TrainingPlan, today: LocalDate) {
+        val advice = TrainingAdvisor.advise(planSettings, planRides, Condition.GOOD, today, plan)
+        HomeScreen(
+            HomeContent(today = Today(Condition.GOOD, advice, advice.workout?.let { WorkoutEntry(null, it) }, plan)),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 
@@ -274,7 +352,7 @@ class ScreenshotTest {
         val profiles = listOf(rideProfile(sweetSpot), rideProfile(intervals), emptyList(), rideProfile(sweetSpot))
         HomeScreen(
             HomeContent(sessions = List(4) { SessionEntry(it + 1L, rides[it], "${23 - 2 * it} Dec 2026", 50L + it, profiles[it]) }),
-            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 
@@ -376,7 +454,7 @@ class ScreenshotTest {
     }
 
     @Test fun homeEmpty() = capture("home-empty") {
-        HomeScreen(HomeContent(), HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}))
+        HomeScreen(HomeContent(), HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}))
     }
 
     @Test fun trainerPicker() = capture("trainer-picker") {

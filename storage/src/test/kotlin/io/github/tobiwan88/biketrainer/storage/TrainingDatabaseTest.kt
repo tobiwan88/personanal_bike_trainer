@@ -8,11 +8,14 @@ import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.RoutePoint
 import io.github.tobiwan88.biketrainer.domain.StepTarget
+import io.github.tobiwan88.biketrainer.domain.TrainingPlan
 import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
 import io.github.tobiwan88.biketrainer.storage.backup.DatabaseBackup
 import io.github.tobiwan88.biketrainer.storage.backup.InvalidBackupException
 import io.github.tobiwan88.biketrainer.storage.backup.StagedRestore
+import io.github.tobiwan88.biketrainer.storage.plan.observePlan
+import io.github.tobiwan88.biketrainer.storage.plan.savePlan
 import io.github.tobiwan88.biketrainer.storage.route.add
 import io.github.tobiwan88.biketrainer.storage.route.load
 import io.github.tobiwan88.biketrainer.storage.session.AddedRide
@@ -302,10 +305,38 @@ class TrainingDatabaseTest {
         assertEquals(225, database.riderSettings().observe().first()?.ftpWatts)
     }
 
+    @Test
+    fun `there is one training plan until it is stopped`() = runBlocking {
+        val plan = TrainingPlan(LocalDate.of(2027, 1, 6), weeks = 4)
+        database.trainingPlan().savePlan(plan)
+        database.trainingPlan().savePlan(plan.copy(start = plan.start.plusDays(3), weeks = 6))
+
+        assertEquals(TrainingPlan(LocalDate.of(2027, 1, 9), 6), database.trainingPlan().observePlan().first())
+
+        database.trainingPlan().delete()
+
+        assertNull(database.trainingPlan().observePlan().first())
+    }
+
+    @Test
+    fun `a database from before the training plan keeps its data and has none`(): Unit = runBlocking {
+        database.riderSettings().saveSettings(RiderSettings(ftpWatts = 230, weightKg = 75.0))
+        val sessionId = database.sessions().insert(session())
+        database.close()
+        downgrade(version = 6, VERSION_6_HASH)
+
+        database = TrainingDatabase.open(context)
+
+        assertNull(database.trainingPlan().observePlan().first())
+        assertEquals(230, database.riderSettings().observe().first()?.ftpWatts)
+        assertNotNull(database.sessions().find(sessionId))
+    }
+
     private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            TABLES_SINCE_5.forEach { table -> it.execSQL("DROP TABLE $table") }
+            it.execSQL("DROP TABLE training_plan")
+            if (version < 6) TABLES_SINCE_5.forEach { table -> it.execSQL("DROP TABLE $table") }
             addedColumns.forEach { (table, column) -> it.execSQL("ALTER TABLE $table DROP COLUMN $column") }
             it.execSQL("UPDATE room_master_table SET identity_hash = '$identityHash'")
             it.version = version
@@ -322,5 +353,6 @@ private const val VERSION_2_HASH = "e0286b7b6fa7c2faae0cd479b90cc925"
 private const val VERSION_3_HASH = "529db4b5ef9c43673a03fb4e8b4b4019"
 private const val VERSION_4_HASH = "baa10b8b8c2467e1c3ee825b655ef663"
 private const val VERSION_5_HASH = "aefc2bc73abaade50ba3526bb0d26b20"
+private const val VERSION_6_HASH = "cfee93f010acb6f1b2ce23a2fac60d22"
 private val TABLES_SINCE_5 = listOf("ride_stats", "best_efforts", "ftp_history")
 private val SETTINGS_SINCE_2 = arrayOf("rider_settings" to "online_map", "rider_settings" to "interval_sounds")

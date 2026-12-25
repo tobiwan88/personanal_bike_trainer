@@ -15,8 +15,8 @@ data class PastRide(val day: LocalDate, val hardSeconds: Int, val effort: Int? =
     val isHard: Boolean get() = hardSeconds >= HARD_SECONDS || (effort ?: 0) >= HARD_EFFORT
 
     companion object {
-        /** Power from this share of FTP counts as hard. */
-        const val HARD_FTP_SHARE = 0.9
+        /** Power from this share of FTP counts as hard. Just below sweet spot, so that it counts. */
+        const val HARD_FTP_SHARE = 0.88
         private const val HARD_SECONDS = 8 * 60
 
         /** On the 1 to 10 scale of perceived effort. */

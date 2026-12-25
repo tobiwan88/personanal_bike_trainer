@@ -68,7 +68,7 @@ data class HomeContent(
     val routes: List<RouteEntry> = emptyList(),
     val sessions: List<SessionEntry> = emptyList(),
     val ftpTests: List<WorkoutEntry> = emptyList(),
-    val plan: TrainingPlan? = null,
+    val today: Today? = null,
 )
 
 class HomeActions(
@@ -83,6 +83,7 @@ class HomeActions(
     val openSession: (id: Long) -> Unit,
     val startFreeRide: () -> Unit,
     val openProgress: () -> Unit,
+    val openPlan: () -> Unit,
 )
 
 @Composable
@@ -104,7 +105,7 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
                 EntryRow(stringResource(R.string.free_ride), stringResource(R.string.free_ride_detail), actions.startFreeRide)
             }
         }
-        content.plan?.let { trainingPlan(it, actions) }
+        content.today?.let { today(it, actions) }
         section(R.string.workouts)
         item { EntryRow(stringResource(R.string.all_workouts), stringResource(R.string.all_workouts_detail), actions.openWorkouts) }
         section(R.string.routes)
@@ -131,9 +132,12 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
     }
 }
 
-internal fun LazyListScope.section(title: Int) = item {
+internal fun LazyListScope.section(title: Int) = item { SectionTitle(stringResource(title)) }
+
+@Composable
+internal fun SectionTitle(title: String) {
     Text(
-        stringResource(title),
+        title,
         Modifier.padding(top = 28.dp, bottom = 4.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.titleLarge,

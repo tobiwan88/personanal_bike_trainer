@@ -259,4 +259,24 @@
     <string name="remove">Remove</string>
     <string name="less_of">Less %1$s</string>
     <string name="more_of">More %1$s</string>
+    <string name="training_plan">Training plan</string>
+    <string name="plan_offer">Build up over 4 to 6 weeks</string>
+    <string name="plan_open">All weeks, stop or restart</string>
+    <string name="plan_over">Your plan is finished.</string>
+    <string name="plan_week_of">Plan week %1$d of %2$d</string>
+    <string name="week_number">Week %1$d</string>
+    <string name="weeks">%1$d weeks</string>
+    <string name="this_week_mark">this week</string>
+    <string name="easier_mark">easier</string>
+    <string name="easier_week">Easier week, a rule of thumb.</string>
+    <string name="plan_based_on">%1$s · rides per week: %2$d · up to %3$d min. Set in Settings; the plan follows changes.</string>
+    <string name="plan_rules">Hard rides get longer first and harder after that; the last week is shorter and easier. These are rules of thumb. A week moves you up only if you rode in it, and missed rides are not made up.</string>
+    <string name="plan_ftp_test">Optional: an FTP test shows where you stand. Your FTP only changes if you accept the result.</string>
+    <string name="start_plan">Start plan today</string>
+    <string name="restart_plan">Restart from today</string>
+    <string name="restart_plan_question">Restart the plan at week 1 from today?</string>
+    <string name="stop_plan">Stop plan</string>
+    <string name="remove_plan">Remove plan</string>
+    <string name="stop_plan_question">Stop this plan? Your rides stay.</string>
+    <string name="remove_plan_question">Remove the finished plan? Your rides stay.</string>
 </resources>

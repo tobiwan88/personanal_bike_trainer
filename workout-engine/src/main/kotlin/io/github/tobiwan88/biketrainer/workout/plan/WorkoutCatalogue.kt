@@ -35,14 +35,20 @@ data class CatalogueWorkout(val kind: WorkoutKind, val workout: Workout)
 /** The built-in workouts, from easy to hard within each category. */
 object WorkoutCatalogue {
     val workouts: List<CatalogueWorkout> = listOf(
+        entry(RECOVERY, "Short recovery spin", listOf(hold(20.minutes, 52.0))),
         entry(RECOVERY, "Recovery spin", listOf(hold(30.minutes, 52.0))),
+        endurance(20),
         endurance(30),
         endurance(45),
         framed(ENDURANCE, "Rolling endurance", List(4) { listOf(hold(5.minutes, 63.0), hold(5.minutes, 73.0)) }.flatten()),
         endurance(60),
+        endurance(75),
+        endurance(90),
+        intervals(TEMPO, "Tempo 2 × 7", 2, hold(7.minutes, 80.0), hold(3.minutes, 55.0)),
         intervals(TEMPO, "Tempo 3 × 8", 3, hold(8.minutes, 80.0), hold(3.minutes, 55.0)),
         intervals(TEMPO, "Tempo 2 × 15", 2, hold(15.minutes, 80.0), hold(5.minutes, 55.0)),
         intervals(TEMPO, "Tempo 2 × 18", 2, hold(18.minutes, 83.0), hold(4.minutes, 55.0)),
+        intervals(SWEET_SPOT, "Sweet spot 2 × 7", 2, hold(7.minutes, 89.0), hold(3.minutes, 55.0)),
         intervals(SWEET_SPOT, "Sweet spot 3 × 8", 3, hold(8.minutes, 89.0), hold(3.minutes, 55.0)),
         intervals(SWEET_SPOT, "Sweet spot 3 × 10", 3, hold(10.minutes, 90.0), hold(4.minutes, 55.0)),
         intervals(SWEET_SPOT, "Sweet spot 3 × 12", 3, hold(12.minutes, 90.0), hold(4.minutes, 55.0)),
@@ -51,6 +57,7 @@ object WorkoutCatalogue {
         overUnders(),
         intervals(THRESHOLD, "Threshold 3 × 10", 3, hold(10.minutes, 98.0), hold(4.minutes, 55.0)),
         intervals(THRESHOLD, "Threshold 2 × 18", 2, hold(18.minutes, 98.0), hold(5.minutes, 55.0)),
+        longIntervals(4, times = 3),
         longIntervals(4),
         shortIntervals(sets = 2),
         intervals(VO2_MAX, "VO₂max 4 × 4", 4, hold(4.minutes, 112.0), hold(3.minutes, 50.0)),
@@ -60,11 +67,15 @@ object WorkoutCatalogue {
         intervals(VO2_MAX, "VO₂max 5 × 5", 5, hold(5.minutes, 110.0), hold(4.minutes, 50.0)),
     )
 
+    fun of(kind: WorkoutKind): List<CatalogueWorkout> = workouts.filter { it.kind == kind }.sortedBy { it.workout.duration }
+
     /** The longest workout of [kind] that fits the rider's time, or the shortest one there is. */
-    fun pick(kind: WorkoutKind, minutesPerRide: Int): Workout {
-        val ofKind = workouts.filter { it.kind == kind }.map { it.workout }.sortedBy { it.duration }
-        return ofKind.lastOrNull { it.duration <= minutesPerRide.minutes } ?: ofKind.first()
+    fun entry(kind: WorkoutKind, minutesPerRide: Int): CatalogueWorkout {
+        val ofKind = of(kind)
+        return ofKind.lastOrNull { it.workout.duration <= minutesPerRide.minutes } ?: ofKind.first()
     }
+
+    fun pick(kind: WorkoutKind, minutesPerRide: Int): Workout = entry(kind, minutesPerRide).workout
 
     fun ftpTest(test: FtpTest): Workout = when (test) {
         // One-minute steps until the rider cannot hold the next one.
@@ -88,8 +99,13 @@ object WorkoutCatalogue {
     private fun endurance(minutes: Int) =
         framed(ENDURANCE, "Endurance $minutes", listOf(hold(minutes.minutes - WARM_UP - COOL_DOWN, 65.0)))
 
-    private fun longIntervals(minutes: Int) =
-        intervals(LONG_INTERVALS, "Long intervals 4 × $minutes", 4, hold(minutes.minutes, 105.0), hold(2.minutes, 50.0))
+    private fun longIntervals(minutes: Int, times: Int = 4) = intervals(
+        LONG_INTERVALS,
+        "Long intervals $times × $minutes",
+        times,
+        hold(minutes.minutes, 105.0),
+        hold(2.minutes, 50.0),
+    )
 
     private fun shortIntervals(sets: Int): CatalogueWorkout {
         val set = List(13) { listOf(hold(30.seconds, 118.0), hold(15.seconds, 50.0)) }.flatten()

@@ -7,6 +7,8 @@ import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import io.github.tobiwan88.biketrainer.storage.backup.StagedRestore
+import io.github.tobiwan88.biketrainer.storage.plan.TrainingPlanDao
+import io.github.tobiwan88.biketrainer.storage.plan.TrainingPlanEntity
 import io.github.tobiwan88.biketrainer.storage.route.RouteDao
 import io.github.tobiwan88.biketrainer.storage.route.RouteEntity
 import io.github.tobiwan88.biketrainer.storage.route.RoutePointEntity
@@ -39,6 +41,7 @@ import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
         RideStatsEntity::class,
         BestEffortEntity::class,
         FtpChangeEntity::class,
+        TrainingPlanEntity::class,
     ],
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -46,6 +49,7 @@ import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6, spec = SeedFtpHistory::class),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 abstract class TrainingDatabase : RoomDatabase() {
@@ -54,9 +58,10 @@ abstract class TrainingDatabase : RoomDatabase() {
     abstract fun routes(): RouteDao
     abstract fun riderSettings(): RiderSettingsDao
     abstract fun checkIns(): CheckInDao
+    abstract fun trainingPlan(): TrainingPlanDao
 
     companion object {
-        const val SCHEMA_VERSION = 6
+        const val SCHEMA_VERSION = 7
         private const val FILE_NAME = "training.db"
 
         fun open(context: Context): TrainingDatabase {
