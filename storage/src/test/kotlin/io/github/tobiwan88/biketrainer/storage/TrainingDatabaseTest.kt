@@ -2,6 +2,7 @@ package io.github.tobiwan88.biketrainer.storage
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import io.github.tobiwan88.biketrainer.domain.RideSample
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.RoutePoint
 import io.github.tobiwan88.biketrainer.domain.StepTarget
@@ -12,6 +13,7 @@ import io.github.tobiwan88.biketrainer.storage.backup.InvalidBackupException
 import io.github.tobiwan88.biketrainer.storage.backup.StagedRestore
 import io.github.tobiwan88.biketrainer.storage.route.add
 import io.github.tobiwan88.biketrainer.storage.route.load
+import io.github.tobiwan88.biketrainer.storage.session.AddedRide
 import io.github.tobiwan88.biketrainer.storage.session.SampleEntity
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
 import io.github.tobiwan88.biketrainer.storage.settings.RiderSettingsEntity
@@ -80,6 +82,47 @@ class TrainingDatabaseTest {
     }
 
     @Test
+    fun `a ride is stored only once, however its times were rounded`() = runBlocking {
+        val recorded = session().copy(startedAtMs = 0, endedAtMs = 3_600_500)
+        val first = database.sessions().addUnlessPresent(recorded, listOf(RideSample(1_000, powerWatts = 200)))
+        val exported = session().copy(startedAtMs = 60_000, endedAtMs = 3_600_000, imported = true)
+
+        val second = database.sessions().addUnlessPresent(exported, listOf(RideSample(61_000, powerWatts = 200)))
+
+        assertEquals(AddedRide(first.sessionId, isNew = false), second)
+        assertEquals(1, database.sessions().observeFinished().first().size)
+        assertEquals(1, database.sessions().samples(first.sessionId).size)
+    }
+
+    @Test
+    fun `rides that follow or barely overlap each other are both kept`() = runBlocking {
+        database.sessions().addUnlessPresent(session().copy(startedAtMs = 0, endedAtMs = 3_600_000), emptyList())
+
+        val next = database.sessions().addUnlessPresent(
+            session().copy(startedAtMs = 3_600_000, endedAtMs = 7_200_000),
+            emptyList(),
+        )
+        val overlapping = database.sessions().addUnlessPresent(
+            session().copy(startedAtMs = 7_000_000, endedAtMs = 10_000_000),
+            emptyList(),
+        )
+
+        assertEquals(true, next.isNew)
+        assertEquals(true, overlapping.isNew)
+    }
+
+    @Test
+    fun `a database from before the import keeps its rides as recorded ones`() = runBlocking {
+        val sessionId = database.sessions().insert(session())
+        database.close()
+        downgrade(version = 4, VERSION_4_HASH, "sessions" to "imported")
+
+        database = TrainingDatabase.open(context)
+
+        assertEquals(false, database.sessions().find(sessionId)?.imported)
+    }
+
+    @Test
     fun `workouts and routes survive a round trip`() = runBlocking {
         val workout = Workout(
             "Mixed",
@@ -134,7 +177,7 @@ class TrainingDatabaseTest {
     fun `a database from before the sound setting keeps its data and beeps`() = runBlocking {
         database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, intervalSounds = false))
         database.close()
-        downgrade(version = 2, VERSION_2_HASH, "online_map", "interval_sounds")
+        downgrade(version = 2, VERSION_2_HASH, *SETTINGS_SINCE_2, "sessions" to "imported")
 
         database = TrainingDatabase.open(context)
         val settings = database.riderSettings().observe().first()
@@ -147,7 +190,7 @@ class TrainingDatabaseTest {
     fun `a database from before the online map keeps its data and stays offline`() = runBlocking {
         database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, intervalSounds = false))
         database.close()
-        downgrade(version = 3, VERSION_3_HASH, "online_map")
+        downgrade(version = 3, VERSION_3_HASH, "rider_settings" to "online_map", "sessions" to "imported")
 
         database = TrainingDatabase.open(context)
         val settings = database.riderSettings().observe().first()
@@ -156,10 +199,10 @@ class TrainingDatabaseTest {
         assertEquals(false, settings?.onlineMap)
     }
 
-    private fun downgrade(version: Int, identityHash: String, vararg addedColumns: String) {
+    private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            addedColumns.forEach { column -> it.execSQL("ALTER TABLE rider_settings DROP COLUMN $column") }
+            addedColumns.forEach { (table, column) -> it.execSQL("ALTER TABLE $table DROP COLUMN $column") }
             it.execSQL("UPDATE room_master_table SET identity_hash = '$identityHash'")
             it.version = version
         }
@@ -173,3 +216,5 @@ class TrainingDatabaseTest {
 
 private const val VERSION_2_HASH = "e0286b7b6fa7c2faae0cd479b90cc925"
 private const val VERSION_3_HASH = "529db4b5ef9c43673a03fb4e8b4b4019"
+private const val VERSION_4_HASH = "baa10b8b8c2467e1c3ee825b655ef663"
+private val SETTINGS_SINCE_2 = arrayOf("rider_settings" to "online_map", "rider_settings" to "interval_sounds")

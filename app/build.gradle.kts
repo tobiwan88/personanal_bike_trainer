@@ -24,7 +24,7 @@ android {
 
 dependencies {
     implementation(project(":ble-ftms"))
-    implementation(project(":fit-export"))
+    implementation(project(":fit"))
     implementation(project(":gpx-sim"))
     implementation(project(":simulator"))
     implementation(project(":storage"))

@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -116,14 +117,14 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
 
 @Composable
 private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent, settings: RiderSettings) {
-    val importPicker = rememberLauncherForActivityResult(OpenDocument()) { it?.let(viewModel::importFile) }
+    val importFiles = rememberImport(viewModel)
     HomeScreen(
         content,
         HomeActions(
             chooseTrainer = { viewModel.navigateTo(HomeDestination.TrainerPicker) },
             chooseStrap = { viewModel.navigateTo(HomeDestination.StrapPicker) },
             openSettings = { viewModel.navigateTo(HomeDestination.Settings) },
-            importFile = { importPicker.launch(arrayOf("*/*")) },
+            importFile = importFiles,
             openWorkout = viewModel::openWorkout,
             reportCondition = viewModel::reportCondition,
             openWorkouts = { viewModel.navigateTo(HomeDestination.Workouts) },
@@ -135,14 +136,22 @@ private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent, settin
 }
 
 @Composable
+private fun rememberImport(viewModel: HomeViewModel): () -> Unit {
+    val picker = rememberLauncherForActivityResult(OpenMultipleDocuments()) {
+        if (it.isNotEmpty()) viewModel.importFiles(it)
+    }
+    return { picker.launch(arrayOf("*/*")) }
+}
+
+@Composable
 private fun WorkoutListRoute(viewModel: HomeViewModel, content: HomeContent, back: () -> Unit) {
-    val importPicker = rememberLauncherForActivityResult(OpenDocument()) { it?.let(viewModel::importFile) }
+    val importFiles = rememberImport(viewModel)
     WorkoutListScreen(
         content,
         WorkoutListActions(
             open = viewModel::openWorkout,
             create = viewModel::newWorkout,
-            importFile = { importPicker.launch(arrayOf("*/*")) },
+            importFile = importFiles,
             back = back,
         ),
     )
@@ -160,10 +169,11 @@ private fun SessionRoute(viewModel: HomeViewModel, session: HomeDestination.Sess
         session.ftpWatts,
         session.effort,
         session.estimatedFtpWatts,
+        session.isImported,
         SessionActions(
             rate = { viewModel.rate(session, it) },
             useFtp = viewModel::useFtp,
-            exportFit = { fitPicker.launch("${session.title}.fit") },
+            exportFit = { fitPicker.launch("${session.title}.fit") }.takeUnless { session.isImported },
             delete = { viewModel.deleteSession(session.id) },
             back = back,
         ),

@@ -2,18 +2,18 @@ package io.github.tobiwan88.biketrainer.storage.session
 
 import io.github.tobiwan88.biketrainer.domain.RideSample
 
-suspend fun SessionDao.record(sessionId: Long, sample: RideSample) = insert(
-    SampleEntity(
-        sessionId = sessionId,
-        recordedAtMs = sample.recordedAtMs,
-        powerWatts = sample.powerWatts,
-        targetPowerWatts = sample.targetPowerWatts,
-        cadenceRpm = sample.cadenceRpm,
-        heartRateBpm = sample.heartRateBpm,
-        speedKph = sample.speedKph,
-        distanceMeters = sample.distanceMeters,
-        gradePercent = sample.gradePercent,
-    ),
+suspend fun SessionDao.record(sessionId: Long, sample: RideSample) = insert(sample.toEntity(sessionId))
+
+internal fun RideSample.toEntity(sessionId: Long) = SampleEntity(
+    sessionId = sessionId,
+    recordedAtMs = recordedAtMs,
+    powerWatts = powerWatts,
+    targetPowerWatts = targetPowerWatts,
+    cadenceRpm = cadenceRpm,
+    heartRateBpm = heartRateBpm,
+    speedKph = speedKph,
+    distanceMeters = distanceMeters,
+    gradePercent = gradePercent,
 )
 
 suspend fun SessionDao.recordedSamples(sessionId: Long): List<RideSample> = samples(sessionId).map {

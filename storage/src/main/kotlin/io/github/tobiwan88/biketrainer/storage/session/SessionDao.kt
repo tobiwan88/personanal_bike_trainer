@@ -4,7 +4,10 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
+import io.github.tobiwan88.biketrainer.domain.RideSample
 import kotlinx.coroutines.flow.Flow
+
+data class AddedRide(val sessionId: Long, val isNew: Boolean)
 
 @Dao
 interface SessionDao {
@@ -13,6 +16,29 @@ interface SessionDao {
 
     @Insert
     suspend fun insert(sample: SampleEntity)
+
+    @Insert
+    suspend fun insert(samples: List<SampleEntity>)
+
+    /**
+     * A finished ride that shares more than half of the shorter one's time with the given span.
+     * Nobody rides twice at once, so it is the same ride.
+     */
+    @Query(
+        "SELECT id FROM sessions WHERE ended_at_ms IS NOT NULL AND " +
+            "2 * (MIN(ended_at_ms, :endedAtMs) - MAX(started_at_ms, :startedAtMs)) > " +
+            "MIN(ended_at_ms - started_at_ms, :endedAtMs - :startedAtMs) LIMIT 1",
+    )
+    suspend fun findSameRide(startedAtMs: Long, endedAtMs: Long): Long?
+
+    /** Stores a finished ride as a whole, or nothing if it is already there. */
+    @Transaction
+    suspend fun addUnlessPresent(session: SessionEntity, samples: List<RideSample>): AddedRide {
+        findSameRide(session.startedAtMs, requireNotNull(session.endedAtMs))?.let { return AddedRide(it, isNew = false) }
+        val sessionId = insert(session)
+        insert(samples.map { it.toEntity(sessionId) })
+        return AddedRide(sessionId, isNew = true)
+    }
 
     /** Ends every open session at its last sample; also recovers rides after the app was killed. */
     @Transaction

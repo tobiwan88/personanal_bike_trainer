@@ -300,8 +300,27 @@ class ScreenshotTest {
             ftpWatts = 250,
             effort = 7,
             estimatedFtpWatts = 262,
+            isImported = false,
             SessionActions({}, {}, {}, {}, {}),
         )
+    }
+
+    /** An outdoor ride from a bike computer without a power meter. */
+    @Test fun importedSession() = capture("session-imported") {
+        SessionScreen(
+            "2026-06-14-09-02-11",
+            "14 Jun 2026, 09:02",
+            recordedSamples().map { it.copy(powerWatts = null, cadenceRpm = null, distanceMeters = it.recordedAtMs / 150.0) },
+            ftpWatts = 250,
+            effort = null,
+            estimatedFtpWatts = null,
+            isImported = true,
+            SessionActions({}, {}, null, {}, {}),
+        )
+    }
+
+    @Test fun homeEmpty() = capture("home-empty") {
+        HomeScreen(HomeContent(), HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}))
     }
 
     @Test fun trainerPicker() = capture("trainer-picker") {

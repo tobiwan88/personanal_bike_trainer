@@ -112,7 +112,6 @@ object FitActivity {
 
     private val RideSample.fitTimestamp get() = recordedAtMs / 1000 - FIT_EPOCH_UNIX_SECONDS
 
-    private const val FIT_EPOCH_UNIX_SECONDS = 631_065_600L
     private const val PAUSE_GAP_SECONDS = 5
 
     private const val FILE_ID = 0

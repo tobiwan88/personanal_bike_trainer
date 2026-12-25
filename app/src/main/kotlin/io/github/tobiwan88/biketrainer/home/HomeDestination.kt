@@ -38,5 +38,6 @@ sealed interface HomeDestination {
         val ftpWatts: Int,
         val effort: Int?,
         val estimatedFtpWatts: Int?,
+        val isImported: Boolean,
     ) : HomeDestination
 }

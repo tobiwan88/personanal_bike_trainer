@@ -34,9 +34,9 @@ internal class FitFileWriter {
             .putShort(PROFILE_VERSION)
             .putInt(body.size())
             .put(".FIT".toByteArray(Charsets.US_ASCII))
-        header.putShort(crc(header.array().copyOf(HEADER_SIZE - CRC_SIZE)).toShort())
+        header.putShort(fitCrc(header.array(), until = HEADER_SIZE - CRC_SIZE).toShort())
         val content = header.array() + body.toByteArray()
-        return content + ByteArrayOutputStream().apply { writeLittleEndian(crc(content).toLong(), CRC_SIZE) }.toByteArray()
+        return content + ByteArrayOutputStream().apply { writeLittleEndian(fitCrc(content).toLong(), CRC_SIZE) }.toByteArray()
     }
 
     private fun writeDefinition(localType: Int, globalMessage: Int, fields: Array<out FitField>) {
@@ -56,16 +56,9 @@ internal class FitFileWriter {
     private fun ByteArrayOutputStream.writeLittleEndian(value: Long, size: Int) =
         repeat(size) { write((value shr (8 * it)).toInt() and 0xFF) }
 
-    private fun crc(bytes: ByteArray): Int = bytes.fold(0) { crc, byte ->
-        var next = crc xor (byte.toInt() and 0xFF)
-        repeat(8) { next = if (next and 1 != 0) (next shr 1) xor CRC_POLYNOMIAL else next shr 1 }
-        next
-    }
-
     private companion object {
         const val HEADER_SIZE = 14
         const val CRC_SIZE = 2
-        const val CRC_POLYNOMIAL = 0xA001
         const val PROTOCOL_VERSION: Byte = 0x10
         const val PROFILE_VERSION: Short = 2100
         const val DEFINITION_MESSAGE = 0x40

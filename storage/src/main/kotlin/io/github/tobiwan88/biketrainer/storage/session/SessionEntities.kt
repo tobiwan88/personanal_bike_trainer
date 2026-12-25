@@ -30,6 +30,8 @@ data class SessionEntity(
     val effort: Int? = null,
     /** Name of the FTP test this ride was. */
     @ColumnInfo("ftp_test") val ftpTest: String? = null,
+    /** Read from a file, not recorded by this app. */
+    @ColumnInfo(defaultValue = "0") val imported: Boolean = false,
 )
 
 @Entity(

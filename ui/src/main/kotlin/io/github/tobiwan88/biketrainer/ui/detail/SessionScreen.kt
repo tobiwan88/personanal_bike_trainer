@@ -37,7 +37,7 @@ import kotlin.time.Duration
 class SessionActions(
     val rate: (effort: Int) -> Unit,
     val useFtp: (watts: Int) -> Unit,
-    val exportFit: () -> Unit,
+    val exportFit: (() -> Unit)?,
     val delete: () -> Unit,
     val back: () -> Unit,
 )
@@ -50,17 +50,18 @@ fun SessionScreen(
     ftpWatts: Int,
     effort: Int?,
     estimatedFtpWatts: Int?,
+    isImported: Boolean,
     actions: SessionActions,
 ) = Page(
     title,
     actions.back,
     topAction = { DeleteButton(stringResource(R.string.delete_question, title), actions.delete) },
     bottomAction = {
-        PrimaryButton(stringResource(R.string.export_fit), Modifier.fillMaxWidth(), onClick = actions.exportFit)
+        actions.exportFit?.let { PrimaryButton(stringResource(R.string.export_fit), Modifier.fillMaxWidth(), onClick = it) }
     },
 ) {
     val summary = RideSummary.of(samples)
-    Quiet(startedAt)
+    Quiet(if (isImported) stringResource(R.string.imported_ride, startedAt) else startedAt)
     val time = summary.ridingTime.toClock()
     BoxWithConstraints {
         val headline = listOf(

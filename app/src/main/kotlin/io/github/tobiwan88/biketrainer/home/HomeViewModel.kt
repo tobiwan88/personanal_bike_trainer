@@ -5,7 +5,6 @@ import android.Manifest.permission.BLUETOOTH_SCAN
 import android.app.Application
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tobiwan88.biketrainer.BikeTrainerApplication
@@ -16,7 +15,6 @@ import io.github.tobiwan88.biketrainer.domain.Ride
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.Trainer
-import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.fit.FitActivity
 import io.github.tobiwan88.biketrainer.ftms.FtmsTrainer
 import io.github.tobiwan88.biketrainer.ftms.GattFtmsTransport
@@ -24,7 +22,6 @@ import io.github.tobiwan88.biketrainer.gatt.BluetoothPeripheral
 import io.github.tobiwan88.biketrainer.gatt.BluetoothScanner
 import io.github.tobiwan88.biketrainer.heartrate.HeartRateStrap
 import io.github.tobiwan88.biketrainer.ride.ActiveRide
-import io.github.tobiwan88.biketrainer.route.GpxParser
 import io.github.tobiwan88.biketrainer.route.GradeSettings
 import io.github.tobiwan88.biketrainer.route.RouteRide
 import io.github.tobiwan88.biketrainer.simulator.SimulatedFtmsTransport
@@ -51,8 +48,6 @@ import io.github.tobiwan88.biketrainer.ui.home.TrainingPlan
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
 import io.github.tobiwan88.biketrainer.workout.FreeRide
 import io.github.tobiwan88.biketrainer.workout.WorkoutRide
-import io.github.tobiwan88.biketrainer.workout.file.ErgParser
-import io.github.tobiwan88.biketrainer.workout.file.ZwoParser
 import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCatalogue
 import io.github.tobiwan88.biketrainer.workout.toBlocks
@@ -98,6 +93,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val devices = DevicePreferences(application)
     private val scanner = BluetoothScanner(application)
     private val backup = DatabaseBackup(application, database)
+    private val importer = FileImporter(application, database)
 
     /** Imported routes never change, so their thumbnails are only read once. */
     private val routeOutlines = mutableMapOf<Long, Route>()
@@ -233,7 +229,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val samples = database.sessions().recordedSamples(id)
         val estimate = session.ftpTest?.let { FtpTest.valueOf(it).estimateWatts(samples) }
         navigateTo(
-            HomeDestination.Session(id, session.title, startedAt, samples, session.ftpWatts, session.effort, estimate),
+            HomeDestination.Session(
+                id,
+                session.title,
+                startedAt,
+                samples,
+                session.ftpWatts,
+                session.effort,
+                estimate,
+                session.imported,
+            ),
         )
     }
 
@@ -262,29 +267,45 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         navigateTo(HomeDestination.Overview)
     }
 
-    fun importFile(document: Uri) = launchReporting {
-        val ftpWatts = currentSettings()?.ftpWatts ?: return@launchReporting
-        val plan = withContext(Dispatchers.IO) {
-            val fileName = displayName(document)
-            val name = fileName.substringBeforeLast('.')
-            val input = app.contentResolver.openInputStream(document) ?: throw IOException("File cannot be read")
-            input.use {
-                when (fileName.substringAfterLast('.').lowercase()) {
-                    "zwo" -> addWorkout(ZwoParser.parse(it, name))
-                    "erg", "mrc" -> addWorkout(ErgParser.parse(it.bufferedReader().readText(), name, ftpWatts))
-                    "gpx" -> addRoute(GpxParser.parse(it, name))
-                    else -> throw IllegalArgumentException("Unsupported file type: $fileName")
-                }
-            }
-        }
-        navigateTo(plan)
+    fun importFiles(documents: List<Uri>) = launchReporting {
+        val settings = currentSettings() ?: return@launchReporting
+        val single = documents.singleOrNull()
+        if (single != null) show(importer.import(single, settings)) else importAll(documents, settings)
     }
 
-    private suspend fun addWorkout(workout: Workout) =
-        HomeDestination.WorkoutPlan(database.workouts().add(workout, System.currentTimeMillis()), workout)
+    private suspend fun show(imported: Imported) {
+        when (imported) {
+            is Imported.Plan -> navigateTo(imported.destination)
+            is Imported.Ride -> {
+                if (!imported.isNew) messageQueue.send(app.getString(R.string.already_in_history))
+                openSession(imported.sessionId)
+            }
+        }
+    }
 
-    private suspend fun addRoute(route: Route) =
-        HomeDestination.RoutePlan(database.routes().add(route, System.currentTimeMillis()), route)
+    /** One bad file does not stop the others. */
+    private suspend fun importAll(documents: List<Uri>, settings: RiderSettings) {
+        var added = 0
+        var known = 0
+        val failed = mutableListOf<String>()
+        for (document in documents) {
+            try {
+                val imported = importer.import(document, settings)
+                if (imported is Imported.Ride && !imported.isNew) known++ else added++
+            } catch (e: IOException) {
+                failed += importer.nameOf(document)
+            } catch (e: IllegalArgumentException) {
+                failed += importer.nameOf(document)
+            }
+        }
+        val summary = listOfNotNull(
+            app.getString(R.string.imported_count, added),
+            app.getString(R.string.known_count, known).takeIf { known > 0 },
+            app.getString(R.string.failed_count, failed.size, failed.firstOrNull()).takeIf { failed.isNotEmpty() },
+        )
+        messageQueue.send(summary.joinToString(", "))
+        navigateTo(HomeDestination.Overview)
+    }
 
     fun exportSession(sessionId: Long, document: Uri) = launchReporting {
         val session = database.sessions().find(sessionId) ?: return@launchReporting
@@ -344,13 +365,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         return scan()
             .map<_, DeviceSearch> { found -> DeviceSearch.Searching(found.map { NearbyDevice(it.address, it.name) }) }
             .catch { emit(DeviceSearch.Failed(it.message ?: "Bluetooth search failed")) }
-    }
-
-    private fun displayName(document: Uri): String {
-        val columns = arrayOf(OpenableColumns.DISPLAY_NAME)
-        return app.contentResolver.query(document, columns, null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null }
-            ?: throw IOException("File has no name")
     }
 
     private fun launchReporting(action: suspend () -> Unit): Job =
