@@ -20,6 +20,7 @@ android {
     }
 
     buildFeatures.compose = true
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 dependencies {
@@ -34,4 +35,6 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.maplibre)
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.robolectric)
 }

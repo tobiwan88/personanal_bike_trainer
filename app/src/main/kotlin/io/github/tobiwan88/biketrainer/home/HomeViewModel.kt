@@ -315,9 +315,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 val imported = importer.import(document, settings)
                 if (imported is Imported.Ride && !imported.isNew) known++ else added++
             } catch (e: IOException) {
-                failed += importer.nameOf(document)
+                failed += importer.nameOf(document) ?: document.toString()
             } catch (e: IllegalArgumentException) {
-                failed += importer.nameOf(document)
+                failed += importer.nameOf(document) ?: document.toString()
             }
         }
         val summary = listOfNotNull(
@@ -326,7 +326,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             app.getString(R.string.failed_count, failed.size, failed.firstOrNull()).takeIf { failed.isNotEmpty() },
         )
         messageQueue.send(summary.joinToString(", "))
-        navigateTo(HomeDestination.Overview)
     }
 
     fun exportSession(sessionId: Long, document: Uri) = launchReporting {

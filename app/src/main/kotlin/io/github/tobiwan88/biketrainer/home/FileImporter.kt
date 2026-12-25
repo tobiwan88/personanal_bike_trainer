@@ -17,6 +17,8 @@ import io.github.tobiwan88.biketrainer.workout.file.ZwoParser
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.util.zip.GZIPInputStream
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -30,12 +32,15 @@ sealed interface Imported {
 /** Stores the workout, route or ride in a file the rider picked. */
 class FileImporter(private val context: Context, private val database: TrainingDatabase) {
     suspend fun import(document: Uri, settings: RiderSettings): Imported = withContext(Dispatchers.IO) {
-        val fileName = nameOf(document)
-        val name = fileName.substringBeforeLast('.')
+        val fileName = nameOf(document) ?: throw IOException("File has no name")
+        val isCompressedRide = fileName.endsWith(".fit.gz", ignoreCase = true)
+        val type = if (isCompressedRide) "fit.gz" else fileName.substringAfterLast('.').lowercase()
+        val name = fileName.dropLast(type.length + 1)
         val input = context.contentResolver.openInputStream(document) ?: throw IOException("File cannot be read")
         input.use {
-            when (fileName.substringAfterLast('.').lowercase()) {
+            when (type) {
                 "fit" -> addRide(FitRide.parse(it.readRide()), name, settings)
+                "fit.gz" -> addRide(FitRide.parse(GZIPInputStream(it).use { unpacked -> unpacked.readRide() }), name, settings)
                 "zwo" -> addWorkout(ZwoParser.parse(it, name))
                 "erg", "mrc" -> addWorkout(ErgParser.parse(it.bufferedReader().readText(), name, settings.ftpWatts))
                 "gpx" -> addRoute(GpxParser.parse(it, name))
@@ -44,11 +49,16 @@ class FileImporter(private val context: Context, private val database: TrainingD
         }
     }
 
-    fun nameOf(document: Uri): String {
+    /** The name its provider tells, else the end of its address. */
+    suspend fun nameOf(document: Uri): String? = withContext(Dispatchers.IO) {
         val columns = arrayOf(OpenableColumns.DISPLAY_NAME)
-        return context.contentResolver.query(document, columns, null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null }
-            ?: throw IOException("File has no name")
+        val told = try {
+            context.contentResolver.query(document, columns, null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        } catch (e: RuntimeException) {
+            null
+        }
+        told ?: document.lastPathSegment
     }
 
     /** Stops early, so that a huge file cannot exhaust the memory. */
@@ -64,6 +74,8 @@ class FileImporter(private val context: Context, private val database: TrainingD
     }
 
     private suspend fun addRide(ride: FitRide, title: String, settings: RiderSettings): Imported {
+        val latestEnd = System.currentTimeMillis() + 1.days.inWholeMilliseconds
+        require(ride.endedAtMs <= latestEnd) { "The ride lies in the future" }
         val session = SessionEntity(
             title = title,
             startedAtMs = ride.startedAtMs,

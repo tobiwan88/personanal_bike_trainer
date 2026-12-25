@@ -132,6 +132,44 @@ class FitRideTest {
     }
 
     @Test
+    fun `a session lasts its elapsed time, not until it was saved`() {
+        val ride = rideWith {
+            records(0, 1, 100, 101)
+            define(1, 18, TIMESTAMP, Field(2, UINT32, 4), Field(7, UINT32, 4), Field(5, ENUM, 1))
+            data(1, start + 101, start, 1_000, 1)
+            data(1, start + 101, start + 100, 1_000, 2)
+        }
+
+        assertEquals(listOf(100L, 101L), secondsOf(ride))
+    }
+
+    @Test
+    fun `a file with endless sessions is rejected`() {
+        val error = assertFailsWith<FitException> {
+            rideWith {
+                records(0, 1)
+                define(1, 18, Field(5, ENUM, 1))
+                repeat(1_001) { data(1, 2) }
+            }
+        }
+
+        assertEquals("The .fit file holds too many sessions", error.message)
+    }
+
+    @Test
+    fun `a file with endless pauses is rejected`() {
+        val error = assertFailsWith<FitException> {
+            rideWith {
+                records(0, 1)
+                define(1, 21, TIMESTAMP, Field(0, ENUM, 1), Field(1, ENUM, 1))
+                repeat(10_001) { data(1, start + it, 0, 4) }
+            }
+        }
+
+        assertEquals("The .fit file holds too many pauses", error.message)
+    }
+
+    @Test
     fun `a run is not a ride`() {
         val error = assertFailsWith<FitException> {
             rideWith {

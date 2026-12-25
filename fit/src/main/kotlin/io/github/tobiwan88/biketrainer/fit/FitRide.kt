@@ -32,10 +32,18 @@ private class ActivityMessages {
             }
             RECORD -> message.timestamp?.takeIf { it >= FIRST_ABSOLUTE_TIMESTAMP }?.let { add(it, message) }
             EVENT -> if (message[EVENT_TYPE_OF] == EVENT_TIMER && message[EVENT_ACTION] in TIMER_STOPS) {
-                message.timestamp?.let(timerStops::add)
+                message.timestamp?.let(::addTimerStop)
             }
-            SESSION -> sessions += session(message)
+            SESSION -> {
+                if (sessions.size == MAX_SESSIONS) throw FitException("The .fit file holds too many sessions")
+                sessions += session(message)
+            }
         }
+    }
+
+    private fun addTimerStop(timestamp: Long) {
+        timerStops += timestamp
+        if (timerStops.size > MAX_TIMER_STOPS) throw FitException("The .fit file holds too many pauses")
     }
 
     /** Some devices split one second over several record messages. */
@@ -55,7 +63,9 @@ private class ActivityMessages {
 
     private fun session(message: FitMessage): Session {
         val start = message[START_TIME]
-        val end = message.timestamp
+        // A multisport file may stamp every session with the time it was saved.
+        val elapsedMs = message[TOTAL_ELAPSED_TIME]
+        val end = if (start != null && elapsedMs != null) start + (elapsedMs + 999) / 1000 else message.timestamp
         return Session(message[SPORT], if (start != null && end != null) start..end else null)
     }
 
@@ -102,6 +112,7 @@ private const val ENHANCED_SPEED = 73
 
 private const val START_TIME = 2
 private const val SPORT = 5
+private const val TOTAL_ELAPSED_TIME = 7
 
 private const val EVENT_TYPE_OF = 0
 private const val EVENT_ACTION = 1
@@ -115,3 +126,5 @@ private val CYCLING_SPORTS = setOf(0L, 2L, 21L)
 private const val FIRST_ABSOLUTE_TIMESTAMP = 0x10000000L
 private const val LONGEST_RECORDING_GAP = 30L
 private const val MAX_SECONDS = 7 * 24 * 60 * 60
+private const val MAX_SESSIONS = 1_000
+private const val MAX_TIMER_STOPS = 10_000
