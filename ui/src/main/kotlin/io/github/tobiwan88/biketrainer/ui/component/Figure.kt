@@ -17,11 +17,12 @@ internal data class Figure(val value: String, val label: String)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FigureGrid(figures: List<Figure>, columns: Int = 3) {
+internal fun FigureGrid(figures: List<Figure>) {
+    val columns = if (figures.size % 3 == 1) 2 else 3
     FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = columns) {
         figures.forEach { figure ->
             Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                Text(figure.value, style = NumberStyle, fontSize = 34.sp)
+                Text(figure.value, style = NumberStyle, fontSize = 28.sp)
                 Text(
                     figure.label,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

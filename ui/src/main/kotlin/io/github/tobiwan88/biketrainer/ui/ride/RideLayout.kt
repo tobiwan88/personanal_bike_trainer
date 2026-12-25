@@ -18,78 +18,87 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.ui.R
+import io.github.tobiwan88.biketrainer.ui.component.DigitFigure
 import io.github.tobiwan88.biketrainer.ui.component.Figure
 import io.github.tobiwan88.biketrainer.ui.component.OutlineButton
 import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
-import io.github.tobiwan88.biketrainer.ui.theme.NumberStyle
+import io.github.tobiwan88.biketrainer.ui.component.digitSizeFor
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 /** From top to bottom: what to do, what the rider does, the plan, the controls. */
 @Composable
 internal fun RideLayout(
     instruction: Instruction,
-    power: Figure,
+    mainFigure: Figure,
     figures: List<Figure>,
     plan: @Composable ColumnScope.(chart: Modifier) -> Unit,
     controls: @Composable ColumnScope.() -> Unit,
-) {
-    val digits = maxOf(3, figures.maxOf { it.value.length })
-    Column(Modifier.fillMaxSize()) {
-        InstructionBand(instruction)
-        BoxWithConstraints(
-            Modifier
-                .weight(1f)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-        ) {
-            if (maxWidth > maxHeight) {
-                Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                    LiveFigure(power, POWER_DIGITS, Modifier.weight(1.1f).fillMaxHeight())
-                    Column(Modifier.weight(0.5f).fillMaxHeight()) {
-                        figures.forEach { LiveFigure(it, digits, Modifier.weight(1f).fillMaxWidth()) }
-                    }
-                    Column(Modifier.weight(1.2f).fillMaxHeight(), Arrangement.spacedBy(10.dp)) {
-                        plan(Modifier.weight(1f).fillMaxWidth())
-                        controls()
-                    }
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val isLandscape = maxWidth > maxHeight
+    val largestBandDigits = when {
+        isLandscape -> 68.dp
+        maxWidth < 400.dp -> 76.dp
+        else -> 96.dp
+    }
+    val content = Modifier
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+        .padding(horizontal = 20.dp, vertical = 16.dp)
+    Column {
+        InstructionBand(instruction, largestBandDigits)
+        if (isLandscape) {
+            Row(content.weight(1f), Arrangement.spacedBy(28.dp)) {
+                LiveFigure(mainFigure, Modifier.weight(1.1f).fillMaxHeight())
+                Column(Modifier.weight(0.5f).fillMaxHeight(), Arrangement.spacedBy(8.dp)) {
+                    figures.forEach { LiveFigure(it, Modifier.weight(1f).fillMaxWidth(), figures.digits()) }
                 }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LiveFigure(power, POWER_DIGITS, Modifier.weight(2.2f).fillMaxWidth())
-                    Row(Modifier.weight(1.1f), Arrangement.spacedBy(20.dp)) {
-                        figures.forEach { LiveFigure(it, digits, Modifier.weight(1f).fillMaxHeight()) }
-                    }
-                    plan(Modifier.weight(0.7f).fillMaxWidth())
+                Column(Modifier.weight(1.2f).fillMaxHeight(), Arrangement.spacedBy(10.dp)) {
+                    plan(Modifier.weight(1f).fillMaxWidth())
                     controls()
                 }
+            }
+        } else {
+            Column(content.weight(1f), Arrangement.spacedBy(12.dp)) {
+                LiveFigure(mainFigure, Modifier.weight(1.9f).fillMaxWidth())
+                Row(Modifier.weight(1.1f), Arrangement.spacedBy(20.dp)) {
+                    figures.forEach { LiveFigure(it, Modifier.weight(1f).fillMaxHeight(), figures.digits()) }
+                }
+                plan(Modifier.weight(0.9f).fillMaxWidth())
+                controls()
             }
         }
     }
 }
 
-/** Fills the space with digits of one size for every value of up to [digits] characters. */
+/** Reserves room for [digits] so that the size stays the same while the value changes. */
 @Composable
-private fun LiveFigure(figure: Figure, digits: Int, modifier: Modifier) {
+private fun LiveFigure(figure: Figure, modifier: Modifier, digits: Int = LIVE_DIGITS) {
     BoxWithConstraints(modifier, Alignment.CenterStart) {
-        val shownDigits = maxOf(digits, figure.value.length)
-        val valueHeight = minOf(maxHeight - LabelHeight, maxWidth / (shownDigits * DIGIT_WIDTH) * LINE_HEIGHT)
-        val fontSize = with(LocalDensity.current) { (valueHeight / LINE_HEIGHT).toSp() }
-        Column {
-            Text(figure.value, style = NumberStyle, fontSize = fontSize, lineHeight = fontSize * LINE_HEIGHT, maxLines = 1, softWrap = false)
-            Text(figure.label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
-        }
+        DigitFigure(figure, digitSizeFor(maxOf(digits, figure.value.length), maxWidth, maxHeight))
     }
 }
 
-private const val POWER_DIGITS = 3
-private const val DIGIT_WIDTH = 0.52f
-private const val LINE_HEIGHT = 1.0f
-private val LabelHeight = 28.dp
+private fun List<Figure>.digits() = maxOf(LIVE_DIGITS, maxOf { it.value.length })
+
+private const val LIVE_DIGITS = 3
+
+/** The line above the chart: what comes next and how much is left. */
+@Composable
+internal fun PlanLine(text: String, remaining: String) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+    Text(text, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge)
+    Text(remaining, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleLarge)
+}
 
 @Composable
 internal fun ControlRow(content: @Composable RowScope.() -> Unit) = Row(
@@ -100,7 +109,20 @@ internal fun ControlRow(content: @Composable RowScope.() -> Unit) = Row(
 )
 
 @Composable
-internal fun PausedControls(actions: RideActions) = ControlRow {
-    OutlineButton(stringResource(R.string.end_ride), Modifier.weight(1f), actions.end)
-    PrimaryButton(stringResource(R.string.resume), Modifier.weight(1f), onClick = actions.resume)
+internal fun PausedControls(actions: RideActions) {
+    var isArmed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(DOUBLE_TAP_GUARD)
+        isArmed = true
+    }
+    ControlRow {
+        PrimaryButton(stringResource(R.string.resume), Modifier.weight(PRIMARY_WEIGHT)) { if (isArmed) actions.resume() }
+        OutlineButton(stringResource(R.string.end_ride), Modifier.weight(1f)) { if (isArmed) actions.end() }
+    }
 }
+
+/** Shares of the control row, so that Pause and Resume stay in the same place. */
+internal const val PRIMARY_WEIGHT = 1.6f
+
+/** A wet double tap on Pause must not also hit what replaces it. */
+private val DOUBLE_TAP_GUARD = 500.milliseconds

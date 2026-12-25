@@ -75,7 +75,7 @@ class ScreenshotTest {
             WorkoutStep(8.minutes, FtpPercent(50.0, 75.0)),
             WorkoutStep(15.minutes, FtpPercent(90.0)),
             WorkoutStep(5.minutes, FtpPercent(55.0)),
-            WorkoutStep(15.minutes, FtpPercent(92.0)),
+            WorkoutStep(15.minutes, FtpPercent(90.0)),
             WorkoutStep(7.minutes, FreeRide),
         ),
     )
@@ -105,7 +105,7 @@ class ScreenshotTest {
     }
 
     @Test fun trainerLost() = capture("ride-trainer-lost") {
-        WorkoutRide(LoadState.LinkLost, link = TrainerLink.LOST, telemetry = TrainerTelemetry(heartRateBpm = 161))
+        WorkoutRide(LoadState.LinkLost, RideClock(18.minutes, linkOutage = 8.seconds), link = TrainerLink.LOST, telemetry = TrainerTelemetry(heartRateBpm = 161))
     }
 
     @Test fun routeRide() = capture("ride-route") { RouteRide() }
@@ -120,7 +120,7 @@ class ScreenshotTest {
                 trainerName = "DIRETO XR 0412",
                 strapName = "HRM-Dual",
                 workouts = listOf(WorkoutEntry(1, intervals), WorkoutEntry(2, sweetSpot)),
-                routes = listOf(RouteEntry(1, route.name, 16_000.0, 1240.0)),
+                routes = listOf(RouteEntry(1, route, route.distanceMeters, route.ascentMeters)),
                 sessions = listOf(
                     SessionEntry(2, sweetSpot.name, "23 Dec 2026", 50),
                     SessionEntry(1, route.name, "20 Dec 2026", 71),
@@ -139,7 +139,7 @@ class ScreenshotTest {
     }
 
     @Test fun session() = capture("session") {
-        SessionScreen(sweetSpot.name, "23 Dec 2026, 19:04", recordedSamples(), SessionActions({}, {}, {}))
+        SessionScreen(sweetSpot.name, "23 Dec 2026, 19:04", recordedSamples(), ftpWatts = 250, SessionActions({}, {}, {}))
     }
 
     @Test fun trainerPicker() = capture("trainer-picker") {

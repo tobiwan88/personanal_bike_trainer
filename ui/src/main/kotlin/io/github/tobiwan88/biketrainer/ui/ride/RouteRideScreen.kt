@@ -1,10 +1,5 @@
 package io.github.tobiwan88.biketrainer.ui.ride
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -23,26 +18,19 @@ import io.github.tobiwan88.biketrainer.ui.theme.TrainingZone
 fun RouteRideScreen(ride: RouteRideState, link: TrainerLink, telemetry: TrainerTelemetry, actions: RideActions) {
     val instruction = rideNotice(ride, link) ?: Instruction.Ride(
         TrainingZone.ofGradePercent(ride.gradePercent).color,
-        left = Figure(stringResource(R.string.kilometers, (ride.remainingMeters / 1000).toDecimals(1)), stringResource(R.string.to_go)),
-        right = Figure(stringResource(R.string.grade_percent, ride.gradePercent.toDecimals(1)), stringResource(R.string.grade)),
+        left = Figure((ride.remainingMeters / 1000).toDecimals(1), stringResource(R.string.km_to_go)),
+        right = Figure(ride.gradePercent.toDecimals(1), stringResource(R.string.percent_grade)),
     )
     RideLayout(
         instruction = instruction,
-        power = powerFigure(telemetry),
+        mainFigure = powerFigure(telemetry),
         figures = listOf(
             Figure(ride.speedKph.toDecimals(1), stringResource(R.string.speed)),
             cadenceFigure(telemetry),
             heartRateFigure(telemetry),
         ),
         plan = { chart ->
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                Text(ride.route.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    ride.clock.ridden.toClock(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
+            PlanLine(ride.route.name, ride.clock.ridden.toClock())
             ElevationProfile(ride.route, chart, ride.distanceMeters)
         },
     ) {

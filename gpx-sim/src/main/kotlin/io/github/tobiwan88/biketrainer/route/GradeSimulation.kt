@@ -26,15 +26,6 @@ class GradeSimulation(private val route: Route, private val settings: GradeSetti
         val center = distanceMeters.coerceIn(route.points.first().distanceMeters, route.distanceMeters)
         val from = (center - settings.smoothingMeters / 2).coerceAtLeast(route.points.first().distanceMeters)
         val to = (center + settings.smoothingMeters / 2).coerceAtMost(route.distanceMeters)
-        return (elevationAt(to) - elevationAt(from)) / (to - from) * 100
-    }
-
-    private fun elevationAt(distanceMeters: Double): Double {
-        val match = route.points.binarySearchBy(distanceMeters) { it.distanceMeters }
-        if (match >= 0) return route.points[match].elevationMeters
-        val next = route.points[-match - 1]
-        val previous = route.points[-match - 2]
-        val fraction = (distanceMeters - previous.distanceMeters) / (next.distanceMeters - previous.distanceMeters)
-        return previous.elevationMeters + (next.elevationMeters - previous.elevationMeters) * fraction
+        return (route.elevationAt(to) - route.elevationAt(from)) / (to - from) * 100
     }
 }

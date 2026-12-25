@@ -21,13 +21,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.ui.R
 
-private val ButtonShape = RoundedCornerShape(14.dp)
-private val TouchHeight = 64.dp
+internal val ButtonShape = RoundedCornerShape(4.dp)
+internal val TouchHeight = 64.dp
 
 @Composable
 internal fun PrimaryButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Button(onClick, modifier.heightIn(min = TouchHeight), enabled, shape = ButtonShape) {
-        Text(label, style = MaterialTheme.typography.titleMedium)
+        Text(label, style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -42,7 +42,7 @@ internal fun QuietButton(label: String, modifier: Modifier = Modifier, onClick: 
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
-    ) { Text(label, style = MaterialTheme.typography.titleMedium) }
+    ) { Text(label, style = MaterialTheme.typography.titleLarge) }
 }
 
 @Composable
@@ -53,7 +53,7 @@ internal fun OutlineButton(label: String, modifier: Modifier = Modifier, onClick
         shape = ButtonShape,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) { Text(label, style = MaterialTheme.typography.titleMedium) }
+    ) { Text(label, style = MaterialTheme.typography.titleLarge) }
 }
 
 @Composable

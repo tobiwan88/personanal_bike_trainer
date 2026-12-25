@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<workout_file>
+  <name>4 × 1 min hard</name>
+  <workout>
+    <Warmup Duration="120" PowerLow="0.45" PowerHigh="0.75"/>
+    <IntervalsT Repeat="4" OnDuration="60" OffDuration="60" OnPower="1.1" OffPower="0.5"/>
+    <SteadyState Duration="180" Power="0.88"/>
+    <Cooldown Duration="120" PowerLow="0.65" PowerHigh="0.4"/>
+  </workout>
+</workout_file>

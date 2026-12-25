@@ -8,9 +8,7 @@
 
     <string name="watts">%1$d W</string>
     <string name="watts_range">%1$d–%2$d W</string>
-    <string name="beats">%1$d bpm</string>
     <string name="percent">%1$d %%</string>
-    <string name="grade_percent">%1$s %%</string>
     <string name="kilometers">%1$s km</string>
     <string name="minutes">%1$d min</string>
     <string name="times">%1$d×</string>
@@ -19,49 +17,48 @@
     <string name="zone_endurance">Endurance</string>
     <string name="zone_tempo">Tempo</string>
     <string name="zone_threshold">Threshold</string>
-    <string name="zone_maximum">Maximum</string>
-    <string name="zone_time_left">%1$s, time left</string>
+    <string name="zone_vo2max">VO₂max</string>
 
     <string name="your_power">watts</string>
     <string name="cadence">rpm</string>
     <string name="heart_rate">Heart rate</string>
     <string name="bpm">bpm</string>
+    <string name="km_to_go">km to go</string>
+    <string name="percent_grade" formatted="false">% grade</string>
     <string name="speed">km/h</string>
-    <string name="grade">grade</string>
-    <string name="to_go">to go</string>
-    <string name="target">target</string>
+    <string name="target_watts">target watts</string>
+    <string name="no_target">no target</string>
     <string name="free">Free</string>
-    <string name="ride_as_you_like">no target</string>
-    <string name="next_step">Next: %1$s</string>
-    <string name="load_for_time">%1$s, %2$s</string>
+    <string name="ride_as_you_like">Free ride</string>
+    <string name="next_step">Then %1$s for %2$s</string>
     <string name="last_step">Last step</string>
     <string name="total_left">%1$s left</string>
 
     <string name="connecting">Connecting…</string>
     <string name="connecting_detail">Turn the pedals to wake the trainer.</string>
     <string name="trainer_lost">Trainer lost</string>
-    <string name="trainer_lost_running">Reconnecting. The clock keeps running for a moment.</string>
-    <string name="trainer_lost_paused">Ride paused. Still trying to reconnect.</string>
-    <string name="spin_up">Spin up</string>
-    <string name="spin_up_detail">Resistance returns once you pedal above 55 rpm.</string>
+    <string name="trainer_lost_running">Reconnecting. The ride pauses in %1$d s.</string>
+    <string name="trainer_lost_paused">Trainer lost, still reconnecting.</string>
+    <string name="spin_up">Pedal faster</string>
+    <string name="spin_up_detail">Resistance returns above 55 rpm.</string>
     <string name="paused">Paused</string>
     <string name="paused_detail">Resistance is released.</string>
 
+    <string name="intensity">intensity</string>
     <string name="pause">Pause</string>
     <string name="resume">Resume</string>
     <string name="end_ride">End ride</string>
-    <string name="skip_step">Skip step</string>
+    <string name="hold_to_skip">Hold to skip</string>
     <string name="less">−5 %</string>
     <string name="more">+5 %</string>
 
-    <string name="ready_to_ride">Ready to ride</string>
+    <string name="app_title">Bike Trainer</string>
     <string name="trainer">Trainer</string>
-    <string name="heart_rate_strap">Heart rate strap</string>
     <string name="simulated_trainer">Simulated trainer</string>
     <string name="workouts">Workouts</string>
     <string name="routes">Routes</string>
     <string name="history">History</string>
-    <string name="import_file">Import file</string>
+    <string name="import_file">Import</string>
     <string name="no_routes">Import a .gpx file to ride its climbs.</string>
     <string name="no_sessions">Your finished rides appear here.</string>
     <string name="route_size">%1$s km, %2$s m up</string>
@@ -71,14 +68,15 @@
     <string name="rides_on">Rides on: %1$s</string>
     <string name="distance_km">km</string>
     <string name="ascent_m">m up</string>
-    <string name="difficulty">difficulty</string>
+    <string name="difficulty">of the slope felt</string>
     <string name="elevation">Elevation</string>
     <string name="highest_m">highest %1$s m</string>
-    <string name="highest">highest %1$s</string>
 
+    <string name="power_scale">FTP %1$d W, highest %2$d W</string>
+    <string name="heart_rate_scale">%1$d to %2$d bpm</string>
     <string name="riding_time">riding time</string>
-    <string name="average_power">average W</string>
-    <string name="normalized_power">normalized W</string>
+    <string name="average_power">average watts</string>
+    <string name="normalized_power">normalized watts</string>
     <string name="work">kJ</string>
     <string name="average_heart_rate">average bpm</string>
     <string name="average_cadence">average rpm</string>
@@ -97,8 +95,8 @@
     <string name="about_you">About you</string>
     <string name="first_start">Workouts scale to your FTP, climbs to your weight. Both stay on this phone.</string>
     <string name="get_started">Get started</string>
-    <string name="ftp_watts">FTP in watts</string>
-    <string name="ftp_hint">The power you can hold for about an hour. Not sure? Start low, you can change it any time.</string>
+    <string name="ftp_watts">Functional threshold power (FTP) in watts</string>
+    <string name="ftp_hint">The power you can hold for about an hour. Not sure? Twice your weight in kg is a careful start.</string>
     <string name="weight_kg">Weight in kg</string>
     <string name="weight_hint">Used for your speed on routes.</string>
     <string name="route_rides">Route rides</string>
@@ -112,5 +110,6 @@
     <string name="backup">Backup</string>
     <string name="export_backup">Export backup</string>
     <string name="restore_backup">Restore backup</string>
+    <string name="restore_existing">Restore an existing backup</string>
     <string name="restore_hint">Restoring replaces everything in the app and restarts it.</string>
 </resources>

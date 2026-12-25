@@ -17,6 +17,8 @@ data class RideClock(
         }
     }
 
+    val timeUntilOutagePause: Duration get() = (LINK_OUTAGE_GRACE - linkOutage).coerceAtLeast(Duration.ZERO)
+
     companion object {
         val LINK_OUTAGE_GRACE = 20.seconds
     }

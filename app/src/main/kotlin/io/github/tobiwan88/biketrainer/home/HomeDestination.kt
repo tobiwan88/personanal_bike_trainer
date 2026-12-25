@@ -18,5 +18,6 @@ sealed interface HomeDestination {
         val title: String,
         val startedAt: String,
         val samples: List<RideSample>,
+        val ftpWatts: Int,
     ) : HomeDestination
 }

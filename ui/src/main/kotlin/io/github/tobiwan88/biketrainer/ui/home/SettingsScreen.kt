@@ -1,10 +1,12 @@
 package io.github.tobiwan88.biketrainer.ui.home
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.component.OutlineButton
@@ -54,10 +57,14 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
             NumberField(R.string.grade_smoothing, R.string.grade_smoothing_hint, smoothing)
             NumberField(R.string.max_grade, R.string.max_grade_hint, maxGrade)
         }
-        Text(stringResource(R.string.backup), style = MaterialTheme.typography.titleLarge)
-        if (!isFirstStart) OutlineButton(stringResource(R.string.export_backup), Modifier.fillMaxWidth(), actions.exportBackup)
-        OutlineButton(stringResource(R.string.restore_backup), Modifier.fillMaxWidth(), actions.restoreBackup)
-        Quiet(stringResource(R.string.restore_hint))
+        if (isFirstStart) {
+            TextButton(actions.restoreBackup, Modifier.offset(x = (-12).dp)) { Text(stringResource(R.string.restore_existing)) }
+        } else {
+            Text(stringResource(R.string.backup), style = MaterialTheme.typography.titleLarge)
+            OutlineButton(stringResource(R.string.export_backup), Modifier.fillMaxWidth(), actions.exportBackup)
+            OutlineButton(stringResource(R.string.restore_backup), Modifier.fillMaxWidth(), actions.restoreBackup)
+            Quiet(stringResource(R.string.restore_hint))
+        }
     }
 }
 

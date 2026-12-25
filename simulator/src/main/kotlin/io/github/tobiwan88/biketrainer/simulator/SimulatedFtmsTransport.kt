@@ -79,12 +79,13 @@ class SimulatedFtmsTransport(
         override fun close() = Unit
     }
 
-    private fun encodeIndoorBikeData(): ByteArray = ByteBuffer.allocate(8)
+    private fun encodeIndoorBikeData(): ByteArray = ByteBuffer.allocate(9)
         .order(ByteOrder.LITTLE_ENDIAN)
-        .putShort(SPEED_CADENCE_AND_POWER)
+        .putShort(SPEED_CADENCE_POWER_AND_HEART_RATE)
         .putShort((rider.speedKph * 100).roundToInt().toShort())
         .putShort((rider.cadenceRpm * 2).roundToInt().toShort())
         .putShort(rider.powerWatts.roundToInt().toShort())
+        .put(rider.heartRateBpm.roundToInt().toByte())
         .array()
 
     private companion object {
@@ -96,7 +97,7 @@ class SimulatedFtmsTransport(
         const val SUCCESS: Byte = 0x01
         const val NOT_SUPPORTED: Byte = 0x02
         const val CONTROL_NOT_PERMITTED: Byte = 0x05
-        const val SPEED_CADENCE_AND_POWER: Short = 0x0044
+        const val SPEED_CADENCE_POWER_AND_HEART_RATE: Short = 0x0244
 
         val CONNECT_DURATION = 300.milliseconds
         val RESPONSE_LATENCY = 30.milliseconds

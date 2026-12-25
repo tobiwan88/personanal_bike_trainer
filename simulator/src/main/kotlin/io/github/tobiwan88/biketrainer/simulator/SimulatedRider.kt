@@ -13,6 +13,8 @@ class SimulatedRider(
         private set
     var powerWatts = 0.0
         private set
+    var heartRateBpm = RESTING_HEART_RATE
+        private set
     val speedKph: Double get() = cadenceRpm / 3
 
     fun ride(load: TrainerLoad, elapsed: Duration) {
@@ -29,6 +31,8 @@ class SimulatedRider(
             else -> flatRoadPower
         }
         powerWatts += (max(powerGoal, 0.0) - powerWatts) * (seconds / POWER_RESPONSE_SECONDS).coerceAtMost(1.0)
+        val heartRateGoal = RESTING_HEART_RATE + powerWatts * HEART_BEATS_PER_WATT
+        heartRateBpm += (heartRateGoal - heartRateBpm) * (seconds / HEART_RESPONSE_SECONDS).coerceAtMost(1.0)
     }
 
     private val flatRoadPower get() = cadenceRpm * FLAT_ROAD_WATTS_PER_RPM
@@ -38,5 +42,8 @@ class SimulatedRider(
         const val FLAT_ROAD_WATTS_PER_RPM = 1.2
         const val WATTS_PER_GRADE_PERCENT = 25.0
         const val POWER_RESPONSE_SECONDS = 1.0
+        const val RESTING_HEART_RATE = 70.0
+        const val HEART_BEATS_PER_WATT = 0.35
+        const val HEART_RESPONSE_SECONDS = 25.0
     }
 }

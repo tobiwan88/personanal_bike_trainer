@@ -117,6 +117,7 @@ private fun SessionRoute(viewModel: HomeViewModel, session: HomeDestination.Sess
         session.title,
         session.startedAt,
         session.samples,
+        session.ftpWatts,
         SessionActions(
             exportFit = { fitPicker.launch("${session.title}.fit") },
             delete = { viewModel.deleteSession(session.id) },

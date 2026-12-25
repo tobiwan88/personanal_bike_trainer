@@ -33,7 +33,7 @@ fun DevicePickerScreen(title: String, hint: String, withoutDevice: String, searc
             }
             is DeviceSearch.Failed -> Text(search.message, color = MaterialTheme.colorScheme.error)
             is DeviceSearch.Searching -> {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                LinearProgressIndicator(Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.outlineVariant)
                 Text(hint)
             }
         }

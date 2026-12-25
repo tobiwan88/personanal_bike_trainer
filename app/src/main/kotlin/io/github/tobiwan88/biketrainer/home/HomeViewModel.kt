@@ -26,6 +26,7 @@ import io.github.tobiwan88.biketrainer.route.GradeSettings
 import io.github.tobiwan88.biketrainer.route.RouteRide
 import io.github.tobiwan88.biketrainer.simulator.SimulatedFtmsTransport
 import io.github.tobiwan88.biketrainer.storage.backup.DatabaseBackup
+import io.github.tobiwan88.biketrainer.storage.route.RouteEntity
 import io.github.tobiwan88.biketrainer.storage.route.add
 import io.github.tobiwan88.biketrainer.storage.route.load
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
@@ -77,6 +78,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val scanner = BluetoothScanner(application)
     private val backup = DatabaseBackup(application, database)
 
+    /** Imported routes never change, so their thumbnails are only read once. */
+    private val routeOutlines = mutableMapOf<Long, Route>()
+
     val activeRide = rides.active
 
     private val mutableDestination = MutableStateFlow<HomeDestination>(HomeDestination.Overview)
@@ -101,7 +105,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             strapName = strap?.name,
             workouts = listOf(WorkoutEntry(null, starterWorkout)) +
                 workouts.mapNotNull { row -> database.workouts().load(row.id)?.let { WorkoutEntry(row.id, it) } },
-            routes = routes.map { RouteEntry(it.id, it.name, it.distanceMeters, it.ascentMeters) },
+            routes = routes.map { RouteEntry(it.id, outlineOf(it), it.distanceMeters, it.ascentMeters) },
             sessions = sessions.map { SessionEntry(it.id, it.title, it.startedAtText(DateFormat.getDateInstance()), it.minutes()) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeContent())
@@ -145,7 +149,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun openSession(id: Long) = launchReporting {
         val session = database.sessions().find(id) ?: return@launchReporting
         val startedAt = session.startedAtText(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT))
-        navigateTo(HomeDestination.Session(id, session.title, startedAt, database.sessions().recordedSamples(id)))
+        val samples = database.sessions().recordedSamples(id)
+        navigateTo(HomeDestination.Session(id, session.title, startedAt, samples, session.ftpWatts))
     }
 
     fun rideWorkout(plan: HomeDestination.WorkoutPlan, settings: RiderSettings) =
@@ -217,6 +222,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         onStaged()
     }
 
+    private suspend fun outlineOf(row: RouteEntity): Route = routeOutlines.getOrPut(row.id) {
+        val points = requireNotNull(database.routes().load(row.id)).points
+        val stride = points.size / OUTLINE_POINTS + 1
+        Route(row.name, points.filterIndexed { index, _ -> index % stride == 0 || index == points.lastIndex })
+    }
+
     private suspend fun currentSettings(): RiderSettings? = database.riderSettings().observeSettings().first()
 
     private fun startRide(
@@ -270,6 +281,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 }
+
+private const val OUTLINE_POINTS = 80
 
 private fun SessionEntity.startedAtText(format: DateFormat): String = format.format(Date(startedAtMs))
 

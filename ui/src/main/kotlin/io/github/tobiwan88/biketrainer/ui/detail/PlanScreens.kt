@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,7 +19,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.tobiwan88.biketrainer.domain.Route
-import io.github.tobiwan88.biketrainer.domain.StepTarget
 import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
 import io.github.tobiwan88.biketrainer.ui.R
@@ -32,12 +30,12 @@ import io.github.tobiwan88.biketrainer.ui.component.Figure
 import io.github.tobiwan88.biketrainer.ui.component.FigureGrid
 import io.github.tobiwan88.biketrainer.ui.component.Page
 import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
+import io.github.tobiwan88.biketrainer.ui.component.describe
 import io.github.tobiwan88.biketrainer.ui.component.toClock
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
 import io.github.tobiwan88.biketrainer.ui.home.Quiet
 import io.github.tobiwan88.biketrainer.ui.theme.NumberStyle
 import io.github.tobiwan88.biketrainer.ui.theme.TrainingZone
-import kotlin.math.roundToInt
 
 /** [delete] is null for the built-in workout. */
 class PlanActions(val start: () -> Unit, val delete: (() -> Unit)?, val back: () -> Unit)
@@ -62,7 +60,7 @@ fun RoutePlanScreen(route: Route, trainerDifficultyPercent: Int, trainerName: St
         )
         LabelledChart(
             title = stringResource(R.string.elevation),
-            highest = stringResource(R.string.highest_m, route.points.maxOf { it.elevationMeters }.toDecimals(0)),
+            scale = stringResource(R.string.highest_m, route.points.maxOf { it.elevationMeters }.toDecimals(0)),
             end = stringResource(R.string.kilometers, distance),
             height = 160.dp,
         ) { ElevationProfile(route, it) }
@@ -112,19 +110,9 @@ private fun BlockRow(block: RepeatedBlock, ftpWatts: Int) {
 private fun StepLine(step: WorkoutStep, ftpWatts: Int) {
     val zone = TrainingZone.of(step.target)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.size(width = 6.dp, height = 28.dp).background(zone.color, RoundedCornerShape(3.dp))) {}
+        Row(Modifier.size(width = 6.dp, height = 28.dp).background(zone.color)) {}
         Text(step.duration.toClock(), Modifier.weight(0.8f), style = NumberStyle, fontSize = 22.sp)
         Text(step.target.describe(ftpWatts), Modifier.weight(1.4f), style = NumberStyle, fontSize = 22.sp)
         Row(Modifier.weight(1.2f)) { Quiet(stringResource(zone.label)) }
-    }
-}
-
-@Composable
-private fun StepTarget.describe(ftpWatts: Int): String = when (this) {
-    StepTarget.FreeRide -> stringResource(R.string.free)
-    is StepTarget.FtpPercent -> {
-        val from = (ftpWatts * start / 100).roundToInt()
-        val to = (ftpWatts * end / 100).roundToInt()
-        if (from == to) stringResource(R.string.watts, from) else stringResource(R.string.watts_range, from, to)
     }
 }
