@@ -197,7 +197,7 @@ private fun StepEditor(step: WorkoutStep, change: (WorkoutStep) -> Unit) {
         less = { change(step.copy(duration = step.duration.stepped(-1))) },
         more = { change(step.copy(duration = step.duration.stepped(1))) },
     )
-    val target = step.target as? StepTarget.FtpPercent ?: return Quiet(stringResource(R.string.ride_as_you_like))
+    val target = step.target as? StepTarget.FtpPercent ?: return Quiet(stringResource(R.string.free_ride))
     val isRamp = target.start != target.end
     if (isRamp) {
         PercentStepper(R.string.from_ftp, target.start, avoid = target.end) {

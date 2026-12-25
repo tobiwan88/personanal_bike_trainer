@@ -78,7 +78,7 @@ fun SettingsScreen(settings: RiderSettings?, actions: SettingsActions) {
             TrainingGoal.FTP to stringResource(R.string.goal_ftp),
             TrainingGoal.FITNESS to stringResource(R.string.goal_fitness),
         )
-        ChoiceRow(goals, goal) { goal = it }
+        ChoiceRow(goals, goal, { goal = it })
         NumberField(R.string.rides_per_week, R.string.rides_per_week_hint, rides)
         NumberField(R.string.minutes_per_ride, R.string.minutes_per_ride_hint, minutes)
         Row(

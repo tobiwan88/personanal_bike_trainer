@@ -42,11 +42,15 @@ import io.github.tobiwan88.biketrainer.ui.home.TrainingPlan
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListActions
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutListScreen
+import io.github.tobiwan88.biketrainer.ui.ride.FreeRideActions
+import io.github.tobiwan88.biketrainer.ui.ride.FreeRideScreen
 import io.github.tobiwan88.biketrainer.ui.ride.RideActions
 import io.github.tobiwan88.biketrainer.ui.ride.RouteRideScreen
 import io.github.tobiwan88.biketrainer.ui.ride.WorkoutActions
 import io.github.tobiwan88.biketrainer.ui.ride.WorkoutRideScreen
 import io.github.tobiwan88.biketrainer.ui.theme.BikeTrainerTheme
+import io.github.tobiwan88.biketrainer.workout.FreeRideMode
+import io.github.tobiwan88.biketrainer.workout.FreeRideState
 import io.github.tobiwan88.biketrainer.workout.LoadState
 import io.github.tobiwan88.biketrainer.workout.WorkoutPlayback
 import io.github.tobiwan88.biketrainer.workout.WorkoutRideState
@@ -127,6 +131,34 @@ class ScreenshotTest {
     @Config(qualifiers = LANDSCAPE)
     fun routeRideLandscape() = capture("ride-route-landscape") { RouteRide() }
 
+    @Test fun freeRideGrade() = capture("ride-free-grade") { FreeRide(free.copy(chosenGradePercent = 5)) }
+
+    @Test fun freeRideWatts() = capture("ride-free-watts") { FreeRide(free.copy(mode = FreeRideMode.POWER)) }
+
+    @Test fun freeRideStart() = capture("ride-free-start") {
+        FreeRide(
+            FreeRideState(ftpWatts = 250, targetWatts = 130),
+            TrainerTelemetry(powerWatts = 0, cadenceRpm = 0.0, heartRateBpm = 88),
+        )
+    }
+
+    @Test fun freeRideSpinUp() = capture("ride-free-spin-up") {
+        FreeRide(
+            free.copy(mode = FreeRideMode.POWER, loadState = LoadState.CadenceProtection()),
+            riding.copy(powerWatts = 96, cadenceRpm = 38.0),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun freeRideLandscape() = capture("ride-free-landscape") { FreeRide(free.copy(chosenGradePercent = 5)) }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun freeRideSmallPhone() = capture("ride-free-small") {
+        FreeRide(free.copy(mode = FreeRideMode.POWER, clock = RideClock(84.minutes, standstill = Duration.ZERO, isPaused = true)))
+    }
+
     @Test fun home() = capture("home") {
         HomeScreen(
             HomeContent(
@@ -149,7 +181,7 @@ class ScreenshotTest {
                     SessionEntry(1, route.name, "20 Dec 2026", 71),
                 ),
             ),
-            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}),
+            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 
@@ -215,6 +247,18 @@ class ScreenshotTest {
         rideActions,
         WorkoutActions({}, {}),
     )
+
+    private val free = FreeRideState(
+        ftpWatts = 250,
+        targetWatts = 260,
+        clock = RideClock(24.minutes, standstill = Duration.ZERO),
+        distanceMeters = 11_300.0,
+        metersPerSecond = 6.4,
+    )
+
+    @Composable
+    private fun FreeRide(state: FreeRideState, telemetry: TrainerTelemetry = riding) =
+        FreeRideScreen(state, TrainerLink.READY, telemetry, rideActions, FreeRideActions({}, {}))
 
     @Composable
     private fun RouteRide() = RouteRideScreen(

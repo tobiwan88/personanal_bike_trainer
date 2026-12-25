@@ -49,6 +49,7 @@ import io.github.tobiwan88.biketrainer.ui.home.RouteEntry
 import io.github.tobiwan88.biketrainer.ui.home.SessionEntry
 import io.github.tobiwan88.biketrainer.ui.home.TrainingPlan
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
+import io.github.tobiwan88.biketrainer.workout.FreeRide
 import io.github.tobiwan88.biketrainer.workout.WorkoutRide
 import io.github.tobiwan88.biketrainer.workout.file.ErgParser
 import io.github.tobiwan88.biketrainer.workout.file.ZwoParser
@@ -239,15 +240,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun rideWorkout(plan: HomeDestination.WorkoutPlan, settings: RiderSettings) =
         startRide(plan.workout.name, settings, workoutId = plan.id, ftpTest = plan.ftpTest) { WorkoutRide(it, plan.workout, settings.ftpWatts) }
 
-    fun rideRoute(plan: HomeDestination.RoutePlan, settings: RiderSettings) {
-        val gradeSettings = GradeSettings(
-            difficultyPercent = settings.trainerDifficultyPercent,
-            smoothingMeters = settings.gradeSmoothingMeters,
-            maxGradePercent = settings.maxGradePercent,
-        )
+    fun rideRoute(plan: HomeDestination.RoutePlan, settings: RiderSettings) =
         startRide(plan.route.name, settings, routeId = plan.id) {
-            RouteRide(it, plan.route, settings.weightKg, gradeSettings)
+            RouteRide(it, plan.route, settings.weightKg, settings.gradeSettings())
         }
+
+    fun startFreeRide(settings: RiderSettings) = startRide(app.getString(R.string.free_ride), settings) {
+        FreeRide(it, settings.weightKg, settings.ftpWatts, settings.gradeSettings())
     }
 
     fun stopRide() = rides.stop()
@@ -370,6 +369,12 @@ private const val OUTLINE_POINTS = 80
 
 /** Anything shorter is a try-out, not training. */
 private val SHORTEST_RIDE = 10.minutes
+
+private fun RiderSettings.gradeSettings() = GradeSettings(
+    difficultyPercent = trainerDifficultyPercent,
+    smoothingMeters = gradeSmoothingMeters,
+    maxGradePercent = maxGradePercent,
+)
 
 private fun RideRow.toPastRide() =
     PastRide(Instant.ofEpochMilli(startedAtMs).atZone(ZoneId.systemDefault()).toLocalDate(), hardSeconds, effort)

@@ -73,6 +73,7 @@ class HomeActions(
     val openWorkouts: () -> Unit,
     val openRoute: (id: Long) -> Unit,
     val openSession: (id: Long) -> Unit,
+    val startFreeRide: () -> Unit,
 )
 
 @Composable
@@ -90,6 +91,9 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
             val trainerName = content.trainerName ?: stringResource(R.string.simulated_trainer)
             DeviceRow(stringResource(R.string.trainer), trainerName, actions.chooseTrainer)
             DeviceRow(stringResource(R.string.heart_rate), content.strapName ?: stringResource(R.string.none), actions.chooseStrap)
+            Column(Modifier.padding(top = 12.dp)) {
+                EntryRow(stringResource(R.string.free_ride), stringResource(R.string.free_ride_detail), actions.startFreeRide)
+            }
         }
         content.plan?.let { trainingPlan(it, actions) }
         section(R.string.workouts)

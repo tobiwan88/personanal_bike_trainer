@@ -13,18 +13,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** One of a few [choices] as equally wide buttons. */
 @Composable
-internal fun <T> ChoiceRow(choices: List<Pair<T, String>>, selected: T?, select: (T) -> Unit) {
+internal fun <T> ChoiceRow(choices: List<Pair<T, String>>, selected: T?, select: (T) -> Unit, height: Dp = 48.dp) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         choices.forEach { (value, label) ->
             val isSelected = value == selected
             val colors = MaterialTheme.colorScheme
             Button(
                 { select(value) },
-                Modifier.weight(1f).heightIn(min = 48.dp).semantics { this.selected = isSelected },
+                Modifier.weight(1f).heightIn(min = height).semantics { this.selected = isSelected },
                 shape = ButtonShape,
                 contentPadding = PaddingValues(horizontal = 4.dp),
                 colors = ButtonDefaults.buttonColors(

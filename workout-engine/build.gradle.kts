@@ -8,6 +8,7 @@ kotlin {
 
 dependencies {
     api(project(":domain"))
+    api(project(":gpx-sim"))
     testImplementation(libs.coroutines.test)
     testImplementation(libs.kotlin.test)
 }

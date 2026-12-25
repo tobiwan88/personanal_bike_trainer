@@ -29,7 +29,16 @@
     <string name="target_watts">target watts</string>
     <string name="no_target">no target</string>
     <string name="free">Free</string>
-    <string name="ride_as_you_like">Free ride</string>
+    <string name="free_ride">Free ride</string>
+    <string name="free_ride_detail">Set the grade or the watts yourself</string>
+    <string name="grade">Grade</string>
+    <string name="fixed_watts">Fixed watts</string>
+    <string name="grade_set">grade</string>
+    <string name="target">target</string>
+    <string name="less_grade">−1 %</string>
+    <string name="more_grade">+1 %</string>
+    <string name="less_watts">−10 W</string>
+    <string name="more_watts">+10 W</string>
     <string name="next_step">Then %1$s for %2$s</string>
     <string name="last_step">Last step</string>
     <string name="total_left">%1$s left</string>

@@ -13,14 +13,17 @@ data class GradeSettings(
         require(smoothingMeters > 0)
         require(maxGradePercent == null || maxGradePercent >= 0)
     }
+
+    /** What the trainer is asked for on a road of this grade. */
+    fun loadFor(gradePercent: Double): TrainerLoad.RoadGrade {
+        val scaled = gradePercent * difficultyPercent / 100
+        val limited = maxGradePercent?.let { scaled.coerceIn(-it, it) } ?: scaled
+        return TrainerLoad.RoadGrade(limited)
+    }
 }
 
 class GradeSimulation(private val route: Route, private val settings: GradeSettings = GradeSettings()) {
-    fun loadAt(distanceMeters: Double): TrainerLoad.RoadGrade {
-        val scaled = smoothedGradeAt(distanceMeters) * settings.difficultyPercent / 100
-        val limited = settings.maxGradePercent?.let { scaled.coerceIn(-it, it) } ?: scaled
-        return TrainerLoad.RoadGrade(limited)
-    }
+    fun loadAt(distanceMeters: Double) = settings.loadFor(smoothedGradeAt(distanceMeters))
 
     fun smoothedGradeAt(distanceMeters: Double): Double {
         val center = distanceMeters.coerceIn(route.points.first().distanceMeters, route.distanceMeters)

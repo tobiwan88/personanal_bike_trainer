@@ -7,10 +7,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tobiwan88.biketrainer.domain.TrainerTelemetry
 import io.github.tobiwan88.biketrainer.route.RouteRide
+import io.github.tobiwan88.biketrainer.ui.ride.FreeRideActions
+import io.github.tobiwan88.biketrainer.ui.ride.FreeRideScreen
 import io.github.tobiwan88.biketrainer.ui.ride.RideActions
 import io.github.tobiwan88.biketrainer.ui.ride.RouteRideScreen
 import io.github.tobiwan88.biketrainer.ui.ride.WorkoutActions
 import io.github.tobiwan88.biketrainer.ui.ride.WorkoutRideScreen
+import io.github.tobiwan88.biketrainer.workout.FreeRide
 import io.github.tobiwan88.biketrainer.workout.WorkoutRide
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
@@ -31,6 +34,10 @@ fun ActiveRideRoute(activeRide: ActiveRide, stop: () -> Unit) {
         is RouteRide -> {
             val state by ride.state.collectAsStateWithLifecycle()
             RouteRideScreen(state, link, telemetry, actions)
+        }
+        is FreeRide -> {
+            val state by ride.state.collectAsStateWithLifecycle()
+            FreeRideScreen(state, link, telemetry, actions, FreeRideActions(ride::select, ride::adjust))
         }
     }
 }

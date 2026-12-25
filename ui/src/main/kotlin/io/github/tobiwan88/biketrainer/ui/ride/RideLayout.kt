@@ -110,6 +110,23 @@ internal fun ControlRow(content: @Composable RowScope.() -> Unit) = Row(
     content,
 )
 
+/** Less and more around the current value. */
+@Composable
+internal fun AdjustRow(
+    lessLabel: String,
+    moreLabel: String,
+    value: String,
+    label: String,
+    adjust: (direction: Int) -> Unit,
+) = ControlRow {
+    QuietButton(lessLabel, Modifier.weight(1f)) { adjust(-1) }
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.headlineSmall)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+    QuietButton(moreLabel, Modifier.weight(1f)) { adjust(1) }
+}
+
 @Composable
 internal fun HaltedControls(clock: RideClock, actions: RideActions) {
     var isArmed by remember { mutableStateOf(false) }

@@ -69,7 +69,7 @@ fun WorkoutListScreen(content: HomeContent, actions: WorkoutListActions) {
                     45 to stringResource(R.string.up_to_minutes, 45),
                     60 to stringResource(R.string.up_to_minutes, 60),
                 )
-                Row(Modifier.padding(top = 12.dp)) { ChoiceRow(lengths, longest) { longest = it } }
+                Row(Modifier.padding(top = 12.dp)) { ChoiceRow(lengths, longest, { longest = it }) }
             }
         }
         group(R.string.recently_ridden, recent, actions)

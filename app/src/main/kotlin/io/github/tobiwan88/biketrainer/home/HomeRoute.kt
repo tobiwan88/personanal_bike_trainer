@@ -56,7 +56,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
     }
 
     when (val current = destination) {
-        HomeDestination.Overview -> OverviewRoute(viewModel, content)
+        HomeDestination.Overview -> OverviewRoute(viewModel, content, settings)
         HomeDestination.Workouts -> WorkoutListRoute(viewModel, content, toOverview)
         is HomeDestination.Editor -> WorkoutEditorScreen(
             current.name,
@@ -113,7 +113,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
 }
 
 @Composable
-private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent) {
+private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent, settings: RiderSettings) {
     val importPicker = rememberLauncherForActivityResult(OpenDocument()) { it?.let(viewModel::importFile) }
     HomeScreen(
         content,
@@ -127,6 +127,7 @@ private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent) {
             openWorkouts = { viewModel.navigateTo(HomeDestination.Workouts) },
             openRoute = viewModel::openRoute,
             openSession = viewModel::openSession,
+            startFreeRide = { viewModel.startFreeRide(settings) },
         ),
     )
 }
