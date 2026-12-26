@@ -1,6 +1,12 @@
 package io.github.tobiwan88.velopace.ride
 
+import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.app.Application
+import android.content.ComponentName
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.database.SQLException
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.ftms.FtmsTrainer
@@ -26,6 +32,7 @@ import org.junit.After
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -41,7 +48,7 @@ class RideControllerTest {
     fun endRides() = scope.cancel()
 
     @Test
-    fun `a ride started during the startup recovery waits for it`() = runBlocking {
+    fun `a ride started during the startup recovery waits for it`(): Unit = runBlocking {
         val interrupted = sessions.addOpen(SampleStart)
         val recovery = CompletableDeferred<Unit>()
         val controller = controller(
@@ -61,7 +68,47 @@ class RideControllerTest {
         assertEquals(SampleStart, sessions.find(interrupted)?.endedAtMs)
     }
 
-    private fun controller(sessions: SessionDao) = RideController(app, sessions, scope)
+    @Test
+    fun `a ride whose service cannot start leaves no open session behind`(): Unit = runBlocking {
+        shadowOf(app).grantPermissions(BLUETOOTH_CONNECT)
+        val context = object : ContextWrapper(app) {
+            override fun startForegroundService(service: Intent): ComponentName =
+                throw IllegalStateException("Not allowed from the background")
+        }
+        val closed = CompletableDeferred<Unit>()
+        val controller = controller(
+            object : SessionDao by sessions {
+                override suspend fun closeOpenSessions() {
+                    sessions.closeOpenSessions()
+                    closed.complete(Unit)
+                }
+            },
+            context,
+        )
+
+        controller.start(freeRide(), session())
+        withTimeout(Timeout) { closed.await() }
+        controller.awaitEnd()
+
+        assertNull(sessions.find(1))
+    }
+
+    @Test
+    fun `a ride that cannot be saved still ends`(): Unit = runBlocking {
+        val controller = controller(
+            object : SessionDao by sessions {
+                override suspend fun closeOpenSessions() = throw SQLException("Disk full")
+            },
+        )
+        controller.start(freeRide(), session())
+        controller.awaitRiding()
+
+        controller.stop()
+
+        controller.awaitEnd()
+    }
+
+    private fun controller(sessions: SessionDao, context: Context = app) = RideController(context, sessions, scope)
 
     private fun freeRide(): ActiveRide {
         val settings = RiderSettings(ftpWatts = 230, weightKg = 72.0)
@@ -79,6 +126,8 @@ class RideControllerTest {
     }
 
     private suspend fun RideController.awaitRiding() = withTimeout(Timeout) { active.first { it != null } }
+
+    private suspend fun RideController.awaitEnd() = withTimeout(Timeout) { active.first { it == null } }
 
     private companion object {
         const val SampleStart = 1_700_000_000_000

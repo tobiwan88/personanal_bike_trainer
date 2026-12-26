@@ -158,6 +158,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch { rides.finishedSessions.collect(::openSession) }
+        viewModelScope.launch { rides.failures.collect { messageQueue.send(app.getString(R.string.ride_failed)) } }
     }
 
     /** To be run only while the app is in front. */

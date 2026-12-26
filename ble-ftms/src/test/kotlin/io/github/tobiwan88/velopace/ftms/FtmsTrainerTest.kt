@@ -6,11 +6,13 @@ import io.github.tobiwan88.velopace.domain.TrainerLoad
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +51,19 @@ class FtmsTrainerTest {
         assertEquals(1, trainer.connections)
         assertEquals(power(200), trainer.requests.last())
         assertEquals(TrainerCapabilities(), ride.capabilities.value)
+    }
+
+    @Test
+    fun `a failure nobody expected releases the resistance on its way out`() = runTest {
+        val connection = backgroundScope.async { runCatching { ride.stayConnected() } }
+        advanceTimeBy(1.seconds)
+        apply(TrainerLoad.TargetPower(200))
+
+        trainer.isBroken = true
+        advanceTimeBy(1.seconds)
+
+        assertIs<IllegalStateException>(connection.await().exceptionOrNull())
+        assertEquals(FLAT_ROAD, trainer.requests.last())
     }
 
     @Test
@@ -358,6 +373,7 @@ private class ScriptedTrainer : FtmsTransport {
     var garbled = false
     var readDuration = Duration.ZERO
     var failsReads = false
+    var isBroken = false
     private val refusals = mutableMapOf<Int, Pair<Int, (List<Int>) -> Boolean>>()
 
     fun refuse(opcode: Int, result: Int, only: (List<Int>) -> Boolean = { true }) {
@@ -375,6 +391,7 @@ private class ScriptedTrainer : FtmsTransport {
         override val indoorBikeData: Flow<ByteArray> = flow {
             while (true) {
                 delay(250.milliseconds)
+                check(!isBroken) { "Unexpected" }
                 // Power only: speed absent, instantaneous power 150 W.
                 emit(byteArrayOf(0x41, 0x00, 0x96.toByte(), 0x00))
             }

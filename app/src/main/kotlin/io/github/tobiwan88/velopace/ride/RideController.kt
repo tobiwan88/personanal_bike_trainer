@@ -27,6 +27,7 @@ import io.github.tobiwan88.velopace.workout.isQuietMoment
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -105,6 +106,9 @@ class RideController(
     private val mutableFinishedSessions = MutableSharedFlow<Long>(extraBufferCapacity = 1)
     val finishedSessions: SharedFlow<Long> = mutableFinishedSessions.asSharedFlow()
 
+    private val mutableFailures = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val failures: SharedFlow<Unit> = mutableFailures.asSharedFlow()
+
     private val intervalSounds = IntervalSounds(context)
 
     /** Of the rides the app was killed in. A job of its own, as starting or stopping a ride must not cancel it. */
@@ -116,24 +120,38 @@ class RideController(
         rideJob = scope.launch {
             previousJob?.cancelAndJoin()
             recovery.join()
-            val sessionId = sessions.insert(session)
-            mutableActive.value = activeRide
-            startServiceIfPermitted()
             try {
-                rideAndRecord(activeRide, sessionId)
-            } finally {
-                withContext(NonCancellable) {
-                    sessions.closeOpenSessions()
-                    saveResult(activeRide.ride, sessionId)
-                }
-                mutableFinishedSessions.tryEmit(sessionId)
-                mutableActive.value = null
+                recordSession(activeRide, session)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("RideController", "Ride ended by a failure", e)
+                mutableFailures.tryEmit(Unit)
             }
         }
     }
 
     fun stop() {
         rideJob?.cancel()
+    }
+
+    private suspend fun recordSession(activeRide: ActiveRide, session: SessionEntity) {
+        val sessionId = sessions.insert(session)
+        try {
+            mutableActive.value = activeRide
+            startServiceIfPermitted()
+            rideAndRecord(activeRide, sessionId)
+        } finally {
+            try {
+                withContext(NonCancellable) {
+                    sessions.closeOpenSessions()
+                    saveResult(activeRide.ride, sessionId)
+                }
+                mutableFinishedSessions.tryEmit(sessionId)
+            } finally {
+                mutableActive.value = null
+            }
+        }
     }
 
     /** Of an FTP test whether it was completed, of any other workout how its hard parts went. */

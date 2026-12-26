@@ -140,6 +140,7 @@
     <string name="export_fit">Export .fit file</string>
     <string name="imported_ride">%1$s · imported</string>
     <string name="already_in_history">This ride is already in your history.</string>
+    <string name="ride_failed">An error ended the ride.</string>
     <string name="imported_count">%1$d imported</string>
     <string name="known_count">%1$d already there</string>
     <string name="failed_count">%1$d failed, first %2$s</string>

@@ -9,7 +9,6 @@ import io.github.tobiwan88.velopace.gatt.ReconnectBackoff
 import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -64,9 +63,10 @@ class RemoteTrainer(
                         requestedLoad.value = TrainerLoad.Free
                         retryDelay = null
                         exchangeUntilLost(session)
-                    } catch (cancellation: CancellationException) {
-                        withContext(NonCancellable) { releaseBeforeDisconnect(session) }
-                        throw cancellation
+                    } catch (failure: Throwable) {
+                        // A loss is retried, and the next connection releases first thing. Anything else ends here.
+                        if (failure !is IOException) withContext(NonCancellable) { releaseBeforeDisconnect(session) }
+                        throw failure
                     }
                 }
             } catch (loss: IOException) {
