@@ -1,6 +1,7 @@
 package io.github.tobiwan88.velopace.storage.workout
 
 import androidx.room3.ColumnInfo
+import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.PrimaryKey
@@ -28,4 +29,11 @@ data class WorkoutStepEntity(
     /** Both FTP columns are null for a free-ride step. */
     @ColumnInfo("start_ftp_percent") val startFtpPercent: Double?,
     @ColumnInfo("end_ftp_percent") val endFtpPercent: Double?,
+)
+
+/** A step together with what its workout is called and filed under. */
+data class NamedStepRow(
+    val name: String,
+    val folder: String?,
+    @Embedded val step: WorkoutStepEntity,
 )

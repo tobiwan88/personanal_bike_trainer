@@ -14,7 +14,6 @@ import io.github.tobiwan88.velopace.domain.InputException
 import io.github.tobiwan88.velopace.domain.Problem
 import io.github.tobiwan88.velopace.domain.Ride
 import io.github.tobiwan88.velopace.domain.RiderSettings
-import io.github.tobiwan88.velopace.domain.Route
 import io.github.tobiwan88.velopace.domain.Trainer
 import io.github.tobiwan88.velopace.domain.TrainingPlan
 import io.github.tobiwan88.velopace.domain.TrainingWeek
@@ -33,18 +32,15 @@ import io.github.tobiwan88.velopace.route.RouteRide
 import io.github.tobiwan88.velopace.simulator.SimulatedFtmsTransport
 import io.github.tobiwan88.velopace.storage.backup.DatabaseBackup
 import io.github.tobiwan88.velopace.storage.plan.savePlan
-import io.github.tobiwan88.velopace.storage.route.RouteEntity
 import io.github.tobiwan88.velopace.storage.route.add
 import io.github.tobiwan88.velopace.storage.route.load
 import io.github.tobiwan88.velopace.storage.session.SessionEntity
 import io.github.tobiwan88.velopace.storage.session.observeBestWatts
-import io.github.tobiwan88.velopace.storage.session.profilePercents
 import io.github.tobiwan88.velopace.storage.session.recordedSamples
 import io.github.tobiwan88.velopace.storage.settings.CheckInEntity
 import io.github.tobiwan88.velopace.storage.settings.observeFtpHistory
 import io.github.tobiwan88.velopace.storage.settings.observeSettings
 import io.github.tobiwan88.velopace.storage.workout.add
-import io.github.tobiwan88.velopace.storage.workout.load
 import io.github.tobiwan88.velopace.storage.workout.update
 import io.github.tobiwan88.velopace.training.TrainingState
 import io.github.tobiwan88.velopace.training.WorkoutIntensity
@@ -59,8 +55,6 @@ import io.github.tobiwan88.velopace.ui.home.DeviceSearch
 import io.github.tobiwan88.velopace.ui.home.HealthSetting
 import io.github.tobiwan88.velopace.ui.home.HomeContent
 import io.github.tobiwan88.velopace.ui.home.NearbyDevice
-import io.github.tobiwan88.velopace.ui.home.RouteEntry
-import io.github.tobiwan88.velopace.ui.home.SessionEntry
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
 import io.github.tobiwan88.velopace.ui.progress.ProgressContent
 import io.github.tobiwan88.velopace.workout.FreeRide
@@ -89,9 +83,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.text.DateFormat
 import java.time.LocalDate
-import java.util.Date
 import kotlin.time.Duration.Companion.milliseconds
 
 sealed interface SettingsState {
@@ -111,9 +103,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val healthConnect = HealthConnect.of(application)
     private val health = MutableStateFlow(healthConnect.current())
     private var readingHealth: Job? = null
-
-    /** Imported routes never change, so their thumbnails are only read once. */
-    private val routeOutlines = mutableMapOf<Long, Route>()
 
     /** Keeps a double tap on save from storing a new workout twice. */
     private var saving: Job? = null
@@ -141,26 +130,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val training: StateFlow<TrainingState?> = database.observeTraining(currentDay, health.map { it.data })
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
+    private val lists = OverviewLists(database)
+
     private val overview: Flow<HomeContent> = combine(
         devices.trainer.device,
         devices.strap.device,
-        database.workouts().observeAll(),
-        database.routes().observeAll(),
-        database.sessions().observeFinished(),
+        lists.workouts,
+        lists.routes,
+        lists.sessions,
     ) { trainer, strap, workouts, routes, sessions ->
-        val date = DateFormat.getDateInstance()
-        HomeContent(
-            trainerName = trainer?.name,
-            strapName = strap?.name,
-            workouts = workouts.mapNotNull { row ->
-                database.workouts().load(row.id)?.let { WorkoutEntry(row.id, it, folder = row.folder) }
-            },
-            routes = routes.map { RouteEntry(it.id, outlineOf(it), it.distanceMeters, it.ascentMeters) },
-            sessions = sessions.map {
-                val minutes = (it.endedAtMs - it.startedAtMs).milliseconds.inWholeMinutes
-                SessionEntry(it.id, it.title, date.format(Date(it.startedAtMs)), minutes, it.profilePercents())
-            },
-        )
+        HomeContent(trainer?.name, strap?.name, workouts, routes, sessions)
     }.flowOn(Dispatchers.Default)
 
     private val catalogue = WorkoutCatalogue.workouts.map { WorkoutEntry(null, it.workout, kind = it.kind) }
@@ -419,12 +398,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    private suspend fun outlineOf(row: RouteEntity): Route = routeOutlines.getOrPut(row.id) {
-        val points = requireNotNull(database.routes().load(row.id)).points
-        val stride = points.size / OUTLINE_POINTS + 1
-        Route(row.name, points.filterIndexed { index, _ -> index % stride == 0 || index == points.lastIndex })
-    }
-
     private suspend fun currentSettings(): RiderSettings? = database.riderSettings().observeSettings().first()
 
     private fun startRide(
@@ -474,7 +447,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
 }
 
-private const val OUTLINE_POINTS = 80
 private const val WEEKS_A_YEAR = 52
 
 private fun RiderSettings.gradeSettings() = GradeSettings(

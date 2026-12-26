@@ -26,7 +26,11 @@ sealed interface WorkoutBlock {
 
 fun List<WorkoutBlock>.toWorkout(name: String): Workout = Workout(name, flatMap { it.steps })
 
-/** Finds repeated efforts, so that editing changes them all at once. */
+/**
+ * The workout as the editor shows it, so that a change applies to every effort at once: an effort and an
+ * easier rest that repeat are [WorkoutBlock.Intervals], all else stays single steps. The preview groups
+ * differently, see [foldRepeats].
+ */
 fun Workout.toBlocks(): List<WorkoutBlock> {
     val blocks = mutableListOf<WorkoutBlock>()
     var index = 0

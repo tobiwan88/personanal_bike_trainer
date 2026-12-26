@@ -41,14 +41,12 @@ interface WorkoutDao {
     @Query("UPDATE workouts SET folder = :to WHERE folder = :from")
     suspend fun moveAll(from: String, to: String?)
 
-    @Query("SELECT * FROM workouts ORDER BY name")
-    fun observeAll(): Flow<List<WorkoutEntity>>
-
-    @Query("SELECT * FROM workouts WHERE id = :workoutId")
-    suspend fun find(workoutId: Long): WorkoutEntity?
-
-    @Query("SELECT * FROM workout_steps WHERE workout_id = :workoutId ORDER BY step_index")
-    suspend fun steps(workoutId: Long): List<WorkoutStepEntity>
+    /** One statement for all of them, so that no workout is seen with another state's steps. */
+    @Query(
+        "SELECT workouts.name, workouts.folder, workout_steps.* FROM workouts " +
+            "JOIN workout_steps ON workout_id = id ORDER BY workouts.name, workout_id, step_index",
+    )
+    fun observeSteps(): Flow<List<NamedStepRow>>
 
     @Query("DELETE FROM workouts WHERE id = :workoutId")
     suspend fun delete(workoutId: Long)

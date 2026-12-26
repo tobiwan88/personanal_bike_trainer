@@ -37,10 +37,11 @@ import io.github.tobiwan88.velopace.storage.settings.RiderSettingsEntity
 import io.github.tobiwan88.velopace.storage.settings.observeFtpHistory
 import io.github.tobiwan88.velopace.storage.settings.observeSettings
 import io.github.tobiwan88.velopace.storage.settings.saveSettings
+import io.github.tobiwan88.velopace.storage.workout.StoredWorkout
 import io.github.tobiwan88.velopace.storage.workout.WorkoutEntity
 import io.github.tobiwan88.velopace.storage.workout.WorkoutStepEntity
 import io.github.tobiwan88.velopace.storage.workout.add
-import io.github.tobiwan88.velopace.storage.workout.load
+import io.github.tobiwan88.velopace.storage.workout.observeWorkouts
 import io.github.tobiwan88.velopace.storage.workout.update
 import java.time.LocalDate
 import java.time.ZoneId
@@ -66,6 +67,27 @@ class TrainingDatabaseTest {
 
     @AfterTest
     fun close() = database.close()
+
+    @Test
+    fun `workouts come by name, each with its own steps in order`() = runBlocking {
+        val long = Workout("B", List(12) { WorkoutStep((it + 1).minutes, StepTarget.FtpPercent(50.0 + it)) })
+        val short = Workout("A", listOf(WorkoutStep(5.minutes, StepTarget.FreeRide)))
+        val first = database.workouts().add(long, importedAtMs = 0)
+        val second = database.workouts().add(short, importedAtMs = 0)
+        val namesake = database.workouts().add(long, importedAtMs = 0)
+
+        assertEquals(
+            listOf(
+                StoredWorkout(second, null, short),
+                StoredWorkout(first, null, long),
+                StoredWorkout(namesake, null, long),
+            ),
+            database.workouts().observeWorkouts().first(),
+        )
+    }
+
+    private suspend fun stored(workoutId: Long): StoredWorkout =
+        database.workouts().observeWorkouts().first().single { it.id == workoutId }
 
     @Test
     fun `deleting a session deletes its samples`() = runBlocking {
@@ -151,7 +173,7 @@ class TrainingDatabaseTest {
         )
         val route = Route("Hill", listOf(RoutePoint(47.0, 8.0, 0.0, 400.0), RoutePoint(47.1, 8.0, 100.0, 410.0)))
 
-        assertEquals(workout, database.workouts().load(database.workouts().add(workout, importedAtMs = 0)))
+        assertEquals(workout, stored(database.workouts().add(workout, importedAtMs = 0)).workout)
         assertEquals(route, database.routes().load(database.routes().add(route, importedAtMs = 0)))
     }
 
@@ -164,7 +186,7 @@ class TrainingDatabaseTest {
 
         database.workouts().update(workoutId, after)
 
-        assertEquals(after, database.workouts().load(workoutId))
+        assertEquals(after, stored(workoutId).workout)
         assertEquals(workoutId, database.sessions().find(sessionId)?.workoutId)
     }
 
@@ -173,7 +195,7 @@ class TrainingDatabaseTest {
         val workout = Workout("Openers", listOf(WorkoutStep(1.minutes, StepTarget.FreeRide)))
         val first = database.workouts().add(workout, importedAtMs = 0)
         val second = database.workouts().add(workout, importedAtMs = 0)
-        suspend fun folders() = listOf(first, second).map { database.workouts().find(it)?.folder }
+        suspend fun folders() = listOf(first, second).map { stored(it).folder }
 
         database.workouts().move(first, "Winter")
         database.workouts().move(second, "Race")
@@ -185,7 +207,7 @@ class TrainingDatabaseTest {
 
         database.workouts().moveAll("Base", null)
         assertEquals(listOf(null, "Race"), folders())
-        assertEquals("Edited", database.workouts().load(first)?.name)
+        assertEquals("Edited", stored(first).workout.name)
 
         database.workouts().move(second, null)
         assertEquals(listOf(null, null), folders())
@@ -478,8 +500,8 @@ class TrainingDatabaseTest {
 
         database = TrainingDatabase.open(context)
 
-        assertEquals(workout, database.workouts().load(workoutId))
-        assertNull(database.workouts().find(workoutId)?.folder)
+        assertEquals(workout, stored(workoutId).workout)
+        assertNull(stored(workoutId).folder)
     }
 
     @Test

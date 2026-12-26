@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +48,8 @@ import io.github.tobiwan88.velopace.ui.home.Quiet
 import io.github.tobiwan88.velopace.ui.home.ValueRow
 import io.github.tobiwan88.velopace.ui.theme.NumberStyle
 import io.github.tobiwan88.velopace.ui.theme.TrainingZone
+import io.github.tobiwan88.velopace.workout.RepeatedSteps
+import io.github.tobiwan88.velopace.workout.foldRepeats
 import kotlin.math.roundToInt
 
 /** [delete] is null for built-in workouts, [edit] where there is nothing to edit. */
@@ -75,7 +78,8 @@ fun WorkoutPlanScreen(
         folder?.let { FolderRow(it) }
         WorkoutProfile(workout, Modifier.fillMaxWidth().height(140.dp))
         val targetFtpWatts = (ftpWatts * intensityPercent / 100.0).roundToInt()
-        Column { workout.repeatedBlocks().forEach { BlockRow(it, targetFtpWatts) } }
+        val repeats = remember(workout) { workout.foldRepeats() }
+        Column { repeats.forEach { RepeatRow(it, targetFtpWatts) } }
     }
 
 @Composable
@@ -139,30 +143,13 @@ private fun PlanPage(title: String, trainerName: String?, actions: PlanActions, 
     },
 ) { content() }
 
-internal data class RepeatedBlock(val steps: List<WorkoutStep>, val repetitions: Int)
-
-/** Folds direct repetitions of one or two steps, such as intervals, into a single block. */
-internal fun Workout.repeatedBlocks(): List<RepeatedBlock> {
-    val blocks = mutableListOf<RepeatedBlock>()
-    var rest = steps
-    while (rest.isNotEmpty()) {
-        val block = listOf(2, 1)
-            .map { size -> RepeatedBlock(rest.take(size), rest.chunked(size).takeWhile { it == rest.take(size) }.size) }
-            .firstOrNull { it.repetitions > 1 }
-            ?: RepeatedBlock(rest.take(1), 1)
-        blocks += block
-        rest = rest.drop(block.steps.size * block.repetitions)
-    }
-    return blocks
-}
-
 @Composable
-private fun BlockRow(block: RepeatedBlock, ftpWatts: Int) {
+private fun RepeatRow(repeat: RepeatedSteps, ftpWatts: Int) {
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) { block.steps.forEach { StepLine(it, ftpWatts) } }
-            val repetitions = if (block.repetitions > 1) stringResource(R.string.times, block.repetitions) else ""
-            Text(repetitions, Modifier.width(48.dp), style = NumberStyle, fontSize = 28.sp, textAlign = TextAlign.End)
+            Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) { repeat.steps.forEach { StepLine(it, ftpWatts) } }
+            val times = if (repeat.times > 1) stringResource(R.string.times, repeat.times) else ""
+            Text(times, Modifier.width(48.dp), style = NumberStyle, fontSize = 28.sp, textAlign = TextAlign.End)
         }
         HorizontalDivider()
     }
