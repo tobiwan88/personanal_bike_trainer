@@ -1,4 +1,4 @@
-First release.
+Early preview.
 
 • Workouts scaled to your FTP, your own workouts, FTP tests
 • Daily suggestion, 4–6 week plan, changes only if you accept

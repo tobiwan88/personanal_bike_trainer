@@ -41,7 +41,7 @@ kotlin {
 }
 
 android {
-    namespace = "io.github.tobiwan88.biketrainer.ui"
+    namespace = "io.github.tobiwan88.velopace.ui"
     compileSdk = libs.versions.compile.sdk.get().toInt()
 
     defaultConfig {

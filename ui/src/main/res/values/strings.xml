@@ -85,7 +85,7 @@
     <string name="less" translatable="false">−5 %</string>
     <string name="more" translatable="false">+5 %</string>
 
-    <string name="app_title" translatable="false">Bike Trainer</string>
+    <string name="app_title" translatable="false">VeloPace</string>
     <string name="trainer">Trainer</string>
     <string name="simulated_trainer">Simulated trainer</string>
     <string name="workouts">Workouts</string>
@@ -222,7 +222,7 @@
     <string name="map_data_detail">Maps come from OpenFreeMap, built with OpenMapTiles from OpenStreetMap data, which is available under the Open Database License (ODbL).</string>
     <string name="elevation_data_detail">The hill shading of the topo view uses terrain tiles from Mapterhorn, built from open elevation data. Its sources and their licences are listed at mapterhorn.com/attribution.</string>
     <string name="licences">Licences</string>
-    <string name="licence_app" translatable="false">Bike Trainer</string>
+    <string name="licence_app" translatable="false">VeloPace</string>
     <string name="licence_libraries">Android and Java libraries</string>
     <string name="licence_maplibre">MapLibre map library</string>
     <string name="licence_font">Roboto Condensed font</string>
@@ -457,7 +457,7 @@
     <string name="problem_step_duration">A workout step needs a positive duration</string>
     <string name="problem_backup_damaged">Backup is damaged</string>
     <string name="problem_backup_unsupported">Backup schema %1$d is not supported</string>
-    <string name="problem_backup_foreign">File is not a Bike Trainer backup</string>
+    <string name="problem_backup_foreign">File is not a VeloPace backup</string>
     <string name="problem_bluetooth_off">Bluetooth is turned off</string>
     <string name="problem_bluetooth_scan">Scan failed with code %1$d</string>
     <string name="problem_bluetooth">Bluetooth search failed</string>

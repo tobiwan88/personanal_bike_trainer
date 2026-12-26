@@ -7,7 +7,7 @@ kotlin {
 }
 
 android {
-    namespace = "io.github.tobiwan88.biketrainer.simulator"
+    namespace = "io.github.tobiwan88.velopace.simulator"
     compileSdk = libs.versions.compile.sdk.get().toInt()
 
     defaultConfig {

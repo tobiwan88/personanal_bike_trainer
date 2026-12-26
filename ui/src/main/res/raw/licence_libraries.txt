@@ -1,4 +1,4 @@
-Apache License 2.0 (full text under "Bike Trainer"):
+Apache License 2.0 (full text under "VeloPace"):
 Android Jetpack libraries, Guava and Error Prone, J2ObjC annotations: The Android Open Source Project and Google.
 Kotlin, kotlinx.coroutines, kotlinx.serialization, JetBrains annotations: JetBrains s.r.o.
 OkHttp, Okio: Square, Inc.

@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "bike-trainer"
+rootProject.name = "velopace"
 
 include(
     ":app",

@@ -20,15 +20,15 @@ androidComponents.onVariants { variant ->
 }
 
 android {
-    namespace = "io.github.tobiwan88.biketrainer"
+    namespace = "io.github.tobiwan88.velopace"
     compileSdk = libs.versions.compile.sdk.get().toInt()
 
     defaultConfig {
-        applicationId = "io.github.tobiwan88.biketrainer"
+        applicationId = "io.github.tobiwan88.velopace"
         minSdk = libs.versions.min.sdk.get().toInt()
         targetSdk = libs.versions.compile.sdk.get().toInt()
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "0.1.0"
     }
 
     // The map library's native code is most of the download, so each phone only gets its own.

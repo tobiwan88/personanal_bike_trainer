@@ -13,7 +13,7 @@ room3 {
 }
 
 android {
-    namespace = "io.github.tobiwan88.biketrainer.storage"
+    namespace = "io.github.tobiwan88.velopace.storage"
     compileSdk = libs.versions.compile.sdk.get().toInt()
 
     defaultConfig {

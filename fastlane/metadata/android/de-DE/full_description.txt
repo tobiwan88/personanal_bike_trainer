@@ -1,4 +1,4 @@
-Bike Trainer steuert deinen Smarttrainer über Bluetooth (FTMS): für strukturierte Workouts und Streckenfahrten. Alles bleibt auf deinem Handy: kein Konto, keine Werbung, kein Tracking.
+VeloPace steuert deinen Smarttrainer über Bluetooth (FTMS): für strukturierte Workouts und Streckenfahrten. Alles bleibt auf deinem Handy: kein Konto, keine Werbung, kein Tracking.
 
 Trainieren
 • Vorschlag für heute mit Begründung, aus deinem Ziel, deinen letzten Fahrten und deinem Befinden

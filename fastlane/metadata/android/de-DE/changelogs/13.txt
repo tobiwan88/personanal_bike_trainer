@@ -1,4 +1,4 @@
-Erste Version.
+Vorabversion.
 
 • Workouts nach deiner FTP, eigene Workouts, FTP-Tests
 • Tagesvorschlag, Plan über 4–6 Wochen, Änderungen nur mit Zustimmung

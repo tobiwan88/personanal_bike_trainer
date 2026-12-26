@@ -426,7 +426,7 @@
     <string name="problem_step_duration">Jeder Workout-Abschnitt braucht eine Dauer</string>
     <string name="problem_backup_damaged">Das Backup ist beschädigt</string>
     <string name="problem_backup_unsupported">Backup-Version %1$d wird nicht unterstützt</string>
-    <string name="problem_backup_foreign">Die Datei ist kein Bike-Trainer-Backup</string>
+    <string name="problem_backup_foreign">Die Datei ist kein VeloPace-Backup</string>
     <string name="problem_bluetooth_off">Bluetooth ist ausgeschaltet</string>
     <string name="problem_bluetooth_scan">Suche fehlgeschlagen, Code %1$d</string>
     <string name="problem_bluetooth">Bluetooth-Suche fehlgeschlagen</string>

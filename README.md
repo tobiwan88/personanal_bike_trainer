@@ -1,4 +1,4 @@
-# Bike Trainer
+# VeloPace
 
 Android app that rides workouts and GPX routes on a Bluetooth (FTMS) smart trainer. Local-first: no account, no tracking; the online map, its topo view and reading Health Connect are opt-in.
 

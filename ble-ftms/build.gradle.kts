@@ -7,7 +7,7 @@ kotlin {
 }
 
 android {
-    namespace = "io.github.tobiwan88.biketrainer.ftms"
+    namespace = "io.github.tobiwan88.velopace.ftms"
     compileSdk = libs.versions.compile.sdk.get().toInt()
 
     defaultConfig {
