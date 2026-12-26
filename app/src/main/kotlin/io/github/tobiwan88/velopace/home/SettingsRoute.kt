@@ -26,6 +26,7 @@ fun SettingsRoute(
 ) {
     val exportPicker = rememberLauncherForActivityResult(CreateDocument(BINARY_FILE)) { it?.let(viewModel::exportBackup) }
     val health by viewModel.healthSetting.collectAsStateWithLifecycle()
+    val sources = viewModel.sources.map { it.state.collectAsStateWithLifecycle().value }
     SettingsScreen(
         settings,
         SettingsActions(
@@ -38,6 +39,8 @@ fun SettingsRoute(
         ),
         IntensitySetting(intensity.chosen, intensity.comeback),
         health,
+        sources,
+        { viewModel.sources[it].fetch(settings) },
     )
 }
 

@@ -38,6 +38,7 @@ private enum class SettingsPage(val title: Int, val detail: Int?, val icon: Int,
     RIDE(R.string.ride_and_sounds, R.string.ride_and_sounds_detail, R.drawable.ic_bell, hasInput = true),
     ROUTES(R.string.routes_and_map, R.string.routes_and_map_detail, R.drawable.ic_route, hasInput = true),
     HEALTH(R.string.health_connect, R.string.health_menu_detail, R.drawable.ic_health),
+    SOURCE(R.string.garmin_title, R.string.source_detail, R.drawable.ic_health),
     BACKUP(R.string.backup, R.string.backup_detail, R.drawable.ic_backup),
     ABOUT(R.string.about, R.string.about_menu_detail, R.drawable.ic_info),
     WHATS_NEW(R.string.whats_new, null, R.drawable.ic_whats_new),
@@ -50,10 +51,13 @@ fun SettingsScreen(
     actions: SettingsActions,
     intensity: IntensitySetting = IntensitySetting(),
     health: HealthSetting = HealthSetting(),
+    sources: List<SourceSetting> = emptyList(),
+    fetch: (Int) -> Unit = {},
 ) {
     val resources = LocalResources.current
     val draft = rememberSettingsDraft(settings, intensity.percent)
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    var selected by rememberSaveable { mutableStateOf(0) }
     val menuScroll = rememberScrollState()
     val toMenu = { page = null }
     BackHandler(page != null, toMenu)
@@ -68,7 +72,7 @@ fun SettingsScreen(
     // A page of its own for each, or they would share how far they are scrolled.
     key(page) {
         Page(
-            title = stringResource(page?.title ?: R.string.settings),
+            title = stringResource(if (page == SettingsPage.SOURCE) sources[selected].title else page?.title ?: R.string.settings),
             onBack = if (page == null) actions.back else toMenu,
             bottomAction = {
                 if (page?.hasInput == true || isChanged) {
@@ -82,12 +86,13 @@ fun SettingsScreen(
             scroll = if (page == null) menuScroll else rememberScrollState(),
         ) {
             when (page) {
-                null -> Menu { page = it }
+                null -> Menu(sources) { target, index -> page = target; selected = index }
                 SettingsPage.RIDER -> RiderPage(draft)
                 SettingsPage.TRAINING -> TrainingPage(draft, intensity.comebackPercent, actions.endComeback)
                 SettingsPage.RIDE -> RidePage(draft)
                 SettingsPage.ROUTES -> RoutesPage(draft)
                 SettingsPage.HEALTH -> HealthSection(health, actions.health)
+                SettingsPage.SOURCE -> SourceSection(sources[selected]) { fetch(selected) }
                 SettingsPage.BACKUP -> BackupPage(actions)
                 SettingsPage.ABOUT, SettingsPage.WHATS_NEW -> Unit
             }
@@ -96,10 +101,14 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun Menu(open: (SettingsPage) -> Unit) = Column {
+private fun Menu(sources: List<SourceSetting>, open: (SettingsPage, Int) -> Unit) = Column {
     val version = installedVersion()?.let { stringResource(R.string.version, it) }.orEmpty()
     SettingsPage.entries.forEach { page ->
         val detail = page.detail?.let { stringResource(it) } ?: version
-        EntryRow(stringResource(page.title), detail, { open(page) }, page.icon)
+        if (page == SettingsPage.SOURCE) {
+            sources.forEachIndexed { index, source ->
+                EntryRow(stringResource(source.title), detail, { open(page, index) }, page.icon)
+            }
+        } else EntryRow(stringResource(page.title), detail, { open(page, 0) }, page.icon)
     }
 }

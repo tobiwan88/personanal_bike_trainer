@@ -16,6 +16,7 @@ import io.github.tobiwan88.velopace.ui.home.NearbyDevice
 import io.github.tobiwan88.velopace.ui.home.OnboardingActions
 import io.github.tobiwan88.velopace.ui.home.OnboardingScreen
 import io.github.tobiwan88.velopace.ui.home.SettingsActions
+import io.github.tobiwan88.velopace.ui.home.SourceSetting
 import io.github.tobiwan88.velopace.ui.home.SettingsScreen
 import io.github.tobiwan88.velopace.ui.R
 import org.robolectric.annotation.Config
@@ -44,6 +45,12 @@ open class SettingsScreenshotTest : ScreenshotTest() {
 
     private fun settingsWithHealth(name: String, health: HealthSetting) =
         capture(name, before = { tick(R.string.health_connect) }) { Settings(health = health) }
+
+    @Test fun garmin() = capture("garmin", before = { tick(R.string.garmin_title) }) { Settings() }
+
+    @Test fun garminActive() = capture("garmin-active", before = { tick(R.string.garmin_title) }) {
+        Settings(source = SourceSetting(active = true))
+    }
 
     @Test fun settingsHealthOff() = settingsWithHealth("settings-health-off", HealthSetting(HealthAvailability.AVAILABLE))
 
@@ -157,7 +164,8 @@ open class SettingsScreenshotTest : ScreenshotTest() {
         settings: RiderSettings = RiderSettings(ftpWatts = 250, weightKg = 75.0),
         intensity: IntensitySetting = IntensitySetting(),
         health: HealthSetting = HealthSetting(),
-    ) = SettingsScreen(settings, SettingsActions({ _, _ -> }, {}, {}, {}), intensity, health)
+        source: SourceSetting = SourceSetting(),
+    ) = SettingsScreen(settings, SettingsActions({ _, _ -> }, {}, {}, {}), intensity, health, listOf(source))
 }
 
 /** The same screens in German, where words are longer. */

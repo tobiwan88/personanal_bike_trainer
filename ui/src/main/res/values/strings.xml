@@ -216,7 +216,7 @@
     <string name="privacy_map">The online map is off unless you turn it on in the settings. It loads map tiles from openfreemap.org, whose server then sees your IP address, your app and Android version and which area your route is in. Turning it off deletes the loaded tiles.</string>
     <string name="privacy_topo">The topo view is a second switch next to the online map, off unless you turn it on. It loads elevation tiles from mapterhorn.com, delivered through Cloudflare, whose server then sees your IP address, your app and Android version and which area your route is in. Mapterhorn states that it keeps request data for up to 30 days. In the tilted view the map follows your ride, so openfreemap.org and mapterhorn.com can tell roughly how far along the route you are. Turning the topo view or the map off deletes the loaded tiles.</string>
     <string name="privacy_health">Health Connect is off unless you turn it on in the settings. The app then reads exercise sessions, sleep and resting heart rate from it while it is open, only to make today’s suggestion and count your week. It writes nothing there, and neither stores, backs up nor sends what it read. You can turn it off or take the access back at any time.</string>
-    <string name="privacy_sharing">Apart from that map, data only leaves the phone when you export a ride or a backup, to a place you choose. Files are only read when you pick them.</string>
+    <string name="privacy_sharing">Apart from the map and manual Garmin imports, data only leaves the phone when you export a ride or a backup, to a place you choose. Files are only read when you pick them.</string>
     <string name="privacy_deleting">Delete single rides, workouts and routes in the app. Uninstalling removes everything except the files you exported.</string>
     <string name="map_data">Map data</string>
     <string name="map_data_detail">Maps come from OpenFreeMap, built with OpenMapTiles from OpenStreetMap data, which is available under the Open Database License (ODbL).</string>
@@ -255,8 +255,8 @@
     <string name="reason_exercised_today">Health Connect shows that you already exercised today.</string>
     <string name="reason_after_long_activity">Health Connect shows an hour or more of exercise yesterday, today stays easy.</string>
     <string name="reason_active_enough">Two hard or long sessions in the last week, counting Health Connect: today stays easy.</string>
-    <string name="reason_short_sleep">Health Connect has %1$d h %2$d min of sleep last night, so nothing hard today.</string>
-    <string name="reason_raised_heart_rate">Your resting heart rate in Health Connect is %1$d bpm, usually %2$d, so nothing hard today.</string>
+    <string name="reason_short_sleep">Only %1$d h %2$d min of sleep last night, so nothing hard today.</string>
+    <string name="reason_raised_heart_rate">Your resting heart rate is %1$d bpm, usually %2$d, so nothing hard today.</string>
     <string name="outside_rides">Rides from Health Connect count as easy rides.</string>
     <string name="training">Training</string>
     <string name="goal_ftp">Raise FTP</string>
@@ -475,4 +475,21 @@
     <string name="about_menu_detail">Privacy, licences, source code</string>
     <string name="whats_new">What’s new</string>
     <string name="installed_version">Installed: version %1$s</string>
+    <string name="garmin_title">Garmin Connect</string>
+    <string name="source_detail">Manual import with a personal API key</string>
+    <string name="source_terms">Use only your own key, only in tools you develop or operate for your own use. Never share it. Garmin’s terms apply. Rate limits may change.</string>
+    <string name="source_key">Personal API key</string>
+    <string name="source_date">Optional expiry (YYYY-MM-DD)</string>
+    <string name="source_due">Your key expires on %1$s. Turn off and reactivate to replace it.</string>
+    <string name="source_on">Activate</string>
+    <string name="source_fetch">Import latest 10 rides</string>
+    <string name="source_busy">Importing…</string>
+    <string name="source_off">Turn off and delete key</string>
+    <string name="source_bad">Invalid or expired key. Turn off and reactivate with a new key.</string>
+    <string name="source_retry">Request limit reached. Try again after %1$s.</string>
+    <string name="source_network">Cannot connect. Check your internet connection.</string>
+    <string name="source_error">Import incomplete. Check your key and try again.</string>
+    <string name="source_storage">Could not save or remove the key securely.</string>
+    <string name="source_counts">Added %1$d · Already here %2$d · Skipped %3$d</string>
+    <string name="privacy_garmin">Garmin Connect is off by default. Only a manual import contacts Garmin with your credentials and IP address. Imported rides stay in history and backups. Sleep and resting heart rate can only ease today’s suggestion, fill gaps in Health Connect and are never saved. Turning off deletes the encrypted key and keeps rides.</string>
 </resources>

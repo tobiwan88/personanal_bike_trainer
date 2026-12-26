@@ -5,6 +5,7 @@ import android.os.Looper
 import io.github.tobiwan88.velopace.VeloPaceApplication
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.RiderSettings
+import io.github.tobiwan88.velopace.domain.SourceRide
 import io.github.tobiwan88.velopace.fit.FitActivity
 import io.github.tobiwan88.velopace.storage.settings.saveSettings
 import java.io.ByteArrayOutputStream
@@ -46,6 +47,15 @@ class ImportTest {
         .toByteArray()
 
     private fun import(document: Uri) = runBlocking { importer.import(document, settings) }
+
+    @Test
+    fun `source and file imports share the same ride`() = runBlocking {
+        val bytes = ride()
+        val first = importer.importRide(SourceRide("42", 1_700_000_000_000, bytes), "Garmin", settings)
+        val again = assertIs<Imported.Ride>(importer.import(file("copy.fit", bytes), settings))
+        assertTrue(first.isNew)
+        assertEquals(Imported.Ride(first.sessionId, false), again)
+    }
 
     @Test
     fun `a compressed ride is unpacked and named without both endings`() {

@@ -1,3 +1,4 @@
+import java.util.Properties
 import com.android.build.api.variant.FilterConfiguration
 
 plugins {
@@ -39,7 +40,14 @@ android {
         isUniversalApk = false
     }
 
+    buildFeatures.buildConfig = true
     buildTypes {
+        debug {
+            val properties = Properties()
+            rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { properties.load(it) }
+            val key = properties.getProperty("garmin.apiKey", "").filter { it.code in 33..126 && it.code !in listOf(34, 92) }
+            buildConfigField("String", "PERSONAL_KEY", "\"$key\"")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -60,6 +68,7 @@ android {
 dependencies {
     implementation(project(":ble-ftms"))
     implementation(project(":fit"))
+    implementation(project(":garmin"))
     implementation(project(":gpx-sim"))
     implementation(project(":simulator"))
     implementation(project(":storage"))
