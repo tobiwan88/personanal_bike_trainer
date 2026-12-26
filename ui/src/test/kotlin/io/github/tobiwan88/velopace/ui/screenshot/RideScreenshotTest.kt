@@ -209,6 +209,16 @@ open class RideScreenshotTest : ScreenshotTest() {
         FreeRide(free.copy(mode = FreeRideMode.POWER), capabilities = noGrade)
     }
 
+    @Test fun workoutRideUntestedTrainer() = capture("ride-workout-untested") {
+        WorkoutRide(LoadState.PowerHold(275), capabilities = TrainerCapabilities(isUntested = true))
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun routeRideUntestedWithoutGradeSmallLandscape() = capture("ride-route-untested-small-landscape") {
+        RouteRide(map = fakeMap, capabilities = TrainerCapabilities(roadGrade = false, isUntested = true))
+    }
+
     @Composable
     private fun WorkoutRide(
         loadState: LoadState,

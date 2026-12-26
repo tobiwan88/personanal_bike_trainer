@@ -16,7 +16,12 @@ interface Trainer {
 enum class TrainerLink { CONNECTING, READY, LOST }
 
 /** Everything, until a connection finds that the trainer refuses or lacks something. */
-data class TrainerCapabilities(val targetPower: Boolean = true, val roadGrade: Boolean = true) {
+data class TrainerCapabilities(
+    val targetPower: Boolean = true,
+    val roadGrade: Boolean = true,
+    /** Spoken to in a protocol that has not been tried on real hardware. */
+    val isUntested: Boolean = false,
+) {
     val isDisplayOnly: Boolean get() = !targetPower && !roadGrade
 }
 

@@ -28,13 +28,17 @@ internal fun rideNotice(ride: RideState, link: TrainerLink): Instruction.Notice?
     else -> null
 }
 
-/** What the rider cannot expect of this trainer, or null if it does everything. */
+/** What the rider cannot expect of this trainer, or null if there is nothing to say. */
 @Composable
-internal fun trainerNote(capabilities: TrainerCapabilities): String? = when {
-    capabilities.isDisplayOnly -> stringResource(R.string.trainer_display_only)
-    !capabilities.targetPower -> stringResource(R.string.trainer_without_erg)
-    !capabilities.roadGrade -> stringResource(R.string.trainer_without_grade)
-    else -> null
+internal fun trainerNote(capabilities: TrainerCapabilities): String? {
+    val missing = when {
+        capabilities.isDisplayOnly -> stringResource(R.string.trainer_display_only)
+        !capabilities.targetPower -> stringResource(R.string.trainer_without_erg)
+        !capabilities.roadGrade -> stringResource(R.string.trainer_without_grade)
+        else -> null
+    }
+    val untested = stringResource(R.string.trainer_untested).takeIf { capabilities.isUntested }
+    return listOfNotNull(missing, untested).joinToString("\n").ifEmpty { null }
 }
 
 /** A reminder or notice that covers the target for a few seconds. */

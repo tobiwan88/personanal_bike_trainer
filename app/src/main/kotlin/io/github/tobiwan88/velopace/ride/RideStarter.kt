@@ -9,12 +9,12 @@ import io.github.tobiwan88.velopace.domain.Route
 import io.github.tobiwan88.velopace.domain.Trainer
 import io.github.tobiwan88.velopace.domain.Workout
 import io.github.tobiwan88.velopace.ftms.FtmsTrainer
-import io.github.tobiwan88.velopace.ftms.GattFtmsTransport
 import io.github.tobiwan88.velopace.heartrate.HeartRateStrap
 import io.github.tobiwan88.velopace.route.GradeSettings
 import io.github.tobiwan88.velopace.route.RouteRide
 import io.github.tobiwan88.velopace.simulator.SimulatedFtmsTransport
 import io.github.tobiwan88.velopace.storage.session.SessionEntity
+import io.github.tobiwan88.velopace.trainer.BluetoothTrainer
 import io.github.tobiwan88.velopace.workout.FreeRide
 import io.github.tobiwan88.velopace.workout.WorkoutRide
 
@@ -52,8 +52,8 @@ class RideStarter(
         createRide: (Trainer) -> Ride,
     ) {
         val trainerAddress = devices.trainer.device.value?.address
-        val transport = trainerAddress?.let { GattFtmsTransport(context, it) } ?: SimulatedFtmsTransport()
-        val trainer = FtmsTrainer(transport)
+        val trainer = trainerAddress?.let { BluetoothTrainer(context, it, settings.weightKg) }
+            ?: FtmsTrainer(SimulatedFtmsTransport())
         val strap = devices.strap.device.value?.let { HeartRateStrap(context, it.address) }
         controller.start(
             ActiveRide(createRide(trainer), trainer, strap, settings),

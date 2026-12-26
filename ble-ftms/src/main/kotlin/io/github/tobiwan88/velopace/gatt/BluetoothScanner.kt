@@ -19,7 +19,7 @@ data class BluetoothPeripheral(val address: String, val name: String)
 
 class BluetoothScanner(private val context: Context) {
     fun trainers(): Flow<List<BluetoothPeripheral>> =
-        scan(offering(FITNESS_MACHINE_SERVICE), withDataFor(FITNESS_MACHINE_SERVICE))
+        scan(offering(FITNESS_MACHINE_SERVICE), withDataFor(FITNESS_MACHINE_SERVICE), offering(TACX_FEC_SERVICE))
 
     fun heartRateMonitors(): Flow<List<BluetoothPeripheral>> = scan(offering(HEART_RATE_SERVICE))
 
@@ -57,3 +57,4 @@ class BluetoothScanner(private val context: Context) {
 
 internal val FITNESS_MACHINE_SERVICE = bluetoothUuid(0x1826)
 internal val HEART_RATE_SERVICE = bluetoothUuid(0x180D)
+internal val TACX_FEC_SERVICE: UUID = UUID.fromString("6e40fec1-b5a3-f393-e0a9-e50e24dcca9e")

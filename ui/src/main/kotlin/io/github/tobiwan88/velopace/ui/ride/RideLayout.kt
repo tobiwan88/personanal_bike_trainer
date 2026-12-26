@@ -118,7 +118,7 @@ internal fun RideLayout(
 
 @Composable
 private fun TrainerNote(text: String) =
-    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 
 /** Hides the controls behind the one that has to be held to get them back. */
 @Composable

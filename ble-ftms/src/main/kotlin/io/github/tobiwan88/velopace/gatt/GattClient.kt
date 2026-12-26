@@ -32,11 +32,17 @@ internal class GattClient private constructor() : BluetoothGattCallback(), AutoC
         complete { gatt.readCharacteristic(characteristic) }
 
     suspend fun write(characteristic: BluetoothGattCharacteristic, value: ByteArray) {
+        // Some serial port characteristics only take writes that are not acknowledged.
+        val type = if (characteristic.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) {
+            BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+        } else {
+            BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+        }
         complete {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val type = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
                 gatt.writeCharacteristic(characteristic, value, type) == BluetoothStatusCodes.SUCCESS
             } else {
+                characteristic.writeType = type
                 characteristic.value = value
                 gatt.writeCharacteristic(characteristic)
             }
