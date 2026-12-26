@@ -1,54 +1,64 @@
 package io.github.tobiwan88.velopace.ride
 
-import android.os.Looper
+import android.app.Application
 import io.github.tobiwan88.velopace.BuildConfig
-import io.github.tobiwan88.velopace.VeloPaceApplication
 import io.github.tobiwan88.velopace.device.DevicePreferences
 import io.github.tobiwan88.velopace.domain.RideEventType
 import io.github.tobiwan88.velopace.domain.RiderSettings
+import io.github.tobiwan88.velopace.storage.TrainingDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], application = Application::class)
 class RideStarterTest {
-    private val app = RuntimeEnvironment.getApplication() as VeloPaceApplication
+    private val app = RuntimeEnvironment.getApplication()
+    private val database = TrainingDatabase.open(app)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val controller = RideController(app, database.sessions(), scope)
+
+    @After
+    fun endRides() = scope.cancel()
 
     @Test
-    fun `without a remembered trainer the ride is on the simulated one`() {
-        val starter = RideStarter(app, DevicePreferences(app), app.rideController)
+    fun `without a remembered trainer the ride is on the simulated one`(): Unit = runBlocking {
+        val starter = RideStarter(app, DevicePreferences(app), controller)
+        val sessions = database.sessions()
 
         starter.startFreeRide(RiderSettings(ftpWatts = 230, weightKg = 72.0))
-        waitUntil { app.rideController.active.value != null }
+        val riding = withTimeout(Timeout) { controller.active.filterNotNull().first() }
 
-        val riding = assertNotNull(app.rideController.active.value)
         assertEquals(230, riding.settings.ftpWatts)
         riding.ride.pause()
-        val sessions = app.database.sessions()
-        waitUntil { runBlocking { sessions.events(FIRST_SESSION) }.isNotEmpty() }
-
-        assertEquals(RideEventType.PAUSED, runBlocking { sessions.events(FIRST_SESSION) }.single().type)
-        assertEquals(BuildConfig.VERSION_NAME, runBlocking { sessions.find(FIRST_SESSION) }?.appVersion)
-        app.rideController.stop()
-        shadowOf(Looper.getMainLooper()).idle()
-    }
-
-    private fun waitUntil(isDone: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + 10_000
-        while (!isDone() && System.currentTimeMillis() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
+        val events = withTimeout(Timeout) {
+            database.invalidationTracker.createFlow("ride_events")
+                .map { sessions.events(FIRST_SESSION) }
+                .first { it.isNotEmpty() }
         }
+
+        assertEquals(RideEventType.PAUSED, events.single().type)
+        assertEquals(BuildConfig.VERSION_NAME, sessions.find(FIRST_SESSION)?.appVersion)
+        controller.stop()
+        withTimeout(Timeout) { controller.active.first { it == null } }
     }
 
     private companion object {
         const val FIRST_SESSION = 1L
+        val Timeout = 10.seconds
     }
 }

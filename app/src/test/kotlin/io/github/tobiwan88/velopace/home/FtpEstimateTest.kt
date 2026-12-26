@@ -1,6 +1,5 @@
 package io.github.tobiwan88.velopace.home
 
-import android.os.Looper
 import io.github.tobiwan88.velopace.VeloPaceApplication
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.RideEvent
@@ -11,17 +10,35 @@ import io.github.tobiwan88.velopace.storage.session.record
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class FtpEstimateTest {
     private val app = RuntimeEnvironment.getApplication() as VeloPaceApplication
+
+    /** The view model then resumes where its data arrives, without waiting for the looper. */
+    @Before
+    fun runMainInPlace() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun restoreMain() = Dispatchers.resetMain()
 
     private fun openedRampTest(simulated: Boolean): HomeDestination.Session {
         val start = 1_700_000_000_000 + if (simulated) 0 else 86_400_000
@@ -39,20 +56,12 @@ class FtpEstimateTest {
         return opened(session, samples)
     }
 
-    private fun opened(session: SessionEntity, samples: List<RideSample>, vararg events: RideEvent): HomeDestination.Session {
-        val id = runBlocking {
-            val id = app.database.sessions().addUnlessPresent(session, samples).sessionId
-            events.forEach { app.database.sessions().record(id, it) }
-            id
-        }
+    private fun opened(session: SessionEntity, samples: List<RideSample>, vararg events: RideEvent) = runBlocking {
+        val id = app.database.sessions().addUnlessPresent(session, samples).sessionId
+        events.forEach { app.database.sessions().record(id, it) }
         val viewModel = HomeViewModel(app)
         viewModel.openSession(id)
-        val deadline = System.currentTimeMillis() + 10_000
-        while (viewModel.destination.value !is HomeDestination.Session && System.currentTimeMillis() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
-        }
-        return viewModel.destination.value as HomeDestination.Session
+        withTimeout(10.seconds) { viewModel.destination.filterIsInstance<HomeDestination.Session>().first() }
     }
 
     @Test
