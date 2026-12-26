@@ -11,6 +11,10 @@ Needs JDK 21 and the Android SDK.
 
 The release build writes one unsigned APK per CPU type to `app/build/outputs/apk/release/`. No signing keys belong in this repository.
 
+To try a release build on your own phone, sign it with this machine's Android debug key, which installs over a debug build and keeps its data:
+
+    ./gradlew :app:assembleRelease -PsignWithDebugKey=true
+
 ## Release
 
 Raise `versionCode` and `versionName` in `app/build.gradle.kts`, add `changelogs/<versionCode * 10 + 3>.txt` (at most 500 characters) for every language in `fastlane/metadata/android/`, list the release in `ui/.../home/WhatsNewScreen.kt` so the app shows it too, and tag the commit `v<versionName>`.

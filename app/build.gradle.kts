@@ -44,6 +44,10 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // For trying a release on one's own phone. Left unsigned otherwise, as F-Droid signs itself.
+            if (providers.gradleProperty("signWithDebugKey").orNull == "true") {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
 
