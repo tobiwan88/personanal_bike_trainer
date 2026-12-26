@@ -35,6 +35,7 @@ import io.github.tobiwan88.velopace.ui.home.DeviceSearch
 import io.github.tobiwan88.velopace.ui.home.HealthSetting
 import io.github.tobiwan88.velopace.ui.home.HomeContent
 import io.github.tobiwan88.velopace.ui.home.NearbyDevice
+import io.github.tobiwan88.velopace.ui.home.RouteEntry
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
 import io.github.tobiwan88.velopace.ui.progress.ProgressContent
 import io.github.tobiwan88.velopace.workout.plan.Proposal
@@ -103,11 +104,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val lists = OverviewLists(database)
 
+    /**
+     * On its own, so that the other lists do not wait for the outlines: null until they are read, and after
+     * that the last ones while they are read again.
+     */
+    private val routes: StateFlow<List<RouteEntry>?> = lists.routes.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+
     private val overview: Flow<HomeContent> = combine(
         devices.trainer.device,
         devices.strap.device,
         lists.workouts,
-        lists.routes,
+        routes,
         lists.sessions,
     ) { trainer, strap, workouts, routes, sessions ->
         HomeContent(trainer?.name, strap?.name, workouts, routes, sessions)
@@ -132,7 +140,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { rides.finishedSessions.collect(::openSession) }
     }
 
-    fun refreshHealth() = health.refresh()
+    /** To be run only while the app is in front. */
+    suspend fun keepHealthCurrent() = health.keepCurrent(currentDay)
 
     fun turnHealthConnectOff() = health.turnOff()
 

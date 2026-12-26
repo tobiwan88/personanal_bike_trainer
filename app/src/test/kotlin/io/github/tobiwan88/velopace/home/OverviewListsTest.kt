@@ -43,4 +43,18 @@ class OverviewListsTest {
         assertEquals(listOf(second), lists.routes.first().map { it.id })
         assertEquals(setOf(second), lists.outlinedRoutes)
     }
+
+    @Test
+    fun `an outline keeps every nth point and the last one`() = runBlocking {
+        for (size in listOf(2, 79, 80, 81, 161, 1_000)) {
+            val points = route("$size").points.let { all -> List(size) { all[0].copy(distanceMeters = it * 10.0) } }
+            val id = database.routes().add(Route("$size", points), importedAtMs = 0)
+            val stride = size / 80 + 1
+
+            val outline = lists.routes.first().single().outline
+
+            assertEquals(points.filterIndexed { i, _ -> i % stride == 0 || i == points.lastIndex }, outline.points, "$size")
+            database.routes().delete(id)
+        }
+    }
 }

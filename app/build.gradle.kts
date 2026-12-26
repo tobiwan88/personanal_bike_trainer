@@ -70,6 +70,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.maplibre)
+    testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.robolectric)

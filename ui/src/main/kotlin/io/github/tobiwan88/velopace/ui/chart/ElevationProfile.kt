@@ -20,8 +20,8 @@ internal fun ElevationProfile(route: Route, modifier: Modifier = Modifier, dista
     val markerColor = MaterialTheme.colorScheme.onBackground
     val background = MaterialTheme.colorScheme.background
     Canvas(modifier.semantics { contentDescription = route.name }) {
-        val lowest = route.points.minOf { it.elevationMeters }
-        val range = (route.points.maxOf { it.elevationMeters } - lowest).coerceAtLeast(SMALLEST_RANGE_METERS)
+        val lowest = route.lowestElevationMeters
+        val range = (route.highestElevationMeters - lowest).coerceAtLeast(SMALLEST_RANGE_METERS)
         val slices = ceil(size.width / SliceWidth.toPx()).toInt()
         fun topOf(elevation: Double) = size.height * (1 - VALLEY_SHARE - (1 - VALLEY_SHARE) * ((elevation - lowest) / range)).toFloat()
 

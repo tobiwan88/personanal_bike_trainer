@@ -15,13 +15,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -64,28 +64,19 @@ internal fun RouteMap(
             overview
         }
         backdrop?.content?.invoke(projection.camera, Modifier.matchParentSize())
-        val track = remember(projection) { projection.linesOf(route.points) }
+        val density = LocalDensity.current.density
+        val paths = remember(projection, density) { TrackPaths(route, projection, density) }
         // The empty pointer input keeps touches from the map below, so that pages still scroll.
         Canvas(Modifier.matchParentSize().semantics { contentDescription = description }.pointerInput(Unit) {}) {
-            fun path(lines: List<List<Offset>>) = Path().apply {
-                for (line in lines) {
-                    line.forEachIndexed { index, offset ->
-                        val pixel = offset * density
-                        if (index == 0) moveTo(pixel.x, pixel.y) else lineTo(pixel.x, pixel.y)
-                    }
-                }
-            }
-
             fun stroke(path: Path, color: Color, width: Float) =
                 drawPath(path, color, style = Stroke(width.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 
-            val rider = route.pointAt(distance)
-            val position = projection.offsetOf(rider)
-            val whole = path(track)
-            stroke(whole, casing, 7f)
-            stroke(whole, line, 3f)
-            val behind = route.points.indexOfLast { it.distanceMeters <= distance }
-            stroke(path(projection.linesOf(route.points.take(behind + 1) + rider)), ridden, 3f)
+            val position = projection.offsetOf(route.pointAt(distance))
+            stroke(paths.whole, casing, 7f)
+            stroke(paths.whole, line, 3f)
+            val (passed, toRider) = paths.behind(distance)
+            stroke(passed, ridden, 3f)
+            stroke(toRider, ridden, 3f)
             drawCircle(casing, 9.dp.toPx(), position * density)
             drawCircle(line, 6.dp.toPx(), position * density)
         }

@@ -71,7 +71,8 @@ data class HomeContent(
     val trainerName: String? = null,
     val strapName: String? = null,
     val workouts: List<WorkoutEntry> = emptyList(),
-    val routes: List<RouteEntry> = emptyList(),
+    /** Null while they are still being read. */
+    val routes: List<RouteEntry>? = emptyList(),
     val sessions: List<SessionEntry> = emptyList(),
     val ftpTests: List<WorkoutEntry> = emptyList(),
     val today: Today? = null,
@@ -134,8 +135,8 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
             EntryRow(stringResource(R.string.all_workouts), detail, actions.openWorkouts, R.drawable.ic_workouts)
         }
         section(R.string.routes)
-        if (content.routes.isEmpty()) item { Quiet(stringResource(R.string.no_routes)) }
-        items(content.routes) { route ->
+        if (content.routes?.isEmpty() == true) item { Quiet(stringResource(R.string.no_routes)) }
+        items(content.routes.orEmpty()) { route ->
             val distance = (route.distanceMeters / 1000).toDecimals(1)
             val detail = stringResource(R.string.route_size, distance, route.ascentMeters.toDecimals(0))
             EntryRow(

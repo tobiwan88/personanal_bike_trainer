@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -63,7 +64,10 @@ fun SessionScreen(
         actions.exportFit?.let { PrimaryButton(stringResource(R.string.export_fit), Modifier.fillMaxWidth(), onClick = it) }
     },
 ) {
-    val summary = RideSummary.of(samples)
+    // A long ride has thousands of samples, so they are only gone through when they change.
+    val summary = remember(samples) { RideSummary.of(samples) }
+    val power = remember(samples) { samples.toChart { it.powerWatts } }
+    val heartRate = remember(samples) { samples.toChart { it.heartRateBpm } }
     Quiet(if (isImported) stringResource(R.string.imported_ride, startedAt) else startedAt)
     val time = summary.ridingTime.toClock()
     BoxWithConstraints {
@@ -85,14 +89,12 @@ fun SessionScreen(
     Quiet(stringResource(R.string.effort_hint))
     FigureGrid(summary.details(ftpWatts))
 
-    val power = samples.toChart { it.powerWatts }
     if (power.size > 1) {
         val scale = stringResource(R.string.power_scale, ftpWatts, summary.maxPowerWatts ?: 0)
         LabelledChart(stringResource(R.string.power), scale, time, 160.dp) {
             PowerChart(power, ftpWatts, stringResource(R.string.power), it)
         }
     }
-    val heartRate = samples.toChart { it.heartRateBpm }
     if (heartRate.size > 1) {
         val lowest = heartRate.minOf { it.value }.roundToInt()
         val highest = heartRate.maxOf { it.value }.roundToInt()

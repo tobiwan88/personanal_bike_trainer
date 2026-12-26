@@ -1,7 +1,9 @@
 package io.github.tobiwan88.velopace.health
 
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +20,12 @@ class HealthHints(private val healthConnect: HealthConnect, private val scope: C
         reading?.cancel()
         reading = scope.launch { mutableState.value = healthConnect.read() }
     }
+
+    /**
+     * Reads now and again on every new day, for as long as this is collected, as what was read belongs to
+     * the day it was read on.
+     */
+    suspend fun keepCurrent(days: Flow<LocalDate>) = days.collect { refresh() }
 
     fun turnOff() {
         healthConnect.isOn = false

@@ -3,7 +3,7 @@ package io.github.tobiwan88.velopace.home
 import io.github.tobiwan88.velopace.domain.Route
 import io.github.tobiwan88.velopace.storage.TrainingDatabase
 import io.github.tobiwan88.velopace.storage.route.RouteEntity
-import io.github.tobiwan88.velopace.storage.route.loadPoints
+import io.github.tobiwan88.velopace.storage.route.loadOutline
 import io.github.tobiwan88.velopace.storage.session.profilePercents
 import io.github.tobiwan88.velopace.storage.workout.observeWorkouts
 import io.github.tobiwan88.velopace.ui.home.RouteEntry
@@ -43,11 +43,9 @@ class OverviewLists(private val database: TrainingDatabase) {
 
     /** Null if the route was deleted while the list was read; the list without it follows. */
     private suspend fun outlineOf(row: RouteEntity): Route? = outlines[row.id] ?: run {
-        val points = database.routes().loadPoints(row.id)
+        val points = database.routes().loadOutline(row.id, OUTLINE_POINTS)
         if (points.isEmpty()) return null
-        val stride = points.size / OUTLINE_POINTS + 1
-        Route(row.name, points.filterIndexed { index, _ -> index % stride == 0 || index == points.lastIndex })
-            .also { outlines[row.id] = it }
+        Route(row.name, points).also { outlines[row.id] = it }
     }
 }
 

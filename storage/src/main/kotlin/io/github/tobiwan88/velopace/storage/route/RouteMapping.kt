@@ -18,5 +18,10 @@ suspend fun RouteDao.add(route: Route, importedAtMs: Long): Long = insertWithPoi
 suspend fun RouteDao.load(routeId: Long): Route? = find(routeId)?.let { Route(it.name, loadPoints(routeId)) }
 
 /** Empty if there is no such route. */
-suspend fun RouteDao.loadPoints(routeId: Long): List<RoutePoint> =
-    points(routeId).map { RoutePoint(it.latitude, it.longitude, it.distanceMeters, it.elevationMeters) }
+suspend fun RouteDao.loadPoints(routeId: Long): List<RoutePoint> = points(routeId).map { it.toRoutePoint() }
+
+/** Enough of the route's shape for a thumbnail. Empty if there is no such route. */
+suspend fun RouteDao.loadOutline(routeId: Long, count: Int): List<RoutePoint> =
+    outlinePoints(routeId, count).map { it.toRoutePoint() }
+
+private fun RoutePointEntity.toRoutePoint() = RoutePoint(latitude, longitude, distanceMeters, elevationMeters)

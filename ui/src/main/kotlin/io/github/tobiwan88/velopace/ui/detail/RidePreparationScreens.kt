@@ -122,7 +122,7 @@ fun RoutePreparationScreen(
         }
         LabelledChart(
             title = stringResource(R.string.elevation),
-            scale = stringResource(R.string.highest_m, route.points.maxOf { it.elevationMeters }.toDecimals(0)),
+            scale = stringResource(R.string.highest_m, route.highestElevationMeters.toDecimals(0)),
             end = stringResource(R.string.kilometers, distance),
             height = 160.dp,
         ) { ElevationProfile(route, it) }

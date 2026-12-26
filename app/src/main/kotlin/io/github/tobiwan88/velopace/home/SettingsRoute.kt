@@ -21,9 +21,11 @@ import java.time.LocalDate
 fun SettingsRoute(
     viewModel: HomeViewModel,
     settings: RiderSettings,
-    intensity: WorkoutIntensity,
+    intensity: WorkoutIntensity?,
     restartApp: () -> Unit,
 ) {
+    // The page saves back the intensity it opened with, so it waits until that is known.
+    if (intensity == null) return
     val exportPicker = rememberLauncherForActivityResult(CreateDocument(BINARY_FILE)) { it?.let(viewModel::exportBackup) }
     val health by viewModel.healthSetting.collectAsStateWithLifecycle()
     SettingsScreen(

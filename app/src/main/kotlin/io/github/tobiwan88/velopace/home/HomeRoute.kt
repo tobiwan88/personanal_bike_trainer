@@ -4,10 +4,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.training.WorkoutIntensity
 import io.github.tobiwan88.velopace.ui.editor.EditorActions
@@ -26,9 +29,9 @@ import io.github.tobiwan88.velopace.ui.progress.ProgressScreen
 
 @Composable
 fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
-    LifecycleResumeEffect(viewModel) {
-        viewModel.refreshHealth()
-        onPauseOrDispose {}
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.keepHealthCurrent() }
     }
     val settingsState by viewModel.settings.collectAsStateWithLifecycle()
     val settings = when (val state = settingsState) {
@@ -38,7 +41,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
     val destination by viewModel.destination.collectAsStateWithLifecycle()
     val content by viewModel.content.collectAsStateWithLifecycle()
     val training by viewModel.training.collectAsStateWithLifecycle()
-    val intensity = training?.intensity ?: WorkoutIntensity()
+    val intensity = training?.intensity
     val toOverview = { viewModel.navigateTo(HomeDestination.Overview) }
     // Keeps what was typed during onboarding while a device is chosen.
     val onboarding = rememberSaveableStateHolder()
@@ -65,7 +68,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
         HomeDestination.TrainerPicker -> TrainerPickerRoute(viewModel, toOverview)
         HomeDestination.StrapPicker -> StrapPickerRoute(viewModel, toOverview)
         is HomeDestination.WorkoutPreparation ->
-            WorkoutPreparationRoute(viewModel, current, content, settings, intensity)
+            WorkoutPreparationRoute(viewModel, current, content, settings, intensity ?: WorkoutIntensity())
         is HomeDestination.RoutePreparation ->
             RoutePreparationRoute(viewModel, current, content, settings, toOverview)
         is HomeDestination.Session -> SessionRoute(viewModel, current, training, toOverview)
