@@ -16,10 +16,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -36,6 +38,15 @@ class SourceImportTest {
         // There is no Android key store here, so the source is set up without reading a key.
         File(app.noBackupFilesDir, "Fake").writeText("")
         it.client = source
+    }
+
+    @Test
+    fun `the hints of any number of sources arrive, also of none`() = runBlocking {
+        suspend fun hintsOf(count: Int) = withTimeout(10.seconds) { latestHints(List(count) { imports }).first() }
+
+        assertEquals(emptyList(), hintsOf(0))
+        assertEquals(listOf(null), hintsOf(1))
+        assertEquals(listOf(null, null), hintsOf(2))
     }
 
     private fun fetch(): String {

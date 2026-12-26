@@ -108,7 +108,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val currentDay = app.observeCurrentDay()
 
-    private val sourceHints = combine(sources.map { it.hints }) { it.toList() }
+    private val sourceHints = latestHints(sources)
     private val healthData = combine(health.state, sourceHints, currentDay) { health, hints, today ->
         hints.filterNotNull().filter { it.first == today }.fold(health.data) { data, (_, extra) ->
             (data ?: HealthData()).copy(

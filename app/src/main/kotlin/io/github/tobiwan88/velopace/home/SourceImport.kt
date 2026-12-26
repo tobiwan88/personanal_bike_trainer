@@ -6,7 +6,10 @@ import io.github.tobiwan88.velopace.fit.FitException
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.home.SourceSetting
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import java.io.IOException
 import java.time.LocalDate
 import java.text.DateFormat
@@ -137,3 +140,7 @@ class SourceImport(
         return context.getString(R.string.source_retry, DateFormat.getDateTimeInstance().format(limit.untilMs))
     }
 }
+
+/** What every source last said. Without sources that is nothing, which `combine` would never tell. */
+internal fun latestHints(sources: List<SourceImport>): Flow<List<Pair<LocalDate, HealthData>?>> =
+    if (sources.isEmpty()) flowOf(emptyList()) else combine(sources.map { it.hints }) { it.toList() }
