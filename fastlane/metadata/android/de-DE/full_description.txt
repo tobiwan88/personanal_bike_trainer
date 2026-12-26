@@ -1,4 +1,4 @@
-VeloPace steuert deinen Smarttrainer über Bluetooth (FTMS): für strukturierte Workouts und Streckenfahrten. Alles bleibt auf deinem Handy: kein Konto, keine Werbung, kein Tracking.
+VeloPace steuert deinen Smarttrainer über Bluetooth (FTMS oder Tacx FE-C, noch nicht auf einem echten Trainer erprobt): für strukturierte Workouts und Streckenfahrten. Nur mit Leistungssensor zeigt und speichert es deine Fahrt, ohne den Widerstand zu steuern. Alles bleibt auf deinem Handy: kein Konto, keine Werbung, kein Tracking.
 
 Trainieren
 • Vorschlag für heute mit Begründung, aus deinem Ziel, deinen letzten Fahrten und deinem Befinden

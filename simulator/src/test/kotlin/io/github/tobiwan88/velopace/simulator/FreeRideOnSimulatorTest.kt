@@ -40,6 +40,19 @@ class FreeRideOnSimulatorTest {
     }
 
     @Test
+    fun `a trainer without simulation mode rides the free ride by watts`() = runTest {
+        val transport = SimulatedFtmsTransport(hasSimulationMode = false)
+        val trainer = FtmsTrainer(transport)
+        val ride = FreeRide(trainer, riderWeightKg = 75.0, ftpWatts = 250, timeSource = testTimeSource)
+        backgroundScope.launch { trainer.stayConnected() }
+        backgroundScope.launch { ride.run() }
+        advanceTimeBy(20.seconds)
+
+        assertEquals(FreeRideMode.POWER, ride.state.value.mode)
+        assertEquals(TrainerLoad.TargetPower(ride.state.value.targetWatts), transport.load.value)
+    }
+
+    @Test
     fun `the chosen grade reaches the trainer scaled and slows the bike`() = runTest {
         val ride = startRide()
         advanceTimeBy(1.minutes)

@@ -1,8 +1,16 @@
 # VeloPace
 
-Android app that rides workouts and GPX routes on a Bluetooth (FTMS) smart trainer. Local-first: no account, no tracking; the online map, its topo view, Health Connect hints and Garmin Connect imports are opt-in.
+Android app that rides workouts and GPX routes on a Bluetooth smart trainer. Local-first: no account, no tracking; the online map, its topo view, Health Connect hints and Garmin Connect imports are opt-in.
 
 <img src="docs/demo.gif" width="360" alt="VeloPace demo with made-up data: home with today's suggestion, workout list, workout ride with interval countdown, route ride with map line, free ride, training plan, progress and settings">
+
+## Trainers
+
+Only the Elite Direto XR has been tried. The others should work, but nobody has ridden them with this app yet.
+
+- Smart trainers with Bluetooth FTMS (Fitness Machine Service). Without simulation mode, workouts work but climbs are not felt; without target power, the other way round. The app says which.
+- Tacx trainers that speak FE-C over Bluetooth instead, such as NEO, NEO 2, NEO 2T and older Tacx smart trainers. ANT+ radio is not used.
+- Trainers and rollers that only have a Bluetooth Cycling Power sensor, shown without resistance control. Power meters on the bike appear in the same list.
 
 ## Build
 

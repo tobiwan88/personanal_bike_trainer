@@ -1,4 +1,4 @@
-VeloPace controls your smart trainer over Bluetooth (FTMS) for structured workouts and route rides. Everything stays on your phone: no account, no ads, no tracking.
+VeloPace controls your smart trainer over Bluetooth (FTMS, or Tacx FE-C, not yet tried on a real trainer) for structured workouts and route rides. With only a power sensor it shows and records your ride without controlling the resistance. Everything stays on your phone: no account, no ads, no tracking.
 
 Train
 • Today's suggestion, with its reason, from your goal, your recent rides and how you feel

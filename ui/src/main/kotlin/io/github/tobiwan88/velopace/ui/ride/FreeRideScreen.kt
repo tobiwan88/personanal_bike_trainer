@@ -37,7 +37,7 @@ fun FreeRideScreen(
         instruction = when {
             notice != null -> notice
             isSpinningUp -> Instruction.Notice(stringResource(R.string.spin_up), stringResource(R.string.spin_up_detail))
-            else -> comfortNotice(comfort) ?: freeInstruction(ride)
+            else -> comfortNotice(comfort) ?: freeInstruction(ride, capabilities)
         },
         mainFigure = powerFigure(telemetry, ride.targetWatts.takeIf { !isGrade && notice == null }),
         figures = listOf(
@@ -80,9 +80,16 @@ fun FreeRideScreen(
 }
 
 @Composable
-private fun freeInstruction(ride: FreeRideState): Instruction {
+private fun freeInstruction(ride: FreeRideState, capabilities: TrainerCapabilities): Instruction {
     val distance = Figure((ride.distanceMeters / 1000).toDecimals(1), stringResource(R.string.distance_km))
-    return if (ride.mode == FreeRideMode.GRADE) {
+    // With nothing to set, there is no grade or target to show.
+    return if (capabilities.isDisplayOnly) {
+        Instruction.Ride(
+            TrainingZone.RECOVERY.color,
+            distance,
+            Figure(ride.clock.ridden.toClock(), stringResource(R.string.time_ridden)),
+        )
+    } else if (ride.mode == FreeRideMode.GRADE) {
         Instruction.Ride(
             TrainingZone.ofGradePercent(ride.chosenGradePercent.toDouble()).color,
             distance,

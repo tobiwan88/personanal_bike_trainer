@@ -42,6 +42,7 @@
     <string name="trainer_without_grade">Dieser Trainer kann keine Steigungen simulieren.</string>
     <string name="trainer_display_only">Nur Anzeige: Die App kann den Widerstand dieses Trainers nicht ändern.</string>
     <string name="trainer_untested">Tacx FE-C: noch nicht auf einem echten Trainer erprobt.</string>
+    <string name="time_ridden">Zeit</string>
     <string name="trainer_lost_paused">Trainer weg, verbinde weiter.</string>
     <string name="spin_up">Schneller treten</string>
     <string name="spin_up_detail">Ab 55 U/min kommt der Widerstand zurück.</string>
@@ -116,7 +117,7 @@
 
     <string name="choose_trainer">Trainer wählen</string>
     <string name="choose_strap">Pulsgurt wählen</string>
-    <string name="search_trainer_hint">Suche läuft. Tritt in die Pedale, um den Trainer zu wecken, und schließe andere Trainings-Apps. Tacx-Trainer mit FE-C sind noch nicht auf einem echten erprobt.</string>
+    <string name="search_trainer_hint">Suche läuft. Tritt in die Pedale, um den Trainer zu wecken, und schließe andere Trainings-Apps. Nur mit Leistungssensor kann die App den Widerstand nicht ändern. Tacx FE-C ist noch nicht auf einem echten Trainer erprobt.</string>
     <string name="search_strap_hint">Suche läuft. Leg den Gurt an, er wacht erst auf der Haut auf.</string>
     <string name="no_strap">Ohne Pulsgurt fahren</string>
     <string name="allow_bluetooth">Bluetooth erlauben</string>

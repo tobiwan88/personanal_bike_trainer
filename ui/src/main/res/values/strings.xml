@@ -59,6 +59,7 @@
     <string name="trainer_without_grade">This trainer cannot simulate climbs.</string>
     <string name="trainer_display_only">Display only: the app cannot change the resistance of this trainer.</string>
     <string name="trainer_untested">Tacx FE-C: not yet tried on a real trainer.</string>
+    <string name="time_ridden">time</string>
     <string name="trainer_lost_paused">Trainer lost, still reconnecting.</string>
     <string name="spin_up">Pedal faster</string>
     <string name="spin_up_detail">Resistance returns above 55 rpm.</string>
@@ -141,7 +142,7 @@
 
     <string name="choose_trainer">Choose your trainer</string>
     <string name="choose_strap">Choose your heart rate strap</string>
-    <string name="search_trainer_hint">Searching. Turn the pedals to wake the trainer, and close other training apps. Tacx trainers that use FE-C are not yet tried on a real one.</string>
+    <string name="search_trainer_hint">Searching. Turn the pedals to wake the trainer, and close other training apps. With only a power sensor, the app cannot change the resistance. Tacx FE-C is not yet tried on a real trainer.</string>
     <string name="search_strap_hint">Searching. Wear the strap, it only wakes up on skin.</string>
     <string name="no_strap">Ride without a strap</string>
     <string name="allow_bluetooth">Allow Bluetooth</string>

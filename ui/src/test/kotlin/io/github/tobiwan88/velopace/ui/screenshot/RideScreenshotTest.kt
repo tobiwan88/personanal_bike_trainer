@@ -219,6 +219,18 @@ open class RideScreenshotTest : ScreenshotTest() {
         RouteRide(map = fakeMap, capabilities = TrainerCapabilities(roadGrade = false, isUntested = true))
     }
 
+    @Test fun workoutRideDisplayOnly() = capture("ride-workout-display-only") {
+        WorkoutRide(LoadState.Direct(TrainerLoad.Free), capabilities = displayOnly)
+    }
+
+    @Test fun freeRideDisplayOnly() = capture("ride-free-display-only") { FreeRide(free, capabilities = displayOnly) }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun routeRideDisplayOnlySmallPhone() = capture("ride-route-display-only-small") {
+        RouteRide(map = fakeMap, capabilities = displayOnly)
+    }
+
     @Composable
     private fun WorkoutRide(
         loadState: LoadState,
@@ -278,6 +290,7 @@ open class RideScreenshotTest : ScreenshotTest() {
 
     private val noErg = TrainerCapabilities(targetPower = false)
     private val noGrade = TrainerCapabilities(roadGrade = false)
+    private val displayOnly = TrainerCapabilities(targetPower = false, roadGrade = false)
 }
 
 /** The same screens in German, where words are longer. */
