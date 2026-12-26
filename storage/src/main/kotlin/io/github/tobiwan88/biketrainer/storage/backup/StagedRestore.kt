@@ -1,8 +1,13 @@
 package io.github.tobiwan88.biketrainer.storage.backup
 
 import android.content.Context
+import android.database.SQLException
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
+import android.util.Log
+import androidx.room3.RoomDatabase
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import io.github.tobiwan88.biketrainer.domain.Explained
 import io.github.tobiwan88.biketrainer.domain.Problem
 import io.github.tobiwan88.biketrainer.storage.TrainingDatabase
@@ -12,6 +17,9 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class InvalidBackupException(
     override val problem: Problem,
@@ -19,33 +27,50 @@ class InvalidBackupException(
     cause: Throwable? = null,
 ) : IOException(message, cause), Explained
 
-/** Holds a validated backup until the next app start, when no connection to the live database exists. */
-internal class StagedRestore(context: Context) {
+/** Holds a validated, migrated backup until the next app start, when no connection to the live database exists. */
+internal class StagedRestore(
+    private val context: Context,
+    private val move: (File, File) -> Unit = ::replaceFile,
+) {
     private val incoming = context.getDatabasePath("restore-incoming.db")
     private val staged = context.getDatabasePath("restore-staged.db")
 
-    fun stage(backup: InputStream) {
+    suspend fun stage(backup: InputStream) = oneAtATime.withLock {
         incoming.parentFile?.mkdirs()
+        SQLiteDatabase.deleteDatabase(incoming)
         try {
             incoming.outputStream().use(backup::copyTo)
-            validate(incoming)
-            keepOffline(incoming)
+            checkOrigin(incoming)
+            migrateAndKeepOffline()
             move(incoming, staged)
         } finally {
             SQLiteDatabase.deleteDatabase(incoming)
         }
     }
 
+    /** The old [database] is only deleted once the staged one has taken its place. */
     fun applyTo(database: File) {
-        if (!staged.exists()) return
-        SQLiteDatabase.deleteDatabase(database)
-        move(staged, database)
+        val previous = database.resolveSibling("previous-${database.name}")
+        if (database.exists()) SQLiteDatabase.deleteDatabase(previous)
+        if (staged.exists()) {
+            try {
+                moveDatabase(database, previous, DATABASE_FILES)
+                move(staged, database)
+                SQLiteDatabase.deleteDatabase(previous)
+                return
+            } catch (e: IOException) {
+                Log.e("StagedRestore", "Restore given up, the old data stays", e)
+                staged.delete()
+            }
+        }
+        // The main file last: as long as it is missing, the next start tries again.
+        if (!database.exists()) moveDatabase(previous, database, DATABASE_FILES.asReversed())
     }
 
-    private fun validate(file: File) {
+    private fun checkOrigin(file: File) {
         try {
             SQLiteDatabase.openDatabase(file, SQLiteDatabase.OpenParams.Builder().build()).use { database ->
-                if (!database.isDatabaseIntegrityOk) throw InvalidBackupException(Problem.BACKUP_DAMAGED, "Backup is damaged")
+                if (!database.isDatabaseIntegrityOk) throw damaged()
                 if (database.version !in 1..TrainingDatabase.SCHEMA_VERSION) {
                     throw InvalidBackupException(
                         Problem.BACKUP_UNSUPPORTED,
@@ -59,20 +84,42 @@ internal class StagedRestore(context: Context) {
         }
     }
 
-    /** Restoring must not turn on the network. The rider opts in again in the settings. */
-    private fun keepOffline(file: File) {
-        SQLiteDatabase.openDatabase(file, SQLiteDatabase.OpenParams.Builder().build()).use {
-            if (it.version >= VERSION_WITH_ONLINE_MAP) it.execSQL("UPDATE rider_settings SET online_map = 0")
-            if (it.version >= VERSION_WITH_TOPO_MAP) it.execSQL("UPDATE rider_settings SET topo_map = 0")
+    /**
+     * Opening the copy like the live database runs the migrations and checks their result.
+     * Restoring must not turn on the network. The rider opts in again in the settings.
+     */
+    private suspend fun migrateAndKeepOffline() {
+        val copy = TrainingDatabase.builder(context, incoming.name)
+            // Leaves everything in the one file that is moved.
+            .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+            .build()
+        try {
+            copy.useWriterConnection { it.executeSQL("UPDATE rider_settings SET online_map = 0, topo_map = 0") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IllegalStateException) {
+            throw damaged(e)
+        } catch (e: SQLException) {
+            throw damaged(e)
+        } finally {
+            copy.close()
         }
     }
 
-    private fun move(from: File, to: File) {
-        Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+    private fun damaged(cause: Throwable? = null) =
+        InvalidBackupException(Problem.BACKUP_DAMAGED, "Backup is damaged", cause)
+
+    private fun moveDatabase(from: File, to: File, suffixes: List<String>) = suffixes.forEach {
+        val source = File(from.path + it)
+        if (source.exists()) move(source, File(to.path + it))
     }
 
     private companion object {
-        const val VERSION_WITH_ONLINE_MAP = 4
-        const val VERSION_WITH_TOPO_MAP = 13
+        val DATABASE_FILES = listOf("", "-journal", "-wal", "-shm")
+        val oneAtATime = Mutex()
     }
+}
+
+private fun replaceFile(from: File, to: File) {
+    Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
 }

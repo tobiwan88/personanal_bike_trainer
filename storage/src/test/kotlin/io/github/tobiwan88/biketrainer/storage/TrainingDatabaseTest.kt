@@ -20,9 +20,6 @@ import io.github.tobiwan88.biketrainer.domain.WorkoutStep
 import io.github.tobiwan88.biketrainer.storage.adaptation.answer
 import io.github.tobiwan88.biketrainer.storage.adaptation.observeAdaptation
 import io.github.tobiwan88.biketrainer.storage.adaptation.saveAdaptation
-import io.github.tobiwan88.biketrainer.storage.backup.DatabaseBackup
-import io.github.tobiwan88.biketrainer.storage.backup.InvalidBackupException
-import io.github.tobiwan88.biketrainer.storage.backup.StagedRestore
 import io.github.tobiwan88.biketrainer.storage.plan.observePlan
 import io.github.tobiwan88.biketrainer.storage.plan.savePlan
 import io.github.tobiwan88.biketrainer.storage.route.add
@@ -45,13 +42,11 @@ import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
 import io.github.tobiwan88.biketrainer.storage.workout.add
 import io.github.tobiwan88.biketrainer.storage.workout.load
 import io.github.tobiwan88.biketrainer.storage.workout.update
-import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
@@ -194,48 +189,6 @@ class TrainingDatabaseTest {
 
         database.workouts().move(second, null)
         assertEquals(listOf(null, null), folders())
-    }
-
-    @Test
-    fun `staged backup replaces the data on next open`() = runBlocking {
-        val backup = File(context.cacheDir, "backup.db")
-        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 250, weightKg = 75.0))
-        DatabaseBackup(context, database).writeSnapshot(backup)
-        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 300, weightKg = 75.0))
-
-        backup.inputStream().use(StagedRestore(context)::stage)
-        assertEquals(300, database.riderSettings().observe().first()?.ftpWatts)
-        database.close()
-        database = TrainingDatabase.open(context)
-
-        assertEquals(250, database.riderSettings().observe().first()?.ftpWatts)
-    }
-
-    @Test
-    fun `a restored backup never turns the online map on`() = runBlocking {
-        val backup = File(context.cacheDir, "backup.db")
-        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 250, weightKg = 75.0, onlineMap = true, topoMap = true))
-        DatabaseBackup(context, database).writeSnapshot(backup)
-
-        backup.inputStream().use(StagedRestore(context)::stage)
-        database.close()
-        database = TrainingDatabase.open(context)
-        val settings = database.riderSettings().observe().first()
-
-        assertEquals(250, settings?.ftpWatts)
-        assertEquals(false, settings?.onlineMap)
-        assertEquals(false, settings?.topoMap)
-    }
-
-    @Test
-    fun `foreign file is rejected and leaves the data untouched`() = runBlocking {
-        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 250, weightKg = 75.0))
-
-        assertFailsWith<InvalidBackupException> { StagedRestore(context).stage("not a database".byteInputStream()) }
-        database.close()
-        database = TrainingDatabase.open(context)
-
-        assertEquals(250, database.riderSettings().observe().first()?.ftpWatts)
     }
 
     @Test

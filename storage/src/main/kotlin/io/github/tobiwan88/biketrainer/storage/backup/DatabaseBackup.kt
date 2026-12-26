@@ -14,7 +14,7 @@ import java.io.File
 class DatabaseBackup(private val context: Context, private val database: TrainingDatabase) {
     /** [document] is a Uri from ACTION_CREATE_DOCUMENT, in a folder the user chose. */
     suspend fun exportTo(document: Uri) = withContext(Dispatchers.IO) {
-        val snapshot = File(context.cacheDir, "backup-snapshot.db")
+        val snapshot = File.createTempFile("backup-snapshot", ".db", context.cacheDir)
         try {
             writeSnapshot(snapshot)
             val output = context.contentResolver.openOutputStream(document, "wt")
@@ -29,7 +29,7 @@ class DatabaseBackup(private val context: Context, private val database: Trainin
     suspend fun stageRestoreFrom(document: Uri) = withContext(Dispatchers.IO) {
         val backup = context.contentResolver.openInputStream(document)
             ?: throw InputException(Problem.FILE_UNREADABLE, "Backup document cannot be read")
-        backup.use(StagedRestore(context)::stage)
+        backup.use { StagedRestore(context).stage(it) }
     }
 
     internal suspend fun writeSnapshot(target: File) {

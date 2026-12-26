@@ -82,9 +82,10 @@ abstract class TrainingDatabase : RoomDatabase() {
 
         fun open(context: Context): TrainingDatabase {
             StagedRestore(context).applyTo(context.getDatabasePath(FILE_NAME))
-            return Room.databaseBuilder<TrainingDatabase>(context, FILE_NAME)
-                .setDriver(AndroidSQLiteDriver())
-                .build()
+            return builder(context, FILE_NAME).build()
         }
+
+        internal fun builder(context: Context, fileName: String) =
+            Room.databaseBuilder<TrainingDatabase>(context, fileName).setDriver(AndroidSQLiteDriver())
     }
 }
