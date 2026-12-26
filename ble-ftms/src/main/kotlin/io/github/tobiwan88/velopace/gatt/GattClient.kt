@@ -152,6 +152,7 @@ internal class GattClient private constructor() : BluetoothGattCallback(), AutoC
         private const val NOTIFICATION_BUFFER = 16
 
         /** Notifications are only delivered for [notifying] characteristics. */
+        @Suppress("SuspendFunSwallowedCancellation") // It is rethrown, once the client is closed.
         suspend fun connect(context: Context, device: BluetoothDevice, notifying: Set<UUID>): GattClient {
             val client = GattClient()
             notifying.forEach { client.notifications[it] = Channel(NOTIFICATION_BUFFER, BufferOverflow.DROP_OLDEST) }

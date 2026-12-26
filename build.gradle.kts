@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.detekt) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.ksp) apply false
@@ -10,6 +11,7 @@ plugins {
 }
 
 subprojects {
+    apply(plugin = "dev.detekt")
     tasks.withType<KotlinCompilationTask<*>>().configureEach {
         compilerOptions {
             extraWarnings = true

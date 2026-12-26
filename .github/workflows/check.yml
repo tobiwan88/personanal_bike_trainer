@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew ktlintCheck test lintDebug lintRelease :app:assembleDebug :app:assembleRelease
+      - run: ./gradlew ktlintCheck detektMain test lintDebug lintRelease :app:assembleDebug :app:assembleRelease
         # A job timeout would cancel and skip the report upload.
         timeout-minutes: 25
       - uses: actions/upload-artifact@v4

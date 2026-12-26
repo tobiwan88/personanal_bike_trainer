@@ -60,6 +60,8 @@ class SourceImport(
             mutableState.value = try {
                 withContext(Dispatchers.IO) { action() }
                 setting()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 setting(context.getString(R.string.source_storage))
             }

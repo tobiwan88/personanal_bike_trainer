@@ -1,0 +1,71 @@
+# Hints at bugs and at code that grows too complex; ktlint looks after the style. Only what is listed runs.
+
+complexity:
+  CognitiveComplexMethod:
+    active: true
+    allowedComplexity: 30
+    ignoreAnnotated: ['Composable']
+  ComplexCondition:
+    active: true
+    allowedConditions: 5
+  CyclomaticComplexMethod:
+    active: true
+    allowedComplexity: 20
+    ignoreAnnotated: ['Composable']
+  LargeClass:
+    active: true
+  NestedBlockDepth:
+    active: true
+    allowedDepth: 5
+
+coroutines:
+  GlobalCoroutineUsage:
+    active: true
+  RedundantSuspendModifier:
+    active: true
+  SleepInsteadOfDelay:
+    active: true
+  SuspendFunSwallowedCancellation:
+    active: true
+
+empty-blocks:
+  EmptyCatchBlock:
+    active: true
+  EmptyElseBlock:
+    active: true
+  EmptyIfBlock:
+    active: true
+  EmptyWhenBlock:
+    active: true
+
+exceptions:
+  PrintStackTrace:
+    active: true
+  ReturnFromFinally:
+    active: true
+  ThrowingExceptionFromFinally:
+    active: true
+
+potential-bugs:
+  AvoidReferentialEquality:
+    active: true
+  CastNullableToNonNullableType:
+    active: true
+  EqualsAlwaysReturnsTrueOrFalse:
+    active: true
+  EqualsWithHashCodeExist:
+    active: true
+  HasPlatformType:
+    active: true
+  IgnoredReturnValue:
+    active: true
+  ImplicitDefaultLocale:
+    active: true
+  InvalidRange:
+    active: true
+  UnreachableCode:
+    active: true
+  UnsafeCallOnNullableType:
+    active: true
+  UnsafeCast:
+    active: true

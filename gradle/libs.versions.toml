@@ -4,6 +4,7 @@ agp = "9.5.3"
 compile-sdk = "37"
 compose-bom = "2026.09.00"
 coroutines = "1.11.0"
+detekt = "2.0.0-alpha.8"
 health-connect = "1.1.0"
 kotlin = "2.5.0"
 ksp = "2.3.16"
@@ -39,6 +40,7 @@ sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

@@ -198,7 +198,7 @@ object AdaptationRules {
         return outcome.hardRidden >= outcome.hardPlanned * COMPLETE_SHARE &&
             !outcome.hardErgOff.isPositive() &&
             outcome.intensityDropPercent <= 0 &&
-            ride.effort != null && ride.effort!! <= EASY_EFFORT
+            ride.effort.let { it != null && it <= EASY_EFFORT }
     }
 
     private fun easier(input: AdaptationInput): Proposal? {

@@ -80,7 +80,7 @@ internal class FecSession(private val connection: FecConnection, private val rid
         release.forEach { send(it) }
         val first = askForCommandStatus() ?: return
         if (FecPages.isUnknown(first) || FecPages.isAccepted(first, last)) return
-        log.warning("The trainer did not confirm the release, status %d".format(first[3]))
+        log.warning("The trainer did not confirm the release, status ${first[3]}")
         release.forEach { send(it) }
         val second = askForCommandStatus() ?: return
         if (!FecPages.isRefused(second, last)) return
