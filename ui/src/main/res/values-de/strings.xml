@@ -38,6 +38,9 @@
     <string name="connecting_detail">Tritt in die Pedale, um den Trainer zu wecken.</string>
     <string name="trainer_lost">Trainer weg</string>
     <string name="trainer_lost_running">Verbinde neu. Pause in %1$d s.</string>
+    <string name="trainer_without_erg">Dieser Trainer kann keine Zielwatt halten (kein ERG).</string>
+    <string name="trainer_without_grade">Dieser Trainer kann keine Steigungen simulieren.</string>
+    <string name="trainer_display_only">Nur Anzeige: Die App kann den Widerstand dieses Trainers nicht ändern.</string>
     <string name="trainer_lost_paused">Trainer weg, verbinde weiter.</string>
     <string name="spin_up">Schneller treten</string>
     <string name="spin_up_detail">Ab 55 U/min kommt der Widerstand zurück.</string>

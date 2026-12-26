@@ -9,7 +9,9 @@ internal object ControlPoint {
     private const val SET_TARGET_POWER: Byte = 0x05
     private const val SET_INDOOR_BIKE_SIMULATION: Byte = 0x11
     private const val RESPONSE: Byte = 0x80.toByte()
-    private const val SUCCESS: Byte = 0x01
+    const val SUCCESS: Byte = 0x01
+    const val NOT_SUPPORTED: Byte = 0x02
+    const val CONTROL_NOT_PERMITTED: Byte = 0x05
 
     private const val NO_WIND: Short = 0
     private const val ROLLING_RESISTANCE_0_0040: Byte = 40
@@ -24,8 +26,11 @@ internal object ControlPoint {
         is TrainerLoad.TargetPower -> littleEndian(3).put(SET_TARGET_POWER).putShort(load.watts.toShort()).array()
     }
 
-    fun isSuccess(request: ByteArray, response: ByteArray) =
-        response.size >= 3 && response[0] == RESPONSE && response[1] == request[0] && response[2] == SUCCESS
+    fun isSimulation(request: ByteArray) = request[0] == SET_INDOOR_BIKE_SIMULATION
+
+    /** Null if [response] does not answer [request]. */
+    fun resultOf(request: ByteArray, response: ByteArray): Byte? =
+        response.takeIf { it.size >= 3 && it[0] == RESPONSE && it[1] == request[0] }?.get(2)
 
     private fun simulateGrade(percent: Double): ByteArray = littleEndian(7)
         .put(SET_INDOOR_BIKE_SIMULATION)

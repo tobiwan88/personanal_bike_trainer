@@ -55,6 +55,9 @@
     <string name="connecting_detail">Turn the pedals to wake the trainer.</string>
     <string name="trainer_lost">Trainer lost</string>
     <string name="trainer_lost_running">Reconnecting. The ride pauses in %1$d s.</string>
+    <string name="trainer_without_erg">This trainer cannot hold target watts (no ERG).</string>
+    <string name="trainer_without_grade">This trainer cannot simulate climbs.</string>
+    <string name="trainer_display_only">Display only: the app cannot change the resistance of this trainer.</string>
     <string name="trainer_lost_paused">Trainer lost, still reconnecting.</string>
     <string name="spin_up">Pedal faster</string>
     <string name="spin_up_detail">Resistance returns above 55 rpm.</string>

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.TrainerLoad
 import io.github.tobiwan88.velopace.domain.TrainerTelemetry
@@ -33,16 +34,18 @@ fun WorkoutRideScreen(
     actions: RideActions,
     workoutActions: WorkoutActions,
     comfort: ComfortNotice? = null,
+    capabilities: TrainerCapabilities = TrainerCapabilities(),
 ) {
     val playback = ride.playback
     val notice = rideNotice(ride, link)
     val isSpinningUp = notice == null && ride.loadState is LoadState.CadenceProtection
-    val target = if (ride.isErgOn) ride.load else playback.targetLoad(ride.ftpWatts)
+    val isHeld = ride.isErgOn && capabilities.targetPower
+    val target = if (isHeld) ride.load else playback.targetLoad(ride.ftpWatts)
     RideLayout(
         instruction = when {
             notice != null -> notice
             isSpinningUp -> Instruction.Notice(stringResource(R.string.spin_up), stringResource(R.string.spin_up_detail))
-            else -> comfortNotice(comfort) ?: stepInstruction(ride)
+            else -> comfortNotice(comfort) ?: stepInstruction(ride, capabilities)
         },
         mainFigure = powerFigure(telemetry, (target as? TrainerLoad.TargetPower)?.watts.takeIf { notice == null }),
         figures = listOf(
@@ -54,8 +57,11 @@ fun WorkoutRideScreen(
             PlanLine(nextStepText(ride), stringResource(R.string.total_left, remaining))
             WorkoutProfile(playback.workout, chart, playback.position)
         },
+        note = trainerNote(capabilities),
     ) { arrangement ->
-        val erg: @Composable RowScope.() -> Unit = { ErgButton(ride.isErgOn, workoutActions.setErg) }
+        val erg: @Composable RowScope.() -> Unit = {
+            if (capabilities.targetPower) ErgButton(ride.isErgOn, workoutActions.setErg)
+        }
         val lock: @Composable RowScope.() -> Unit = {
             QuietButton(stringResource(R.string.lock), Modifier.weight(1f), arrangement.lock)
         }
@@ -97,7 +103,7 @@ private fun RowScope.ErgButton(isOn: Boolean, setErg: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun stepInstruction(ride: WorkoutRideState): Instruction {
+private fun stepInstruction(ride: WorkoutRideState, capabilities: TrainerCapabilities): Instruction {
     val playback = ride.playback
     // Rounded up, so that the last beeps sound at 3, 2 and 1.
     val remaining = (playback.stepRemaining + 999.milliseconds).inWholeSeconds.seconds
@@ -115,7 +121,13 @@ private fun stepInstruction(ride: WorkoutRideState): Instruction {
             Instruction.Ride(
                 zone.color,
                 Figure(timeLeft, if (isEnding) upNext else counted, isLastSeconds),
-                Figure("${target.watts}", stringResource(if (ride.isErgOn) R.string.target_watts else R.string.target_erg_off)),
+                // Without ERG on this trainer there is nothing that was switched off.
+                Figure(
+                    "${target.watts}",
+                    stringResource(
+                        if (ride.isErgOn || !capabilities.targetPower) R.string.target_watts else R.string.target_erg_off,
+                    ),
+                ),
             )
         }
         else -> Instruction.Ride(

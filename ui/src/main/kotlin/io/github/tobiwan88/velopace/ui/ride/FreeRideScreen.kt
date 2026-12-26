@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.TrainerTelemetry
 import io.github.tobiwan88.velopace.ui.R
@@ -27,6 +28,7 @@ fun FreeRideScreen(
     actions: RideActions,
     freeRideActions: FreeRideActions,
     comfort: ComfortNotice? = null,
+    capabilities: TrainerCapabilities = TrainerCapabilities(),
 ) {
     val isGrade = ride.mode == FreeRideMode.GRADE
     val notice = rideNotice(ride, link)
@@ -46,6 +48,7 @@ fun FreeRideScreen(
         plan = { area ->
             PlanLine(stringResource(R.string.free_ride), ride.clock.ridden.toClock())
             Box(area, Alignment.BottomStart) {
+                if (!capabilities.targetPower || !capabilities.roadGrade) return@Box
                 val modes = listOf(
                     FreeRideMode.GRADE to stringResource(R.string.grade),
                     FreeRideMode.POWER to stringResource(R.string.fixed_watts),
@@ -53,18 +56,21 @@ fun FreeRideScreen(
                 ChoiceRow(modes, ride.mode, freeRideActions.select, TouchHeight)
             }
         },
+        note = trainerNote(capabilities),
     ) { arrangement ->
-        AdjustRow(
-            stringResource(if (isGrade) R.string.less_grade else R.string.less_watts),
-            stringResource(if (isGrade) R.string.more_grade else R.string.more_watts),
-            if (isGrade) {
-                stringResource(R.string.percent, ride.chosenGradePercent)
-            } else {
-                stringResource(R.string.watts, ride.targetWatts)
-            },
-            stringResource(if (isGrade) R.string.grade_set else R.string.target),
-            freeRideActions.adjust,
-        )
+        if (!capabilities.isDisplayOnly) {
+            AdjustRow(
+                stringResource(if (isGrade) R.string.less_grade else R.string.less_watts),
+                stringResource(if (isGrade) R.string.more_grade else R.string.more_watts),
+                if (isGrade) {
+                    stringResource(R.string.percent, ride.chosenGradePercent)
+                } else {
+                    stringResource(R.string.watts, ride.targetWatts)
+                },
+                stringResource(if (isGrade) R.string.grade_set else R.string.target),
+                freeRideActions.adjust,
+            )
+        }
         if (ride.clock.isHalted) {
             HaltedControls(ride.clock, actions)
         } else {

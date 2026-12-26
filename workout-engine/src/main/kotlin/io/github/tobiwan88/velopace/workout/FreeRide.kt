@@ -4,6 +4,7 @@ import io.github.tobiwan88.velopace.domain.Ride
 import io.github.tobiwan88.velopace.domain.RideClock
 import io.github.tobiwan88.velopace.domain.RideState
 import io.github.tobiwan88.velopace.domain.Trainer
+import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLoad
 import io.github.tobiwan88.velopace.domain.TrainerTelemetry
 import io.github.tobiwan88.velopace.domain.driveRide
@@ -73,9 +74,17 @@ class FreeRide(
 
     private fun tick(elapsed: Duration, linkReady: Boolean): Boolean {
         val telemetry = trainer.telemetry.value
-        val next = mutableState.updateAndGet { it.advance(elapsed, linkReady, telemetry) }
+        val capabilities = trainer.capabilities.value
+        val next = mutableState.updateAndGet { it.inUsableMode(capabilities).advance(elapsed, linkReady, telemetry) }
         trainer.apply(next.load)
         return next.isFinished
+    }
+
+    /** A trainer that can only do one of the two keeps the ride in that one. */
+    private fun FreeRideState.inUsableMode(capabilities: TrainerCapabilities) = when {
+        !capabilities.targetPower -> copy(mode = FreeRideMode.GRADE)
+        !capabilities.roadGrade -> copy(mode = FreeRideMode.POWER)
+        else -> this
     }
 
     private fun FreeRideState.advance(elapsed: Duration, linkReady: Boolean, telemetry: TrainerTelemetry): FreeRideState {

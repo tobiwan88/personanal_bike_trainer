@@ -3,6 +3,7 @@ package io.github.tobiwan88.velopace.ui.screenshot
 import androidx.compose.runtime.Composable
 import io.github.tobiwan88.velopace.domain.RideClock
 import io.github.tobiwan88.velopace.domain.StepTarget.FreeRide
+import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.TrainerLoad
 import io.github.tobiwan88.velopace.domain.TrainerTelemetry
@@ -192,6 +193,22 @@ open class RideScreenshotTest : ScreenshotTest() {
         FreeRide(free.copy(mode = FreeRideMode.POWER, clock = RideClock(84.minutes, standstill = Duration.ZERO, isPaused = true)))
     }
 
+    @Test fun workoutRideWithoutErg() = capture("ride-workout-without-erg") {
+        WorkoutRide(LoadState.Direct(TrainerLoad.Free), capabilities = noErg)
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun workoutRideWithoutErgSmallLandscape() = capture("ride-workout-without-erg-small-landscape") {
+        WorkoutRide(LoadState.Direct(TrainerLoad.Free), capabilities = noErg)
+    }
+
+    @Test fun routeRideWithoutGrade() = capture("ride-route-without-grade") { RouteRide(capabilities = noGrade) }
+
+    @Test fun freeRideWithoutGrade() = capture("ride-free-without-grade") {
+        FreeRide(free.copy(mode = FreeRideMode.POWER), capabilities = noGrade)
+    }
+
     @Composable
     private fun WorkoutRide(
         loadState: LoadState,
@@ -201,6 +218,7 @@ open class RideScreenshotTest : ScreenshotTest() {
         isErgOn: Boolean = true,
         position: Duration = 18.minutes + 18.seconds,
         comfort: ComfortNotice? = null,
+        capabilities: TrainerCapabilities = TrainerCapabilities(),
     ) = WorkoutRideScreen(
         WorkoutRideState(WorkoutPlayback(intervals, position, clock = clock), ftpWatts = 250, loadState, isErgOn),
         link,
@@ -208,6 +226,7 @@ open class RideScreenshotTest : ScreenshotTest() {
         rideActions,
         WorkoutActions({}, {}, {}),
         comfort,
+        capabilities,
     )
 
     private val free = FreeRideState(
@@ -223,10 +242,15 @@ open class RideScreenshotTest : ScreenshotTest() {
         state: FreeRideState,
         telemetry: TrainerTelemetry = riding,
         comfort: ComfortNotice? = null,
-    ) = FreeRideScreen(state, TrainerLink.READY, telemetry, rideActions, FreeRideActions({}, {}), comfort)
+        capabilities: TrainerCapabilities = TrainerCapabilities(),
+    ) = FreeRideScreen(state, TrainerLink.READY, telemetry, rideActions, FreeRideActions({}, {}), comfort, capabilities)
 
     @Composable
-    private fun RouteRide(map: MapBackdrop? = null, isPaused: Boolean = false) = RouteRideScreen(
+    private fun RouteRide(
+        map: MapBackdrop? = null,
+        isPaused: Boolean = false,
+        capabilities: TrainerCapabilities = TrainerCapabilities(),
+    ) = RouteRideScreen(
         RouteRideState(
             route,
             RideClock(24.minutes, standstill = Duration.ZERO, isPaused = isPaused),
@@ -239,7 +263,11 @@ open class RideScreenshotTest : ScreenshotTest() {
         rideActions,
         {},
         map,
+        capabilities = capabilities,
     )
+
+    private val noErg = TrainerCapabilities(targetPower = false)
+    private val noGrade = TrainerCapabilities(roadGrade = false)
 }
 
 /** The same screens in German, where words are longer. */

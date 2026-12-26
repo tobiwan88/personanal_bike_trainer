@@ -5,13 +5,20 @@ import kotlinx.coroutines.flow.StateFlow
 interface Trainer {
     val link: StateFlow<TrainerLink>
     val telemetry: StateFlow<TrainerTelemetry>
+    val capabilities: StateFlow<TrainerCapabilities>
 
+    /** A load the trainer cannot set releases the resistance instead. */
     fun apply(load: TrainerLoad)
 
     suspend fun stayConnected(): Nothing
 }
 
 enum class TrainerLink { CONNECTING, READY, LOST }
+
+/** Everything, until a connection finds that the trainer refuses or lacks something. */
+data class TrainerCapabilities(val targetPower: Boolean = true, val roadGrade: Boolean = true) {
+    val isDisplayOnly: Boolean get() = !targetPower && !roadGrade
+}
 
 sealed interface TrainerLoad {
     data object Free : TrainerLoad

@@ -1,0 +1,25 @@
+package io.github.tobiwan88.velopace.trainer
+
+import io.github.tobiwan88.velopace.domain.TrainerCapabilities
+import io.github.tobiwan88.velopace.domain.TrainerLoad
+import io.github.tobiwan88.velopace.domain.TrainerTelemetry
+import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+
+/** One connection to a trainer, in whatever protocol it speaks. */
+interface TrainerSession : AutoCloseable {
+    /** Never completes; throws [IOException] when the link is lost. */
+    val telemetry: Flow<TrainerTelemetry>
+
+    /** Known once [takeControl] returned, and may shrink when the trainer refuses something. */
+    val capabilities: TrainerCapabilities
+
+    /** Takes control and releases the resistance. */
+    suspend fun takeControl()
+
+    /**
+     * Releases the resistance where the trainer cannot or will not set [load].
+     * Not cancellable while a request is in flight, so that a release never overlaps with one.
+     */
+    suspend fun apply(load: TrainerLoad)
+}

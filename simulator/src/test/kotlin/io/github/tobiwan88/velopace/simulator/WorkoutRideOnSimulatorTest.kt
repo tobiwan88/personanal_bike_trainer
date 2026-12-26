@@ -31,6 +31,7 @@ class WorkoutRideOnSimulatorTest {
     private val transport = SimulatedFtmsTransport()
     private val trainer = FtmsTrainer(transport)
     private val target = TrainerLoad.TargetPower(250)
+    private val steady = Workout("steady", listOf(WorkoutStep(10.minutes, StepTarget.FtpPercent(100.0))))
 
     @Test
     fun `trainer reaches the workout target`() = runTest {
@@ -79,6 +80,38 @@ class WorkoutRideOnSimulatorTest {
         ride.resume()
         advanceTimeBy(10.seconds)
         assertEquals(target, transport.load.value)
+    }
+
+    @Test
+    fun `without simulation mode a workout holds targets and releases to the lightest one`() = runTest {
+        val transport = SimulatedFtmsTransport(hasSimulationMode = false)
+        val trainer = FtmsTrainer(transport)
+        val ride = WorkoutRide(trainer, steady, ftpWatts = 250, timeSource = testTimeSource)
+        backgroundScope.launch { trainer.stayConnected() }
+        backgroundScope.launch { ride.run() }
+        advanceTimeBy(20.seconds)
+        assertEquals(target, transport.load.value)
+
+        ride.pause()
+        advanceTimeBy(2.seconds)
+
+        assertEquals(TrainerLoad.TargetPower(0), transport.load.value)
+    }
+
+    @Test
+    fun `without ERG the plan runs on but no target counts as held`() = runTest {
+        val transport = SimulatedFtmsTransport(hasTargetPower = false)
+        val trainer = FtmsTrainer(transport)
+        val ride = WorkoutRide(trainer, steady, ftpWatts = 250, timeSource = testTimeSource)
+        backgroundScope.launch { trainer.stayConnected() }
+        backgroundScope.launch { ride.run() }
+        advanceTimeBy(2.minutes)
+
+        assertFalse(trainer.capabilities.value.targetPower)
+        assertEquals(TrainerLoad.RoadGrade(0.0), transport.load.value)
+        assertTrue(ride.state.value.playback.position > 1.minutes)
+        // Only the moment until the first target was refused counts.
+        assertTrue(ride.state.value.outcome.hardRidden < 2.seconds)
     }
 
     @Test

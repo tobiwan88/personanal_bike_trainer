@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.flow
 class SimulatedFtmsTransport(
     val rider: SimulatedRider = SimulatedRider(),
     private val supportedPowerWatts: IntRange = 0..2300,
+    private val hasTargetPower: Boolean = true,
+    private val hasSimulationMode: Boolean = true,
 ) : FtmsTransport {
     @Volatile var isReachable = true
     @Volatile var sendsTelemetry = true
@@ -66,8 +68,12 @@ class SimulatedFtmsTransport(
             if (!hasControl) return CONTROL_NOT_PERMITTED
             when (request[0]) {
                 REQUEST_CONTROL, START_OR_RESUME -> Unit
-                SET_TARGET_POWER -> mutableLoad.value = TrainerLoad.TargetPower(parameters.short.toInt())
+                SET_TARGET_POWER -> {
+                    if (!hasTargetPower) return NOT_SUPPORTED
+                    mutableLoad.value = TrainerLoad.TargetPower(parameters.short.toInt())
+                }
                 SET_INDOOR_BIKE_SIMULATION -> {
+                    if (!hasSimulationMode) return NOT_SUPPORTED
                     parameters.short
                     mutableLoad.value = TrainerLoad.RoadGrade(parameters.short / 100.0)
                 }

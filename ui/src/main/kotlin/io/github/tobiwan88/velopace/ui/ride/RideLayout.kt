@@ -58,6 +58,7 @@ internal fun RideLayout(
     figures: List<Figure>,
     plan: @Composable ColumnScope.(chart: Modifier) -> Unit,
     planWeight: Float = 1.15f,
+    note: String? = null,
     controls: @Composable ColumnScope.(RideArrangement) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val isLandscape = maxWidth > maxHeight
@@ -88,6 +89,7 @@ internal fun RideLayout(
     val controlArea: @Composable () -> Unit = {
         Box {
             Column(verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp)) {
+                note?.let { TrainerNote(it) }
                 controls(RideArrangement(isLandscape) { isLocked = true })
             }
             if (isLocked) LockCover(Modifier.matchParentSize()) { isLocked = false }
@@ -113,6 +115,10 @@ internal fun RideLayout(
         }
     }
 }
+
+@Composable
+private fun TrainerNote(text: String) =
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
 /** Hides the controls behind the one that has to be held to get them back. */
 @Composable

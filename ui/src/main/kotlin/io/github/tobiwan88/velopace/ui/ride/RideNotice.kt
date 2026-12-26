@@ -3,6 +3,7 @@ package io.github.tobiwan88.velopace.ui.ride
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.tobiwan88.velopace.domain.RideState
+import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.workout.ComfortNotice
@@ -24,6 +25,15 @@ internal fun rideNotice(ride: RideState, link: TrainerLink): Instruction.Notice?
         Instruction.Notice(stringResource(R.string.start_pedaling), stringResource(R.string.start_pedaling_detail))
     ride.clock.isStandingStill ->
         Instruction.Notice(stringResource(R.string.paused), stringResource(R.string.standstill_detail))
+    else -> null
+}
+
+/** What the rider cannot expect of this trainer, or null if it does everything. */
+@Composable
+internal fun trainerNote(capabilities: TrainerCapabilities): String? = when {
+    capabilities.isDisplayOnly -> stringResource(R.string.trainer_display_only)
+    !capabilities.targetPower -> stringResource(R.string.trainer_without_erg)
+    !capabilities.roadGrade -> stringResource(R.string.trainer_without_grade)
     else -> null
 }
 

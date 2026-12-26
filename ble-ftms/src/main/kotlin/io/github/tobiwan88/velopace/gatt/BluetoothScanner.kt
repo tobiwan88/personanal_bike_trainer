@@ -18,17 +18,25 @@ import java.util.UUID
 data class BluetoothPeripheral(val address: String, val name: String)
 
 class BluetoothScanner(private val context: Context) {
-    fun trainers(): Flow<List<BluetoothPeripheral>> = scan(FITNESS_MACHINE_SERVICE)
+    fun trainers(): Flow<List<BluetoothPeripheral>> =
+        scan(offering(FITNESS_MACHINE_SERVICE), withDataFor(FITNESS_MACHINE_SERVICE))
 
-    fun heartRateMonitors(): Flow<List<BluetoothPeripheral>> = scan(HEART_RATE_SERVICE)
+    fun heartRateMonitors(): Flow<List<BluetoothPeripheral>> = scan(offering(HEART_RATE_SERVICE))
 
-    private fun scan(service: UUID): Flow<List<BluetoothPeripheral>> =
-        advertisements(service).runningFold(emptyList()) { found, peripheral ->
+    private fun offering(service: UUID) = ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build()
+
+    /** Some trainers only name a service in its advertised data, with whatever that data says. */
+    private fun withDataFor(service: UUID) =
+        ScanFilter.Builder().setServiceData(ParcelUuid(service), byteArrayOf(0), byteArrayOf(0)).build()
+
+    /** Devices that match any of the [filters]. */
+    private fun scan(vararg filters: ScanFilter): Flow<List<BluetoothPeripheral>> =
+        advertisements(filters.toList()).runningFold(emptyList()) { found, peripheral ->
             if (found.any { it.address == peripheral.address }) found else found + peripheral
         }
 
     @SuppressLint("MissingPermission")
-    private fun advertisements(service: UUID): Flow<BluetoothPeripheral> = callbackFlow {
+    private fun advertisements(filters: List<ScanFilter>): Flow<BluetoothPeripheral> = callbackFlow {
         val scanner = context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner
             ?: throw BluetoothException("Bluetooth is turned off", Problem.BLUETOOTH_OFF)
         val callback = object : ScanCallback() {
@@ -41,9 +49,8 @@ class BluetoothScanner(private val context: Context) {
                 close(BluetoothException("Scan failed with code $errorCode", Problem.BLUETOOTH_SCAN_FAILED, errorCode))
             }
         }
-        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-        scanner.startScan(listOf(filter), settings, callback)
+        scanner.startScan(filters, settings, callback)
         awaitClose { scanner.stopScan(callback) }
     }
 }

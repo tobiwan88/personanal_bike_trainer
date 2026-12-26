@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.TrainerTelemetry
 import io.github.tobiwan88.velopace.route.RouteRideState
@@ -37,6 +38,7 @@ fun RouteRideScreen(
     adjustDifficulty: (direction: Int) -> Unit,
     map: MapBackdrop? = null,
     comfort: ComfortNotice? = null,
+    capabilities: TrainerCapabilities = TrainerCapabilities(),
 ) {
     // Kept here, above the layouts that differ between portrait and landscape.
     var isTilted by rememberSaveable { mutableStateOf(false) }
@@ -56,14 +58,17 @@ fun RouteRideScreen(
         ),
         planWeight = 2f,
         plan = { area -> RouteView(ride, map, tilt, area) },
+        note = trainerNote(capabilities),
     ) { arrangement ->
-        AdjustRow(
-            stringResource(R.string.less_difficulty),
-            stringResource(R.string.more_difficulty),
-            stringResource(R.string.percent, ride.difficultyPercent),
-            stringResource(R.string.difficulty_set),
-            adjustDifficulty,
-        )
+        if (capabilities.roadGrade) {
+            AdjustRow(
+                stringResource(R.string.less_difficulty),
+                stringResource(R.string.more_difficulty),
+                stringResource(R.string.percent, ride.difficultyPercent),
+                stringResource(R.string.difficulty_set),
+                adjustDifficulty,
+            )
+        }
         if (ride.clock.isHalted) {
             HaltedControls(ride.clock, actions)
         } else {

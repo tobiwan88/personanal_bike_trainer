@@ -58,14 +58,16 @@ class WorkoutRide(
 
     private fun tick(elapsed: Duration, linkReady: Boolean): Boolean {
         val telemetry = trainer.telemetry.value
+        val canHoldTarget = trainer.capabilities.value.targetPower
         val next = mutableState.updateAndGet { current ->
             val playback = current.playback.advance(elapsed, linkReady, telemetry.isPedaling)
-            val target = if (current.isErgOn) playback.targetLoad(ftpWatts) else TrainerLoad.Free
+            val isHeld = current.isErgOn && canHoldTarget
+            val target = if (isHeld) playback.targetLoad(ftpWatts) else TrainerLoad.Free
             val loadState = loadController.next(current.loadState, target, linkReady, telemetry, elapsed)
             val outcome = current.outcome.record(
                 current.playback.step.target,
                 playback.position - current.playback.position,
-                current.isErgOn,
+                isHeld,
                 isReleased = loadState is LoadState.CadenceProtection || loadState == LoadState.LinkLost,
                 intensityPercent = playback.intensityPercent,
             )

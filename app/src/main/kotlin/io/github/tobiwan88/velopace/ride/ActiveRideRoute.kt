@@ -26,22 +26,24 @@ fun ActiveRideRoute(activeRide: ActiveRide, stop: () -> Unit) {
     val live by activeRide.telemetry.collectAsStateWithLifecycle(TrainerTelemetry())
     val telemetry = live.copy(powerWatts = steadyPower(live.powerWatts))
     val notice by activeRide.notice.collectAsStateWithLifecycle()
+    val capabilities by activeRide.trainer.capabilities.collectAsStateWithLifecycle()
     val actions = RideActions(activeRide.ride::pause, activeRide.ride::resume, stop)
 
     when (val ride = activeRide.ride) {
         is WorkoutRide -> {
             val state by ride.state.collectAsStateWithLifecycle()
             val workoutActions = WorkoutActions(ride::skipStep, ride::adjustIntensity, ride::setErg)
-            WorkoutRideScreen(state, link, telemetry, actions, workoutActions, notice)
+            WorkoutRideScreen(state, link, telemetry, actions, workoutActions, notice, capabilities)
         }
         is RouteRide -> {
             val state by ride.state.collectAsStateWithLifecycle()
             val map = mapBackdrop(activeRide.settings)
-            RouteRideScreen(state, link, telemetry, actions, ride::adjustDifficulty, map, notice)
+            RouteRideScreen(state, link, telemetry, actions, ride::adjustDifficulty, map, notice, capabilities)
         }
         is FreeRide -> {
             val state by ride.state.collectAsStateWithLifecycle()
-            FreeRideScreen(state, link, telemetry, actions, FreeRideActions(ride::select, ride::adjust), notice)
+            val freeRideActions = FreeRideActions(ride::select, ride::adjust)
+            FreeRideScreen(state, link, telemetry, actions, freeRideActions, notice, capabilities)
         }
     }
 }

@@ -5,9 +5,7 @@ import io.github.tobiwan88.velopace.domain.TrainerTelemetry
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class FtmsProtocolTest {
     @Test
@@ -32,12 +30,13 @@ class FtmsProtocolTest {
     }
 
     @Test
-    fun `only a success response to the same request is accepted`() {
+    fun `only a response to the same request carries its result`() {
         val request = ControlPoint.requestControl
 
-        assertTrue(ControlPoint.isSuccess(request, bytes(0x80, 0x00, 0x01)))
-        assertFalse(ControlPoint.isSuccess(request, bytes(0x80, 0x00, 0x05)))
-        assertFalse(ControlPoint.isSuccess(request, bytes(0x80, 0x05, 0x01)))
+        assertEquals(ControlPoint.SUCCESS, ControlPoint.resultOf(request, bytes(0x80, 0x00, 0x01)))
+        assertEquals(ControlPoint.CONTROL_NOT_PERMITTED, ControlPoint.resultOf(request, bytes(0x80, 0x00, 0x05)))
+        assertNull(ControlPoint.resultOf(request, bytes(0x80, 0x05, 0x01)))
+        assertNull(ControlPoint.resultOf(request, bytes(0x80, 0x00)))
     }
 
     @Test
