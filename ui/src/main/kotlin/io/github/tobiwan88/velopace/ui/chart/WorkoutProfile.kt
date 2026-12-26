@@ -32,7 +32,7 @@ internal fun WorkoutProfile(workout: Workout, modifier: Modifier = Modifier, pos
             val gap = minOf(1.dp.toPx(), (right - left) * 0.1f)
             val blockLeft = left + gap
             val blockWidth = maxOf(right - left - 2 * gap, 1f)
-            splitAtZones(startPercent, endPercent).zipWithNext { from, to ->
+            splitAtZones(startPercent, endPercent).zipWithNext().forEach { (from, to) ->
                 val fromX = blockLeft + blockWidth * from.fraction
                 val toX = blockLeft + blockWidth * to.fraction
                 val block = Path().apply {

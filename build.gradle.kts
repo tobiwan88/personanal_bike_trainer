@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
+
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
@@ -7,7 +9,16 @@ plugins {
     alias(libs.plugins.room) apply false
 }
 
-val ktlint: Configuration by configurations.creating
+subprojects {
+    tasks.withType<KotlinCompilationTask<*>>().configureEach {
+        compilerOptions {
+            extraWarnings = true
+            allWarningsAsErrors = true
+        }
+    }
+}
+
+val ktlint = configurations.create("ktlint")
 
 dependencies {
     ktlint(libs.ktlint.cli) {

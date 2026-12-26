@@ -59,7 +59,7 @@ open class RideScreenshotTest : ScreenshotTest() {
         val texts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
         val layouts = texts.fetchSemanticsNodes().mapNotNull { node ->
             val results = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
             results.firstOrNull()
         }
         assertEquals(emptyList<String>(), layouts.filter { it.isCut() }.map { it.layoutInput.text.text }, "cut off labels")

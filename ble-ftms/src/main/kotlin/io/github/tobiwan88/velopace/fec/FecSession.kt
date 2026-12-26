@@ -30,6 +30,8 @@ internal class FecSession(private val connection: FecConnection, private val rid
 
     /** Speed and heart rate come in a page of their own and go out with the next cadence and power. */
     override val telemetry: Flow<TrainerTelemetry> = flow {
+        // A false positive of the compiler: the value changes below.
+        @Suppress("CAN_BE_VAL")
         var general = TrainerTelemetry()
         pages.collect { page ->
             when (page[0]) {

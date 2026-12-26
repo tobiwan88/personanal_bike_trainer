@@ -6,6 +6,11 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
+    // The code Room generates trips these two extra warnings.
+    compilerOptions.freeCompilerArgs.addAll(
+        "-Xwarning-level=REDUNDANT_VISIBILITY_MODIFIER:disabled",
+        "-Xwarning-level=CAN_BE_VAL:disabled",
+    )
 }
 
 room3 {

@@ -49,7 +49,7 @@ internal class MapProjection(val camera: MapCamera, private val width: Float, pr
             val wasShown = previous?.let { camera.tilt == 0.0 || it.y <= height }
             if (isShown && wasShown != true) pieces += mutableListOf<Offset>()
             if (wasShown != null && wasShown != isShown) {
-                val from = previous!!
+                val from = previous
                 pieces.last() += project(from + (ground - from) * ((height - from.y) / (ground.y - from.y)))
             }
             if (isShown) pieces.last() += project(ground)

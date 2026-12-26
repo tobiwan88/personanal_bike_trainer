@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 
 class DatabaseBackup(private val context: Context, private val database: TrainingDatabase) {
     /** [document] is a Uri from ACTION_CREATE_DOCUMENT, in a folder the user chose. */
-    suspend fun exportTo(document: Uri) = withContext(Dispatchers.IO) {
+    suspend fun exportTo(document: Uri): Unit = withContext(Dispatchers.IO) {
         val snapshot = File.createTempFile("backup-snapshot", ".db", context.cacheDir)
         try {
             writeSnapshot(snapshot)

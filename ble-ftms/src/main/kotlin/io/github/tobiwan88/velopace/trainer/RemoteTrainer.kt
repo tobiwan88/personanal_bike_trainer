@@ -61,6 +61,8 @@ class RemoteTrainer(
                         session.takeControl()
                         publishCapabilities(session)
                         requestedLoad.value = TrainerLoad.Free
+                        // A false positive of the compiler: the backoff reads it after a lost link.
+                        @Suppress("ASSIGNED_VALUE_IS_NEVER_READ")
                         retryDelay = null
                         try {
                             exchangeUntilLost(session)

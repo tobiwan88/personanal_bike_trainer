@@ -93,7 +93,7 @@ class TrainingPlannerTest {
                 val build = weeks(settings, weeks = length).dropLast(1)
                 repeat(settings.ridesPerWeek) { slot ->
                     build.map { it.slots[slot] }.groupBy { it.kind.track }.values.forEach { track ->
-                        track.zipWithNext { before, after ->
+                        track.zipWithNext().forEach { (before, after) ->
                             val isLonger = after.workout.duration >= before.workout.duration
                             val isHarder = after.kind.isHard && after.workout.peak > before.workout.peak
                             // A longer ride may ease its target by a hair.
