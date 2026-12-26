@@ -26,6 +26,7 @@ class SettingsActions(
     val back: () -> Unit,
     val endComeback: () -> Unit = {},
     val health: HealthActions = HealthActions(),
+    val exportAnalysis: (AnalysisRequest) -> Unit = {},
 )
 
 /** [comebackPercent] is set while workouts start lower after a break. */
@@ -40,6 +41,7 @@ private enum class SettingsPage(val title: Int, val detail: Int?, val icon: Int,
     HEALTH(R.string.health_connect, R.string.health_menu_detail, R.drawable.ic_health),
     SOURCE(R.string.garmin_title, R.string.source_detail, R.drawable.ic_health),
     BACKUP(R.string.backup, R.string.backup_detail, R.drawable.ic_backup),
+    ANALYSIS(R.string.analysis_export, R.string.analysis_export_detail, R.drawable.ic_analysis),
     ABOUT(R.string.about, R.string.about_menu_detail, R.drawable.ic_info),
     WHATS_NEW(R.string.whats_new, null, R.drawable.ic_whats_new),
 }
@@ -53,6 +55,7 @@ fun SettingsScreen(
     health: HealthSetting = HealthSetting(),
     sources: List<SourceSetting> = emptyList(),
     fetch: (Int) -> Unit = {},
+    exportableRides: ExportableRides = ExportableRides(),
 ) {
     val resources = LocalResources.current
     val draft = rememberSettingsDraft(settings, intensity.percent)
@@ -63,6 +66,7 @@ fun SettingsScreen(
     BackHandler(page != null, toMenu)
     when (page) {
         SettingsPage.ABOUT -> return AboutScreen(toMenu)
+        SettingsPage.ANALYSIS -> return AnalysisExportScreen(exportableRides, actions.exportAnalysis, toMenu)
         SettingsPage.WHATS_NEW -> return WhatsNewScreen(toMenu)
         else -> Unit
     }
@@ -94,7 +98,7 @@ fun SettingsScreen(
                 SettingsPage.HEALTH -> HealthSection(health, actions.health)
                 SettingsPage.SOURCE -> SourceSection(sources[selected]) { fetch(selected) }
                 SettingsPage.BACKUP -> BackupPage(actions)
-                SettingsPage.ABOUT, SettingsPage.WHATS_NEW -> Unit
+                SettingsPage.ABOUT, SettingsPage.ANALYSIS, SettingsPage.WHATS_NEW -> Unit
             }
         }
     }

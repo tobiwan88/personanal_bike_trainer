@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.tobiwan88.velopace.BuildConfig
 import io.github.tobiwan88.velopace.VeloPaceApplication
 import io.github.tobiwan88.velopace.device.DevicePreferences
 import io.github.tobiwan88.velopace.device.NearbyDeviceSearch
@@ -34,6 +35,7 @@ import io.github.tobiwan88.velopace.training.observeTraining
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.component.explain
 import io.github.tobiwan88.velopace.ui.component.workoutTitle
+import io.github.tobiwan88.velopace.ui.home.AnalysisRequest
 import io.github.tobiwan88.velopace.ui.home.DeviceSearch
 import io.github.tobiwan88.velopace.ui.home.HealthSetting
 import io.github.tobiwan88.velopace.ui.home.HomeContent
@@ -323,6 +325,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun exportSession(sessionId: Long, document: Uri) = launchReporting {
         exportFit(database.sessions(), app.contentResolver, sessionId, document)
+    }
+
+    fun exportAnalysis(request: AnalysisRequest, document: Uri) = launchReporting {
+        exportAnalysis(database.sessions(), app.contentResolver, request, BuildConfig.VERSION_NAME, document)
     }
 
     fun exportBackup(document: Uri) = launchReporting { backup.exportTo(document) }

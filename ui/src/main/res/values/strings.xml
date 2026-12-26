@@ -221,7 +221,7 @@
     <string name="privacy_map">The online map is off unless you turn it on in the settings. It loads map tiles from openfreemap.org, whose server then sees your IP address, your app and Android version and which area your route is in. Turning it off deletes the loaded tiles.</string>
     <string name="privacy_topo">The topo view is a second switch next to the online map, off unless you turn it on. It loads elevation tiles from mapterhorn.com, delivered through Cloudflare, whose server then sees your IP address, your app and Android version and which area your route is in. Mapterhorn states that it keeps request data for up to 30 days. In the tilted view the map follows your ride, so openfreemap.org and mapterhorn.com can tell roughly how far along the route you are. Turning the topo view or the map off deletes the loaded tiles.</string>
     <string name="privacy_health">Health Connect is off unless you turn it on in the settings. The app then reads exercise sessions, sleep and resting heart rate from it while it is open, only to make today’s suggestion and count your week. It writes nothing there, and neither stores, backs up nor sends what it read. You can turn it off or take the access back at any time.</string>
-    <string name="privacy_sharing">Apart from the map and manual Garmin imports, data only leaves the phone when you export a ride or a backup, to a place you choose. Files are only read when you pick them.</string>
+    <string name="privacy_sharing">Apart from the map and manual Garmin imports, data only leaves the phone when you export a ride, a file for analysis or a backup, to a place you choose. Files are only read when you pick them.</string>
     <string name="privacy_deleting">Delete single rides, workouts and routes in the app. Uninstalling removes everything except the files you exported.</string>
     <string name="map_data">Map data</string>
     <string name="map_data_detail">Maps come from OpenFreeMap, built with OpenMapTiles from OpenStreetMap data, which is available under the Open Database License (ODbL).</string>
@@ -499,4 +499,28 @@
     <string name="source_storage">Could not save or remove the key securely.</string>
     <string name="source_counts">Added %1$d · Already here %2$d · Unreadable %3$d · Download failed %4$d</string>
     <string name="privacy_garmin">Garmin Connect is off by default. Only a manual import contacts Garmin with your credentials and IP address. Imported rides stay in history and backups. Sleep and resting heart rate can only ease today’s suggestion, fill gaps in Health Connect and are never saved. Turning off deletes the encrypted key and keeps rides.</string>
+
+    <string name="analysis_export">Export for analysis</string>
+    <string name="analysis_export_detail">Rides without places or names</string>
+    <string name="analysis_export_intro">Saves a ZIP file where you choose. The app sends it nowhere.</string>
+    <string name="analysis_one_ride">One ride</string>
+    <plurals name="analysis_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <plurals name="analysis_ride_count">
+        <item quantity="one">%1$d ride</item>
+        <item quantity="other">%1$d rides</item>
+    </plurals>
+    <string name="analysis_no_rides">No rides to export.</string>
+    <string name="analysis_older_rides">Show older rides</string>
+    <string name="analysis_include_heart_rate">Include heart rate</string>
+    <string name="analysis_in_file">In the file</string>
+    <string name="analysis_in_file_rides">For each ride: date, kind of ride, duration, FTP, key figures, workout outcome, your effort rating, whether it was an FTP test, imported or simulated, and the app version.</string>
+    <string name="analysis_in_file_samples">Second by second: power, target power, cadence, heart rate and speed.</string>
+    <string name="analysis_in_file_samples_without_heart_rate">Second by second: power, target power, cadence and speed. No heart rate.</string>
+    <string name="analysis_not_in_file">Not in the file</string>
+    <string name="analysis_not_in_file_detail">Coordinates, distance, grade, names of routes, workouts and rides, time of day, device names and addresses, your weight and age, how you said you felt, sleep and resting heart rate, and keys.</string>
+    <string name="analysis_distance_hint">A ride’s length can still be estimated from its speed.</string>
+    <string name="analysis_save">Save ZIP file</string>
 </resources>

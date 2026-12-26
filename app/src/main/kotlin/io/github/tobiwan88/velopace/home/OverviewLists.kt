@@ -6,6 +6,7 @@ import io.github.tobiwan88.velopace.storage.route.RouteEntity
 import io.github.tobiwan88.velopace.storage.route.loadOutline
 import io.github.tobiwan88.velopace.storage.session.profilePercents
 import io.github.tobiwan88.velopace.storage.workout.observeWorkouts
+import io.github.tobiwan88.velopace.training.dayOf
 import io.github.tobiwan88.velopace.ui.home.RouteEntry
 import io.github.tobiwan88.velopace.ui.home.SessionEntry
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
@@ -37,7 +38,8 @@ class OverviewLists(private val database: TrainingDatabase) {
         val date = DateFormat.getDateInstance()
         rows.map {
             val minutes = (it.endedAtMs - it.startedAtMs).milliseconds.inWholeMinutes
-            SessionEntry(it.id, it.title, date.format(Date(it.startedAtMs)), minutes, it.profilePercents())
+            val startedAt = date.format(Date(it.startedAtMs))
+            SessionEntry(it.id, it.title, dayOf(it.startedAtMs), startedAt, minutes, it.profilePercents())
         }
     }
 

@@ -9,17 +9,20 @@ import io.github.tobiwan88.velopace.ui.home.AboutScreen
 import io.github.tobiwan88.velopace.ui.home.DevicePickerActions
 import io.github.tobiwan88.velopace.ui.home.DevicePickerScreen
 import io.github.tobiwan88.velopace.ui.home.DeviceSearch
+import io.github.tobiwan88.velopace.ui.home.ExportableRides
 import io.github.tobiwan88.velopace.ui.home.HealthAvailability
 import io.github.tobiwan88.velopace.ui.home.HealthSetting
 import io.github.tobiwan88.velopace.ui.home.IntensitySetting
 import io.github.tobiwan88.velopace.ui.home.NearbyDevice
 import io.github.tobiwan88.velopace.ui.home.OnboardingActions
 import io.github.tobiwan88.velopace.ui.home.OnboardingScreen
+import io.github.tobiwan88.velopace.ui.home.SessionEntry
 import io.github.tobiwan88.velopace.ui.home.SettingsActions
 import io.github.tobiwan88.velopace.ui.home.SourceSetting
 import io.github.tobiwan88.velopace.ui.home.SettingsScreen
 import io.github.tobiwan88.velopace.ui.R
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 import kotlin.test.Test
 
 open class SettingsScreenshotTest : ScreenshotTest() {
@@ -152,6 +155,45 @@ open class SettingsScreenshotTest : ScreenshotTest() {
         tap(R.string.back)
     }) { Settings() }
 
+    @Test fun analysisExport() = analysis("analysis-export")
+
+    @Test fun analysisExportBottom() = analysis("analysis-export-bottom", scrollTo = text(R.string.analysis_distance_hint))
+
+    @Test fun analysisExportOneRide() = analysis("analysis-export-one-ride") { tap(R.string.analysis_one_ride) }
+
+    @Test fun analysisExportWithoutHeartRate() = analysis(
+        "analysis-export-without-heart-rate",
+        scrollTo = text(R.string.analysis_distance_hint),
+    ) { tick(R.string.analysis_include_heart_rate) }
+
+    @Test fun analysisExportNoRides() = analysis("analysis-export-no-rides", rides = emptyList())
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun analysisExportSmallPhone() = analysis("analysis-export-small") { tap(R.string.analysis_one_ride) }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun analysisExportSmallLandscape() = analysis("analysis-export-small-landscape")
+
+    private fun analysis(
+        name: String,
+        rides: List<SessionEntry> = exportable,
+        scrollTo: String? = null,
+        then: () -> Unit = {},
+    ) = capture(name, scrollTo = scrollTo, before = {
+        tick(R.string.analysis_export)
+        then()
+    }) { Settings(rides = ExportableRides(rides, today)) }
+
+    private val today = LocalDate.of(2026, 12, 26)
+
+    private val exportable = List(14) {
+        val day = today.minusDays(4L * it)
+        val title = listOf(sweetSpot.name, route.name, intervals.name, "Free ride")[it % 4]
+        SessionEntry(it + 1L, title, day, "${day.dayOfMonth}.${day.monthValue}.${day.year}", 45L + it)
+    }
+
     @Test fun whatsNew() = capture("whats-new", before = { tick(R.string.whats_new) }) { Settings() }
 
     @Test
@@ -165,7 +207,15 @@ open class SettingsScreenshotTest : ScreenshotTest() {
         intensity: IntensitySetting = IntensitySetting(),
         health: HealthSetting = HealthSetting(),
         source: SourceSetting = garminSource(),
-    ) = SettingsScreen(settings, SettingsActions({ _, _ -> }, {}, {}, {}), intensity, health, listOf(source))
+        rides: ExportableRides = ExportableRides(),
+    ) = SettingsScreen(
+        settings,
+        SettingsActions({ _, _ -> }, {}, {}, {}),
+        intensity,
+        health,
+        listOf(source),
+        exportableRides = rides,
+    )
 
     private fun garminSource(isActive: Boolean = false) =
         SourceSetting(R.string.garmin_title, R.string.source_terms, R.string.privacy_garmin, active = isActive)

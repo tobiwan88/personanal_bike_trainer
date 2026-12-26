@@ -29,5 +29,8 @@ data class TrainingWeek(val monday: LocalDate, val ridingTime: Duration) {
     }
 }
 
+/** Whether this day is one of the last [weeks] weeks up to [today], counted in days. */
+fun LocalDate.isInLastWeeks(weeks: Int, today: LocalDate): Boolean = this > today.minusWeeks(weeks.toLong())
+
 /** From [day] on the rider trained with [ftpWatts]. */
 data class FtpChange(val day: LocalDate, val ftpWatts: Int)
