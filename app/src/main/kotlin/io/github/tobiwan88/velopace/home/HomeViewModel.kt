@@ -84,7 +84,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val importer = FileImporter(application, database)
     val sources = listOf(
         SourceImport(application, importer, viewModelScope, "Garmin", R.string.garmin_title,
-            R.string.source_terms, R.string.privacy_garmin, ::personalKey, ::Garmin),
+            R.string.source_terms, R.string.privacy_garmin, ::personalKey, { Garmin(it()) }),
     )
     private val health = HealthHints(HealthConnect.of(application), viewModelScope)
     private val workoutSaver = WorkoutSaver(database.workouts(), ::launchReporting)

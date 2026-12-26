@@ -8,6 +8,7 @@ import io.github.tobiwan88.velopace.ui.home.SourceSetting
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import java.io.IOException
@@ -23,13 +24,16 @@ class SourceImport(
     private val terms: Int,
     private val privacy: Int,
     private val initial: () -> String,
-    private val create: (String) -> RideSource,
+    /** Reads the key only if the source needs one. */
+    private val connect: (readKey: () -> String) -> RideSource,
 ) {
     private val key = SourceKey(context, name)
     private val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
-    internal var client: RideSource? = null
-    val hints = MutableStateFlow<Pair<LocalDate, HealthData>?>(null)
-    val state = MutableStateFlow(setting())
+    private var client: RideSource? = null
+    private val mutableHints = MutableStateFlow<Pair<LocalDate, HealthData>?>(null)
+    val hints = mutableHints.asStateFlow()
+    private val mutableState = MutableStateFlow(setting())
+    val state = mutableState.asStateFlow()
 
     private fun setting(message: String = "", busy: Boolean = false) = SourceSetting(
         active = key.active, busy = busy, message = message,
@@ -43,7 +47,7 @@ class SourceImport(
     }
 
     private fun disable() = change {
-        hints.value = null
+        mutableHints.value = null
         client = null
         key.delete()
         prefs.edit().remove("expiry").apply()
@@ -51,9 +55,9 @@ class SourceImport(
 
     private fun change(action: () -> Unit) {
         if (state.value.busy) return
-        state.value = setting(busy = true)
+        mutableState.value = setting(busy = true)
         scope.launch {
-            state.value = try {
+            mutableState.value = try {
                 withContext(Dispatchers.IO) { action() }
                 setting()
             } catch (e: Exception) {
@@ -64,7 +68,7 @@ class SourceImport(
 
     fun fetch(settings: RiderSettings) {
         if (!key.active || state.value.busy) return
-        state.value = setting(busy = true)
+        mutableState.value = setting(busy = true)
         scope.launch(Dispatchers.IO) {
             var added = 0
             var known = 0
@@ -74,7 +78,7 @@ class SourceImport(
             val error = try {
                 val retry = prefs.getLong("retry", 0)
                 if (retry > System.currentTimeMillis()) throw RateLimited(retry)
-                val source = client ?: create(key.read()).also { client = it }
+                val source = client ?: connect(key::read).also { client = it }
                 report = source.fetch(
                     wants = { ride ->
                         ensureActive()
@@ -110,7 +114,7 @@ class SourceImport(
             val counts = context.getString(
                 R.string.source_counts, added, known, unreadable + report.unreadable, report.failed,
             )
-            state.value = setting(listOfNotNull(error, hintError, capped, counts).joinToString("\n"))
+            mutableState.value = setting(listOfNotNull(error, hintError, capped, counts).joinToString("\n"))
         }
     }
 
@@ -128,7 +132,7 @@ class SourceImport(
             error = context.getString(R.string.source_hints)
             previous
         }
-        hints.value = today to HealthData(
+        mutableHints.value = today to HealthData(
             lastNightSleep = read(before?.lastNightSleep) { source.lastNightSleep(today) },
             restingHeartRate = read(before?.restingHeartRate) { source.restingHeartRate(today) },
         )

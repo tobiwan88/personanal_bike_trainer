@@ -32,12 +32,14 @@ import org.robolectric.annotation.Config
 class SourceImportTest {
     private val app = RuntimeEnvironment.getApplication() as VeloPaceApplication
     private val source = FakeSource()
-    private val imports = SourceImport(
-        app, FileImporter(app, app.database), CoroutineScope(Dispatchers.Unconfined), "Fake", 0, 0, 0, { "" }, { source },
-    ).also {
-        // There is no Android key store here, so the source is set up without reading a key.
+    private val imports: SourceImport
+
+    init {
+        // A stored key makes the source active. The fake never reads it, as there is no Android key store here.
         File(app.noBackupFilesDir, "Fake").writeText("")
-        it.client = source
+        imports = SourceImport(
+            app, FileImporter(app, app.database), CoroutineScope(Dispatchers.Unconfined), "Fake", 0, 0, 0, { "" }, { source },
+        )
     }
 
     @Test
@@ -51,7 +53,7 @@ class SourceImportTest {
 
     private fun fetch(): String {
         imports.fetch(RiderSettings(ftpWatts = 250, weightKg = 75.0))
-        return runBlocking { imports.state.first { !it.busy }.message }
+        return runBlocking { withTimeout(10.seconds) { imports.state.first { !it.busy }.message } }
     }
 
     @Test
