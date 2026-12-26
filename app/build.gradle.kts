@@ -71,6 +71,7 @@ android {
 
 dependencies {
     implementation(project(":ble-ftms"))
+    implementation(project(":domain"))
     implementation(project(":fit"))
     implementation(project(":garmin"))
     implementation(project(":gpx-sim"))
