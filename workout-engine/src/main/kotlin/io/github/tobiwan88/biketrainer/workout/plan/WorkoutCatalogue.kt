@@ -53,10 +53,12 @@ object WorkoutCatalogue {
         intervals(SWEET_SPOT, "Sweet spot 3 × 10", 3, hold(10.minutes, 90.0), hold(4.minutes, 55.0)),
         intervals(SWEET_SPOT, "Sweet spot 3 × 12", 3, hold(12.minutes, 90.0), hold(4.minutes, 55.0)),
         intervals(SWEET_SPOT, "Sweet spot 2 × 20", 2, hold(20.minutes, 90.0), hold(5.minutes, 55.0)),
+        overUnders(sets = 2),
         intervals(THRESHOLD, "Threshold 3 × 8", 3, hold(8.minutes, 95.0), hold(3.minutes, 55.0)),
-        overUnders(),
+        overUnders(sets = 3),
         intervals(THRESHOLD, "Threshold 3 × 10", 3, hold(10.minutes, 98.0), hold(4.minutes, 55.0)),
         intervals(THRESHOLD, "Threshold 2 × 18", 2, hold(18.minutes, 98.0), hold(5.minutes, 55.0)),
+        overUnders(sets = 4),
         longIntervals(4, times = 3),
         longIntervals(4),
         shortIntervals(sets = 2),
@@ -114,10 +116,10 @@ object WorkoutCatalogue {
     }
 
     /** Alternates just below and above threshold without a break inside a set. */
-    private fun overUnders(): CatalogueWorkout {
+    private fun overUnders(sets: Int): CatalogueWorkout {
         val set = List(3) { listOf(hold(2.minutes, 95.0), hold(1.minutes, 105.0)) }.flatten()
-        val main = List(3) { if (it == 0) set else listOf(hold(4.minutes, 55.0)) + set }.flatten()
-        return framed(THRESHOLD, "Over-unders 3 × 9", main)
+        val main = List(sets) { if (it == 0) set else listOf(hold(4.minutes, 55.0)) + set }.flatten()
+        return framed(THRESHOLD, "Over-unders $sets × 9", main)
     }
 
     private fun intervals(kind: WorkoutKind, name: String, times: Int, work: WorkoutStep, rest: WorkoutStep) =

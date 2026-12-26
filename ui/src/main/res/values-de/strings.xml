@@ -252,6 +252,16 @@
     <string name="ascent_left">noch %1$s Hm</string>
     <string name="percent_of_ftp" formatted="false">% der FTP</string>
     <string name="training_load">Trainingslast</string>
+    <string name="folder">Ordner</string>
+    <string name="no_folder">Ohne Ordner</string>
+    <string name="move_to_folder">In Ordner verschieben</string>
+    <string name="new_folder">Neuer Ordner</string>
+    <string name="create_folder">Anlegen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="edit_folder">Ordner bearbeiten</string>
+    <string name="folder_name">Name des Ordners</string>
+    <string name="delete_folder">Ordner löschen</string>
+    <string name="delete_folder_hint">Beim Löschen eines Ordners bleiben seine Workouts erhalten.</string>
     <string name="new_workout">Neu</string>
     <string name="edit">Bearbeiten</string>
     <string name="copy_and_edit">Kopie bearbeiten</string>

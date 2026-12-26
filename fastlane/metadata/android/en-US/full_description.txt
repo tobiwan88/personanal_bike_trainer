@@ -5,7 +5,7 @@ Train
 • Training plan over 4 to 6 weeks, built by plain rules from your goal and time
 • Health Connect as an optional hint, off until you turn it on: outside rides and other sports, sleep and resting heart rate can only make today’s suggestion easier
 • Proposals from your own rides: an easier start after a break, a new FTP, easier or harder workouts. Nothing changes unless you accept
-• Workouts grouped by goal, sized to your FTP, and an editor for your own
+• Workouts grouped by goal, sized to your FTP, and an editor and folders for your own
 • FTP tests
 • Free ride with a grade or fixed watts
 • ERG off, interval beeps, touch lock, portrait and landscape

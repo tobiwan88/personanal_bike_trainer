@@ -174,6 +174,29 @@ class TrainingDatabaseTest {
     }
 
     @Test
+    fun `folders file workouts and lose none when renamed or deleted`() = runBlocking {
+        val workout = Workout("Openers", listOf(WorkoutStep(1.minutes, StepTarget.FreeRide)))
+        val first = database.workouts().add(workout, importedAtMs = 0)
+        val second = database.workouts().add(workout, importedAtMs = 0)
+        suspend fun folders() = listOf(first, second).map { database.workouts().find(it)?.folder }
+
+        database.workouts().move(first, "Winter")
+        database.workouts().move(second, "Race")
+        assertEquals(listOf("Winter", "Race"), folders())
+
+        database.workouts().update(first, workout.copy(name = "Edited"))
+        database.workouts().moveAll("Winter", "Base")
+        assertEquals(listOf("Base", "Race"), folders())
+
+        database.workouts().moveAll("Base", null)
+        assertEquals(listOf(null, "Race"), folders())
+        assertEquals("Edited", database.workouts().load(first)?.name)
+
+        database.workouts().move(second, null)
+        assertEquals(listOf(null, null), folders())
+    }
+
+    @Test
     fun `staged backup replaces the data on next open`() = runBlocking {
         val backup = File(context.cacheDir, "backup.db")
         database.riderSettings().save(RiderSettingsEntity(ftpWatts = 250, weightKg = 75.0))
@@ -492,10 +515,24 @@ class TrainingDatabaseTest {
         assertEquals(RiderSettings(ftpWatts = 260, weightKg = 75.0, intervalSounds = false), settings)
     }
 
+    @Test
+    fun `a database from before the folders keeps its workouts outside any`() = runBlocking {
+        val workout = Workout("Openers", listOf(WorkoutStep(1.minutes, StepTarget.FreeRide)))
+        val workoutId = database.workouts().add(workout, importedAtMs = 0)
+        database.close()
+        downgrade(version = 11, VERSION_11_HASH)
+
+        database = TrainingDatabase.open(context)
+
+        assertEquals(workout, database.workouts().load(workoutId))
+        assertNull(database.workouts().find(workoutId)?.folder)
+    }
+
     private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            COMFORT_COLUMNS.forEach { column -> it.execSQL("ALTER TABLE rider_settings DROP COLUMN $column") }
+            it.execSQL("ALTER TABLE workouts DROP COLUMN folder")
+            if (version < 11) COMFORT_COLUMNS.forEach { column -> it.execSQL("ALTER TABLE rider_settings DROP COLUMN $column") }
             if (version < 10) it.execSQL("ALTER TABLE sessions DROP COLUMN simulated")
             if (version < 9) TABLES_SINCE_8.forEach { table -> it.execSQL("DROP TABLE $table") }
             if (version < 7) it.execSQL("DROP TABLE training_plan")
@@ -521,6 +558,7 @@ private const val VERSION_7_HASH = "34609d692b091c7406dd7245f1c0249c"
 private const val VERSION_8_HASH = "131c8716cc6165a799022d6463b7a77e"
 private const val VERSION_9_HASH = "2dfe531d8ea835aa17d87155f8159953"
 private const val VERSION_10_HASH = "3fe3251be341d2d6590736f8efb978dd"
+private const val VERSION_11_HASH = "bd712d6dc6911bdb13a970de825c76c2"
 private val COMFORT_COLUMNS =
     listOf("drink_reminder_minutes", "fan_reminder", "reminder_sounds", "max_heart_rate", "birth_year")
 private val TABLES_SINCE_8 = listOf("workout_outcomes", "adaptation", "answered_proposals")

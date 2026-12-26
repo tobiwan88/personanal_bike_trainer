@@ -10,6 +10,8 @@ data class WorkoutEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     @ColumnInfo("imported_at_ms") val importedAtMs: Long,
+    /** A folder exists as long as a workout is in it. */
+    val folder: String? = null,
 )
 
 @Entity(

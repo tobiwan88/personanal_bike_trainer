@@ -81,6 +81,17 @@ class TrainingAdvisorTest {
     }
 
     @Test
+    fun `over-unders come short, medium and long, just below and above threshold`() {
+        val overUnders = WorkoutCatalogue.of(WorkoutKind.THRESHOLD).map { it.workout }.filter { it.name.startsWith("Over") }
+
+        assertEquals(listOf(35, 48, 61), overUnders.map { it.duration.inWholeMinutes.toInt() })
+        overUnders.forEach { workout ->
+            val work = workout.steps.drop(1).dropLast(1).map { it.target as StepTarget.FtpPercent }
+            assertEquals(setOf(55.0, 95.0, 105.0), work.map { it.start }.toSet() + 55.0)
+        }
+    }
+
+    @Test
     fun `catalogue names are unique and each category goes from easy to hard`() {
         val names = WorkoutCatalogue.workouts.map { it.workout.name }
 

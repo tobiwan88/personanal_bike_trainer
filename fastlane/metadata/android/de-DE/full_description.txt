@@ -5,7 +5,7 @@ Trainieren
 • Trainingsplan über 4 bis 6 Wochen, nach einfachen Regeln aus deinem Ziel und deiner Zeit
 • Health Connect als freiwilliger Hinweis, aus, bis du es einschaltest: Fahrten draußen und anderer Sport, Schlaf und Ruhepuls können den heutigen Vorschlag nur leichter machen
 • Vorschläge aus deinen eigenen Fahrten: leichterer Einstieg nach einer Pause, eine neue FTP, leichtere oder härtere Workouts. Ohne deine Zustimmung ändert sich nichts
-• Workouts nach Ziel sortiert, auf deine FTP skaliert, und ein Editor für eigene
+• Workouts nach Ziel sortiert, auf deine FTP skaliert, und ein Editor und Ordner für eigene
 • FTP-Tests
 • Freie Fahrt mit Steigung oder festen Watt
 • ERG aus, Pieptöne vor Intervallen, Bildschirmsperre, Hoch- und Querformat

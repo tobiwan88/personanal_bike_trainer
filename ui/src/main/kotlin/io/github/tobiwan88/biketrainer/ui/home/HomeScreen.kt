@@ -44,12 +44,13 @@ import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.workout.plan.Proposal
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind
 
-/** [id] is null for a built-in workout. */
+/** [id] is null for a built-in workout, [folder] for one outside a folder. */
 data class WorkoutEntry(
     val id: Long?,
     val workout: Workout,
     val ftpTest: FtpTest? = null,
     val kind: WorkoutKind? = null,
+    val folder: String? = null,
 )
 
 /** [outline] is a coarse version of the route, just enough for a small profile. */
@@ -73,7 +74,10 @@ data class HomeContent(
     val ftpTests: List<WorkoutEntry> = emptyList(),
     val today: Today? = null,
     val needsMedicalClearance: Boolean = false,
-)
+) {
+    /** The folders of the rider's own workouts. */
+    val folders: List<String> get() = workouts.mapNotNull { it.folder }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER)
+}
 
 class HomeActions(
     val chooseTrainer: () -> Unit,
@@ -113,8 +117,8 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
                 TextButton(actions.openSettings, Modifier.offset(x = 12.dp)) { Text(stringResource(R.string.settings)) }
             }
             val trainerName = content.trainerName ?: stringResource(R.string.simulated_trainer)
-            DeviceRow(stringResource(R.string.trainer), trainerName, actions.chooseTrainer)
-            DeviceRow(stringResource(R.string.heart_rate), content.strapName ?: stringResource(R.string.none), actions.chooseStrap)
+            ValueRow(stringResource(R.string.trainer), trainerName, actions.chooseTrainer)
+            ValueRow(stringResource(R.string.heart_rate), content.strapName ?: stringResource(R.string.none), actions.chooseStrap)
             Column(Modifier.padding(top = 12.dp)) {
                 EntryRow(stringResource(R.string.free_ride), stringResource(R.string.free_ride_detail), actions.startFreeRide)
             }
@@ -159,7 +163,7 @@ internal fun SectionTitle(title: String) {
 }
 
 @Composable
-internal fun DeviceRow(label: String, name: String, onClick: () -> Unit) {
+internal fun ValueRow(label: String, value: String, onClick: () -> Unit) {
     Column(Modifier.clickable(onClick = onClick)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -168,7 +172,7 @@ internal fun DeviceRow(label: String, name: String, onClick: () -> Unit) {
         ) {
             Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
             Text(
-                name,
+                value,
                 Modifier.weight(1f),
                 textAlign = TextAlign.End,
                 maxLines = 1,

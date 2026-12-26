@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.domain.PastRide
 import io.github.tobiwan88.biketrainer.domain.StepTarget
@@ -28,6 +29,7 @@ import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
 import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
+import io.github.tobiwan88.biketrainer.ui.component.EditFolderDialog
 import io.github.tobiwan88.biketrainer.ui.component.PagePadding
 import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCategory
@@ -40,6 +42,7 @@ class WorkoutListActions(
     val open: (WorkoutEntry) -> Unit,
     val create: () -> Unit,
     val importFile: () -> Unit,
+    val renameFolder: (from: String, to: String?) -> Unit,
     val back: () -> Unit,
 )
 
@@ -51,6 +54,17 @@ fun WorkoutListScreen(content: HomeContent, actions: WorkoutListActions) {
     val recent = content.sessions.map { it.title }.distinct()
         .mapNotNull { title -> fitting.find { it.workout.name == title } }
         .take(RECENT_COUNT)
+    var editedFolder by rememberSaveable { mutableStateOf<String?>(null) }
+    editedFolder?.let { folder ->
+        EditFolderDialog(
+            folder,
+            change = {
+                actions.renameFolder(folder, it)
+                editedFolder = null
+            },
+            dismiss = { editedFolder = null },
+        )
+    }
 
     LazyColumn(
         Modifier.fillMaxSize().safeDrawingPadding(),
@@ -74,12 +88,38 @@ fun WorkoutListScreen(content: HomeContent, actions: WorkoutListActions) {
             }
         }
         group(R.string.recently_ridden, recent, actions)
-        group(R.string.my_workouts, fitting.filter { it.id != null }, actions)
+        ownWorkouts(fitting.filter { it.id != null }, content.folders, actions) { editedFolder = it }
         WorkoutCategory.entries.forEach { category ->
             group(category.label, fitting.filter { it.kind?.category == category }, actions)
         }
         // The tests are all-out efforts.
         if (!content.needsMedicalClearance) group(R.string.ftp_tests, content.ftpTests, actions)
+    }
+}
+
+/** Workouts outside a folder first, then one group per folder. */
+private fun LazyListScope.ownWorkouts(
+    own: List<WorkoutEntry>,
+    folders: List<String>,
+    actions: WorkoutListActions,
+    editFolder: (String) -> Unit,
+) {
+    if (own.isEmpty()) return
+    section(R.string.my_workouts)
+    items(own.filter { it.folder == null }) { CatalogueRow(it) { actions.open(it) } }
+    folders.forEach { folder ->
+        val inside = own.filter { it.folder == folder }
+        if (inside.isEmpty()) return@forEach
+        item { FolderTitle(folder) { editFolder(folder) } }
+        items(inside) { CatalogueRow(it) { actions.open(it) } }
+    }
+}
+
+@Composable
+private fun FolderTitle(name: String, edit: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+        TextButton(edit) { Text(stringResource(R.string.edit)) }
     }
 }
 

@@ -138,6 +138,13 @@ class TrainingPlannerTest {
     }
 
     @Test
+    fun `with more than an hour the hard rides end in the longest over-unders`() {
+        val weeks = weeks(settings.copy(ridesPerWeek = 3, minutesPerRide = 75), weeks = 6)
+
+        assertEquals("Over-unders 4 × 9", weeks.dropLast(1).last().names()[2])
+    }
+
+    @Test
     fun `with little time the step to more intensity comes sooner`() {
         val weeks = weeks(settings.copy(ridesPerWeek = 1, minutesPerRide = 45), weeks = 5)
 

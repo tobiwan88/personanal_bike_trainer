@@ -228,7 +228,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         HomeContent(
             trainerName = trainer?.name,
             strapName = strap?.name,
-            workouts = workouts.mapNotNull { row -> database.workouts().load(row.id)?.let { WorkoutEntry(row.id, it) } },
+            workouts = workouts.mapNotNull { row ->
+                database.workouts().load(row.id)?.let { WorkoutEntry(row.id, it, folder = row.folder) }
+            },
             routes = routes.map { RouteEntry(it.id, outlineOf(it), it.distanceMeters, it.ascentMeters) },
             sessions = sessions.map {
                 val minutes = (it.endedAtMs - it.startedAtMs).milliseconds.inWholeMinutes
@@ -421,6 +423,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             ?: database.workouts().add(workout, System.currentTimeMillis())
         navigateTo(HomeDestination.WorkoutPlan(id, workout, origin = HomeDestination.Workouts))
     }
+
+    fun moveWorkout(id: Long, folder: String?) = launchReporting { database.workouts().move(id, folder) }
+
+    /** With null for [to] the folder goes and its workouts stay. */
+    fun renameFolder(from: String, to: String?) = launchReporting { database.workouts().moveAll(from, to) }
 
     fun openRoute(id: Long) = launchReporting {
         database.routes().load(id)?.let { navigateTo(HomeDestination.RoutePlan(id, it)) }

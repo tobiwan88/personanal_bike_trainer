@@ -1,6 +1,8 @@
 package io.github.tobiwan88.biketrainer.ui
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -8,6 +10,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -43,6 +47,7 @@ import io.github.tobiwan88.biketrainer.domain.WorkoutOutcome
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
 import io.github.tobiwan88.biketrainer.route.RouteRideState
 import io.github.tobiwan88.biketrainer.ui.chart.MapBackdrop
+import io.github.tobiwan88.biketrainer.ui.detail.FolderChoice
 import io.github.tobiwan88.biketrainer.ui.detail.PlanActions
 import io.github.tobiwan88.biketrainer.ui.detail.RoutePlanScreen
 import io.github.tobiwan88.biketrainer.ui.detail.SessionActions
@@ -98,10 +103,12 @@ import io.github.tobiwan88.biketrainer.workout.toBlocks
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.junit.rules.ExternalResource
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.time.LocalDate
 import kotlin.math.sin
@@ -142,12 +149,12 @@ open class ScreenshotTest {
             WorkoutStep(8.minutes, FtpPercent(65.0, 40.0)),
     )
     private val sweetSpot = Workout(
-        "Sweet spot 2 × 15",
+        "Sweet spot 2 × 20",
         listOf(
             WorkoutStep(8.minutes, FtpPercent(50.0, 75.0)),
-            WorkoutStep(15.minutes, FtpPercent(90.0)),
+            WorkoutStep(20.minutes, FtpPercent(90.0)),
             WorkoutStep(5.minutes, FtpPercent(55.0)),
-            WorkoutStep(15.minutes, FtpPercent(90.0)),
+            WorkoutStep(20.minutes, FtpPercent(90.0)),
             WorkoutStep(7.minutes, FreeRide),
         ),
     )
@@ -647,7 +654,48 @@ open class ScreenshotTest {
 
     @Test fun workoutList() = capture("workout-list") {
         val entries = WorkoutCatalogue.workouts.map { WorkoutEntry(null, it.workout, kind = it.kind) }
-        WorkoutListScreen(HomeContent(workouts = entries), WorkoutListActions({}, {}, {}, {}))
+        WorkoutListScreen(HomeContent(workouts = entries), listActions)
+    }
+
+    private val listActions = WorkoutListActions({}, {}, {}, { _, _ -> }, {})
+
+    private val ownWorkouts = listOf(
+        WorkoutEntry(1, intervals),
+        WorkoutEntry(2, sweetSpot, folder = "Winter"),
+        WorkoutEntry(3, intervals.copy(name = "Openers before the race"), folder = "Race week"),
+    )
+
+    private val folders = FolderChoice("Winter", listOf("Race week", "Winter")) {}
+
+    @Test fun workoutListFolders() = capture("workout-list-folders") {
+        WorkoutListScreen(HomeContent(workouts = ownWorkouts), listActions)
+    }
+
+    @Test fun editFolder() = capture("folder-edit", tap = text(R.string.edit), dialog = true) {
+        WorkoutListScreen(HomeContent(workouts = ownWorkouts), listActions)
+    }
+
+    @Test fun ownWorkoutPlan() = capture("plan-workout-own") { OwnWorkoutPlan() }
+
+    @Test fun chooseFolder() = capture("folder-choose", tap = "Winter", dialog = true) { OwnWorkoutPlan() }
+
+    @Composable
+    private fun OwnWorkoutPlan() = WorkoutPlanScreen(
+        sweetSpot,
+        ftpWatts = 250,
+        trainerName = "DIRETO XR 0412",
+        PlanActions({}, {}, {}, edit = {}),
+        folder = folders,
+    )
+
+    private val overUnders = WorkoutCatalogue.of(WorkoutKind.THRESHOLD).last { it.workout.name.startsWith("Over") }.workout
+
+    @Test fun overUndersPlan() = capture("plan-over-unders") {
+        WorkoutPlanScreen(overUnders, ftpWatts = 250, trainerName = null, PlanActions({}, null, {}, edit = {}))
+    }
+
+    @Test fun overUndersEditor() = capture("workout-editor-over-unders") {
+        WorkoutEditorScreen("Over-unders", overUnders.toBlocks(), false, EditorActions({ _, _ -> }, {}, {}))
     }
 
     @Test fun workoutEditor() = capture("workout-editor") {
@@ -839,17 +887,29 @@ open class ScreenshotTest {
         tap: String? = null,
         scrollTo: String? = null,
         before: () -> Unit = {},
+        dialog: Boolean = false,
         content: @Composable () -> Unit,
     ) {
         compose.setContent { BikeTrainerTheme(content) }
         before()
-        tap?.let { compose.onNodeWithText(it).performClick() }
+        // A text field in a dialog never counts as idle here: the clock is stepped by hand, and the
+        // dialog's window is drawn directly, because capturing it would wait for idle.
+        if (dialog) compose.mainClock.autoAdvance = false
+        tap?.let { compose.onAllNodesWithText(it).onFirst().performClick() }
+        if (dialog) {
+            compose.mainClock.advanceTimeBy(1_000)
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        }
         scrollTo?.let { compose.onNodeWithText(it).performScrollTo() }
         val folder = listOfNotNull("build/screenshots", language?.substringBefore('-')).joinToString("/")
         val file = File("$folder/$name.png").apply { parentFile?.mkdirs() }
-        file.outputStream().use {
-            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
+        val picture = if (dialog) drawDialog() else compose.onRoot().captureToImage().asAndroidBitmap()
+        file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun drawDialog(): Bitmap {
+        val window = assertNotNull(ShadowDialog.getLatestDialog()?.window).decorView
+        return Bitmap.createBitmap(window.width, window.height, Bitmap.Config.ARGB_8888).also { window.draw(Canvas(it)) }
     }
 }
 

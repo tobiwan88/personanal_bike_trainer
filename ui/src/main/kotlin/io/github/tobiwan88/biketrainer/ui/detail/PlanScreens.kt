@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,6 +32,7 @@ import io.github.tobiwan88.biketrainer.ui.chart.MapAttribution
 import io.github.tobiwan88.biketrainer.ui.chart.MapBackdrop
 import io.github.tobiwan88.biketrainer.ui.chart.RouteMap
 import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
+import io.github.tobiwan88.biketrainer.ui.component.ChooseFolderDialog
 import io.github.tobiwan88.biketrainer.ui.component.DeleteButton
 import io.github.tobiwan88.biketrainer.ui.component.Figure
 import io.github.tobiwan88.biketrainer.ui.component.FigureGrid
@@ -39,6 +44,7 @@ import io.github.tobiwan88.biketrainer.ui.component.toClock
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
 import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.ui.home.Quiet
+import io.github.tobiwan88.biketrainer.ui.home.ValueRow
 import io.github.tobiwan88.biketrainer.ui.theme.NumberStyle
 import io.github.tobiwan88.biketrainer.ui.theme.TrainingZone
 import kotlin.math.roundToInt
@@ -51,6 +57,9 @@ class PlanActions(
     val edit: (() -> Unit)? = null,
 )
 
+/** Where one of the rider's own workouts is filed. */
+class FolderChoice(val current: String?, val folders: List<String>, val move: (String?) -> Unit)
+
 @Composable
 fun WorkoutPlanScreen(
     workout: Workout,
@@ -58,14 +67,33 @@ fun WorkoutPlanScreen(
     trainerName: String?,
     actions: PlanActions,
     intensityPercent: Int = 100,
+    folder: FolderChoice? = null,
 ) =
     PlanPage(workoutTitle(workout.name), trainerName, actions) {
         Quiet(stringResource(R.string.plan_summary, workout.duration.inWholeMinutes, ftpWatts))
         if (intensityPercent != 100) Quiet(stringResource(R.string.targets_at, intensityPercent))
+        folder?.let { FolderRow(it) }
         WorkoutProfile(workout, Modifier.fillMaxWidth().height(140.dp))
         val targetFtpWatts = (ftpWatts * intensityPercent / 100.0).roundToInt()
         Column { workout.repeatedBlocks().forEach { BlockRow(it, targetFtpWatts) } }
     }
+
+@Composable
+private fun FolderRow(choice: FolderChoice) {
+    var isChoosing by rememberSaveable { mutableStateOf(false) }
+    ValueRow(stringResource(R.string.folder), choice.current ?: stringResource(R.string.no_folder)) { isChoosing = true }
+    if (isChoosing) {
+        ChooseFolderDialog(
+            choice.current,
+            choice.folders,
+            move = {
+                isChoosing = false
+                choice.move(it)
+            },
+            dismiss = { isChoosing = false },
+        )
+    }
+}
 
 @Composable
 fun RoutePlanScreen(

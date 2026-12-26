@@ -26,6 +26,7 @@ import io.github.tobiwan88.biketrainer.health.HealthConnect
 import io.github.tobiwan88.biketrainer.map.mapBackdrop
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
+import io.github.tobiwan88.biketrainer.ui.detail.FolderChoice
 import io.github.tobiwan88.biketrainer.ui.detail.PlanActions
 import io.github.tobiwan88.biketrainer.ui.detail.RoutePlanScreen
 import io.github.tobiwan88.biketrainer.ui.detail.SessionActions
@@ -117,6 +118,10 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
                 back = { viewModel.navigateTo(current.origin) },
             ),
             if (current.ftpTest == null) intensity.today else 100,
+            current.id?.let { id ->
+                val folder = content.workouts.find { it.id == id }?.folder
+                FolderChoice(folder, content.folders) { viewModel.moveWorkout(id, it) }
+            },
         )
         is HomeDestination.RoutePlan -> RoutePlanScreen(
             current.route,
@@ -188,6 +193,7 @@ private fun WorkoutListRoute(viewModel: HomeViewModel, content: HomeContent, bac
             open = viewModel::openWorkout,
             create = viewModel::newWorkout,
             importFile = importFiles,
+            renameFolder = viewModel::renameFolder,
             back = back,
         ),
     )

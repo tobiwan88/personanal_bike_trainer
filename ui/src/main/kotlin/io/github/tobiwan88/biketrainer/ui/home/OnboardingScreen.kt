@@ -134,8 +134,8 @@ fun OnboardingScreen(trainerName: String?, strapName: String?, actions: Onboardi
                     Text(stringResource(R.string.devices_hint))
                     Column {
                         val trainer = trainerName ?: stringResource(R.string.simulated_trainer)
-                        DeviceRow(stringResource(R.string.trainer), trainer, actions.chooseTrainer)
-                        DeviceRow(stringResource(R.string.heart_rate), strapName ?: stringResource(R.string.none), actions.chooseStrap)
+                        ValueRow(stringResource(R.string.trainer), trainer, actions.chooseTrainer)
+                        ValueRow(stringResource(R.string.heart_rate), strapName ?: stringResource(R.string.none), actions.chooseStrap)
                     }
                     if (isFtpUnknown) profile.onSuccess { FtpTestOffer(it, actions.finish) }
                 }

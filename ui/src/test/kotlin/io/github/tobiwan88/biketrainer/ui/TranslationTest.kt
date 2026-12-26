@@ -31,6 +31,7 @@ class TranslationTest {
         assertEquals(emptyList(), unchanged.filterNot { it.startsWith("Tempo") || it.startsWith("VO₂max") })
         assertEquals("Grundlage 45", resources.workoutTitle("Endurance 45"))
         assertEquals("30/15 × 2 Sätze", resources.workoutTitle("30/15 × 2 sets"))
+        assertEquals("Sweetspot 2 × 20", resources.workoutTitle("Sweet spot 2 × 20"))
     }
 
     @Test

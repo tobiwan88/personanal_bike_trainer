@@ -147,7 +147,7 @@ class TrainingSafetyTest {
     @Test
     fun `the workout list hides FTP tests without medical clearance`() {
         var content by mutableStateOf(HomeContent(ftpTests = ftpTests))
-        compose.setContent { BikeTrainerTheme { WorkoutListScreen(content, WorkoutListActions({}, {}, {}, {})) } }
+        compose.setContent { BikeTrainerTheme { WorkoutListScreen(content, WorkoutListActions({}, {}, {}, { _, _ -> }, {})) } }
         compose.onNodeWithText("FTP ramp test").assertExists()
 
         content = content.copy(needsMedicalClearance = true)

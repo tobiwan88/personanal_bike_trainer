@@ -34,6 +34,13 @@ interface WorkoutDao {
         insertSteps(steps.map { it.copy(workoutId = workoutId) })
     }
 
+    @Query("UPDATE workouts SET folder = :folder WHERE id = :workoutId")
+    suspend fun move(workoutId: Long, folder: String?)
+
+    /** Renames a folder, or with null for [to] dissolves it. Its workouts stay. */
+    @Query("UPDATE workouts SET folder = :to WHERE folder = :from")
+    suspend fun moveAll(from: String, to: String?)
+
     @Query("SELECT * FROM workouts ORDER BY name")
     fun observeAll(): Flow<List<WorkoutEntity>>
 
