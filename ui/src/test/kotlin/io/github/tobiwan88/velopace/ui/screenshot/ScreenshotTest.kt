@@ -165,6 +165,7 @@ internal const val GERMAN = "de-rDE"
 internal const val PORTRAIT = "w412dp-h892dp-port-xhdpi"
 internal const val LANDSCAPE = "w892dp-h412dp-land-xhdpi"
 internal const val SMALL_PHONE = "w360dp-h640dp-port-xhdpi"
+internal const val MEDIUM_PHONE = "w360dp-h700dp-port-xhdpi"
 internal const val NARROW_PHONE = "w360dp-h800dp-port-xhdpi"
 internal const val SMALL_LANDSCAPE = "w640dp-h360dp-land-xhdpi"
 /** A landscape phone once the system bars are taken off. */

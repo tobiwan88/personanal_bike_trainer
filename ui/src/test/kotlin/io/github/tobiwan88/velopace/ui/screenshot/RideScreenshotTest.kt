@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.velopace.domain.RideClock
@@ -29,9 +30,11 @@ import io.github.tobiwan88.velopace.workout.LoadState
 import io.github.tobiwan88.velopace.workout.WorkoutPlayback
 import io.github.tobiwan88.velopace.workout.WorkoutRideState
 import io.github.tobiwan88.velopace.ui.R
+import io.github.tobiwan88.velopace.ui.theme.NumberStyle
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -54,12 +57,18 @@ open class RideScreenshotTest : ScreenshotTest() {
         assertEquals(emptyList(), squeezed.map { "${it.config} ${it.size}" }, "controls under 64 dp")
 
         val texts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
-        val cut = texts.fetchSemanticsNodes().mapNotNull { node ->
-            val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-            layouts.firstOrNull()?.takeIf { it.isCut() }?.layoutInput?.text?.text
+        val layouts = texts.fetchSemanticsNodes().mapNotNull { node ->
+            val results = mutableListOf<TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            results.firstOrNull()
         }
-        assertEquals(emptyList<String>(), cut, "cut off labels")
+        assertEquals(emptyList<String>(), layouts.filter { it.isCut() }.map { it.layoutInput.text.text }, "cut off labels")
+
+        val tiny = layouts.map { it.layoutInput }.filter {
+            it.style.fontFeatureSettings == NumberStyle.fontFeatureSettings &&
+                with(it.density) { it.style.fontSize.toDp() } < SmallestReadableDigits
+        }
+        assertEquals(emptyList<String>(), tiny.map { it.text.text }, "digits too small to read from the saddle")
     }
 
     /** Not by didOverflowWidth: it compares with the width offered, not with the width taken. */
@@ -157,7 +166,12 @@ open class RideScreenshotTest : ScreenshotTest() {
 
     @Test
     @Config(qualifiers = SMALL_LANDSCAPE)
-    fun routeRidePausedSmallLandscape() = capture("ride-route-paused-small-landscape") { RouteRide(map = fakeMap, isPaused = true) }
+    fun routeRidePausedSmallLandscape() {
+        capture("ride-route-paused-small-landscape") { RouteRide(map = fakeMap, isPaused = true) }
+
+        val profile = compose.onNodeWithContentDescription(route.name).fetchSemanticsNode()
+        assertTrue(profile.size.height >= with(compose.density) { 20.dp.roundToPx() }, "elevation profile ${profile.size}")
+    }
 
     @Test fun routeRideTopo() = capture("ride-route-topo") { RouteRide(map = fakeBackdrop(isTopo = true)) }
 
@@ -200,6 +214,11 @@ open class RideScreenshotTest : ScreenshotTest() {
 
     @Config(qualifiers = SMALL_LANDSCAPE)
     @Test fun highHeartRateSmallLandscape() = capture("ride-heart-rate-small-landscape") {
+        WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.HIGH_HEART_RATE)
+    }
+
+    @Config(qualifiers = MEDIUM_PHONE)
+    @Test fun highHeartRateMedium() = capture("ride-heart-rate-medium") {
         WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.HIGH_HEART_RATE)
     }
 
@@ -326,6 +345,8 @@ open class RideScreenshotTest : ScreenshotTest() {
     private val noGrade = TrainerCapabilities(roadGrade = false)
     private val displayOnly = TrainerCapabilities(targetPower = false, roadGrade = false)
 }
+
+private val SmallestReadableDigits = 32.dp
 
 /** The same screens in German, where words are longer. */
 class GermanRideScreenshotTest : RideScreenshotTest() {

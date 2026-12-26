@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -70,13 +71,37 @@ private fun OneLine(text: String, style: TextStyle, color: Color = Color.Unspeci
     Text(text, color = color, style = style, maxLines = 1, softWrap = false, autoSize = sizes)
 }
 
-/** While the ride stands: Resume or Pause, and finishing, which has to be held. */
+/** The [riding] controls, or Resume or Pause and finishing while the ride stands. */
 @Composable
-internal fun HaltedControls(clock: RideClock, actions: RideActions, extra: @Composable RowScope.() -> Unit = {}) {
-    val isArmed = isPastDoubleTap()
+internal fun HaltableControls(
+    clock: RideClock,
+    actions: RideActions,
+    extra: @Composable RowScope.() -> Unit = {},
+    saysSaved: Boolean = true,
+    riding: @Composable () -> Unit,
+) {
+    // A turn of the crank must not take Finish away from under the finger.
+    var isFinishHeld by remember { mutableStateOf(false) }
+    if (clock.isHalted || isFinishHeld) {
+        HaltedControls(clock, actions, extra, saysSaved) { isFinishHeld = it }
+    } else {
+        riding()
+    }
+}
+
+@Composable
+private fun HaltedControls(
+    clock: RideClock,
+    actions: RideActions,
+    extra: @Composable RowScope.() -> Unit,
+    saysSaved: Boolean,
+    onFinishHold: (Boolean) -> Unit,
+) {
+    // Armed anew when Resume takes the place of Pause.
+    val isArmed = key(clock.isPaused) { isPastDoubleTap() }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // A ride nobody has pedalled is not kept, so only a ridden one is said to be saved.
-        if (clock.ridden > Duration.ZERO) {
+        if (saysSaved && clock.ridden > Duration.ZERO) {
             Text(
                 stringResource(R.string.finish_saves),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -91,7 +116,7 @@ internal fun HaltedControls(clock: RideClock, actions: RideActions, extra: @Comp
                 PauseButton(actions.pause)
             }
             extra()
-            FinishButton(actions.end)
+            FinishButton(actions.end, onFinishHold)
         }
     }
 }
@@ -112,9 +137,10 @@ internal fun RowScope.LockButton(lock: () -> Unit) =
     ControlButton(stringResource(R.string.lock), Modifier.weight(1f), lock)
 
 @Composable
-private fun RowScope.FinishButton(finish: () -> Unit) = HoldButton(Modifier.weight(1f), finish) {
-    Text(stringResource(R.string.hold_to_finish), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-}
+private fun RowScope.FinishButton(finish: () -> Unit, onHoldChange: (Boolean) -> Unit) =
+    HoldButton(Modifier.weight(1f), finish, onHoldChange = onHoldChange) {
+        Text(stringResource(R.string.hold_to_finish), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    }
 
 /**
  * Hides the controls behind the ones that have to be held: to get them back, or to [pause] at once,

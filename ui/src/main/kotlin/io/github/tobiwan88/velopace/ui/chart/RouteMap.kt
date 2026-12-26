@@ -50,6 +50,7 @@ internal fun RouteMap(
     modifier: Modifier = Modifier,
     isTilted: Boolean = false,
     toggleTilt: (() -> Unit)? = null,
+    viewSwitch: Modifier = Modifier,
 ) {
     val line = MaterialTheme.colorScheme.onBackground
     val ridden = MaterialTheme.colorScheme.outline
@@ -80,7 +81,7 @@ internal fun RouteMap(
             drawCircle(casing, 9.dp.toPx(), position * density)
             drawCircle(line, 6.dp.toPx(), position * density)
         }
-        if (toggleTilt != null) ViewButton(isTilted, Modifier.align(Alignment.TopEnd), toggleTilt)
+        if (toggleTilt != null) ViewButton(isTilted, viewSwitch.align(Alignment.TopEnd), toggleTilt)
     }
 }
 
@@ -103,12 +104,13 @@ private fun ViewButton(isTilted: Boolean, modifier: Modifier, toggle: () -> Unit
 
 /** The licences of the map data require it wherever the map is shown. */
 @Composable
-internal fun MapAttribution(isTopo: Boolean) = Text(
+internal fun MapAttribution(isTopo: Boolean, modifier: Modifier = Modifier) = Text(
     linked(
         stringResource(R.string.map_attribution) +
             if (isTopo) " · " + stringResource(R.string.map_attribution_terrain) else "",
         *MapSources,
     ),
+    modifier,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     style = MaterialTheme.typography.labelSmall,
 )

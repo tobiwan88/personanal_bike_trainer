@@ -70,7 +70,7 @@ fun WorkoutRideScreen(
             cadenceFigure(telemetry).copy(isAlert = isSpinningUp),
             heartRateFigure(telemetry),
         ),
-        plan = { chart ->
+        plan = { chart, _ ->
             val remaining = (playback.workout.duration - playback.position).toClock()
             PlanLine(nextStepText(ride), stringResource(R.string.total_left, remaining))
             WorkoutProfile(playback.workout, chart, playback.position)
@@ -96,9 +96,7 @@ fun WorkoutRideScreen(
                 lock()
             }
         }
-        if (playback.clock.isHalted) {
-            HaltedControls(playback.clock, actions) { if (arrangement.isLandscape) erg() }
-        } else {
+        HaltableControls(playback.clock, actions, extra = { if (arrangement.isLandscape) erg() }) {
             ControlRow {
                 PauseButton(actions.pause)
                 if (arrangement.isLandscape) erg()

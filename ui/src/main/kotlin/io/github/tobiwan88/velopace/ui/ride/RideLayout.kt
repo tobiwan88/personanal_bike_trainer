@@ -30,8 +30,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -40,18 +42,19 @@ import io.github.tobiwan88.velopace.ui.component.DigitFigure
 import io.github.tobiwan88.velopace.ui.component.Figure
 import io.github.tobiwan88.velopace.ui.component.digitSizeFor
 
-class RideArrangement(val isLandscape: Boolean, val lock: () -> Unit)
+class RideArrangement(val isLandscape: Boolean, val isLowLandscape: Boolean, val lock: () -> Unit)
 
 /**
  * From top to bottom: what to do, what the rider does, the plan, the controls.
  * In landscape the plan and the controls move into a second column.
+ * Whatever [plan] offers to tap takes its `covered` modifier, which hides it while locked.
  */
 @Composable
 internal fun RideLayout(
     instruction: Instruction,
     mainFigure: Figure,
     figures: List<Figure>,
-    plan: @Composable ColumnScope.(chart: Modifier) -> Unit,
+    plan: @Composable ColumnScope.(chart: Modifier, covered: Modifier) -> Unit,
     planWeight: Float = 1.15f,
     note: String? = null,
     pause: (() -> Unit)?,
@@ -66,6 +69,9 @@ internal fun RideLayout(
     var isLocked by rememberSaveable { mutableStateOf(false) }
     // A sweaty swipe from the edge must not leave the ride either.
     BackHandler(isLocked) {}
+    val isLowLandscape = isLandscape && maxHeight < LOW_SCREEN
+    // Blocking touches is not enough: accessibility services and keyboards get around it.
+    val covered = if (isLocked) Modifier.clearAndSetSemantics {}.focusProperties { canFocus = false } else Modifier
     val content = Modifier
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
         .padding(horizontal = 20.dp, vertical = if (isLandscape) 8.dp else 16.dp)
@@ -78,16 +84,16 @@ internal fun RideLayout(
     }
     val planArea: @Composable (Modifier) -> Unit = { modifier ->
         Box(modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp)) { plan(Modifier.weight(1f).fillMaxWidth()) }
+            Column(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp)) { plan(Modifier.weight(1f).fillMaxWidth(), covered) }
             if (isLocked) Box(Modifier.matchParentSize().blockTouches())
         }
     }
     val controlArea: @Composable () -> Unit = {
         // Room for both hold buttons, also where the controls are a single row.
         Box(if (isLocked && pause != null) Modifier.heightIn(min = LockCoverHeight) else Modifier) {
-            Column(verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp)) {
+            Column(covered, Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp)) {
                 note?.let { TrainerNote(it) }
-                controls(RideArrangement(isLandscape) { isLocked = true })
+                controls(RideArrangement(isLandscape, isLowLandscape) { isLocked = true })
             }
             if (isLocked) LockCover(Modifier.matchParentSize(), pause) { isLocked = false }
         }
@@ -120,9 +126,11 @@ internal fun RideLayout(
 @Composable
 private fun FittingBox(content: @Composable BoxWithConstraintsScope.() -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val density = LocalDensity.current
+    // Upright, everything is stacked, so larger text runs out of height sooner.
+    val medium = if (maxWidth > maxHeight) LOW_SCREEN else SHORT_SCREEN
     val largest = when {
         maxHeight >= TALL_SCREEN -> 1.5f
-        maxHeight >= LOW_SCREEN -> 1.3f
+        maxHeight >= medium -> 1.3f
         else -> 1f
     }
     val used = if (density.fontScale > largest) Density(density.density, largest) else density
@@ -130,6 +138,7 @@ private fun FittingBox(content: @Composable BoxWithConstraintsScope.() -> Unit) 
 }
 
 private val TALL_SCREEN = 800.dp
+private val SHORT_SCREEN = 700.dp
 private val LOW_SCREEN = 400.dp
 
 @Composable

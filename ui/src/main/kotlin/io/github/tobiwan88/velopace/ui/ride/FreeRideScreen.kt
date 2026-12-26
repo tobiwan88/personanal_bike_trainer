@@ -45,7 +45,7 @@ fun FreeRideScreen(
             cadenceFigure(telemetry).copy(isAlert = isSpinningUp),
             heartRateFigure(telemetry),
         ),
-        plan = { PlanLine(stringResource(R.string.free_ride), ride.clock.ridden.toClock()) },
+        plan = { _, _ -> PlanLine(stringResource(R.string.free_ride), ride.clock.ridden.toClock()) },
         planWeight = 0.6f,
         note = trainerNote(capabilities),
         pause = actions.pause.takeUnless { ride.clock.isPaused },
@@ -72,11 +72,7 @@ fun FreeRideScreen(
                 freeRideActions.adjust,
             )
         }
-        if (ride.clock.isHalted) {
-            HaltedControls(ride.clock, actions)
-        } else {
-            PauseAndLock(actions.pause, arrangement.lock)
-        }
+        HaltableControls(ride.clock, actions) { PauseAndLock(actions.pause, arrangement.lock) }
     }
 }
 

@@ -57,7 +57,7 @@ fun RouteRideScreen(
             heartRateFigure(telemetry),
         ),
         planWeight = 2f,
-        plan = { area -> RouteView(ride, map, tilt, area) },
+        plan = { area, covered -> RouteView(ride, map, tilt, area, covered) },
         note = trainerNote(capabilities),
         pause = actions.pause.takeUnless { ride.clock.isPaused },
     ) { arrangement ->
@@ -70,9 +70,8 @@ fun RouteRideScreen(
                 adjustDifficulty,
             )
         }
-        if (ride.clock.isHalted) {
-            HaltedControls(ride.clock, actions)
-        } else {
+        // A low screen needs that line's height for the profile.
+        HaltableControls(ride.clock, actions, saysSaved = !arrangement.isLowLandscape) {
             PauseAndLock(actions.pause, arrangement.lock)
         }
     }
@@ -82,12 +81,19 @@ private class Tilt(val isOn: Boolean, val toggle: () -> Unit)
 
 /** Where the space is wide and low, the map takes its full height beside the line and the profile. */
 @Composable
-private fun RouteView(ride: RouteRideState, map: MapBackdrop?, tilt: Tilt, modifier: Modifier) = BoxWithConstraints(modifier) {
+private fun RouteView(
+    ride: RouteRideState,
+    map: MapBackdrop?,
+    tilt: Tilt,
+    modifier: Modifier,
+    covered: Modifier,
+) = BoxWithConstraints(modifier) {
     val climb = ride.route.ascentMetersAfter(ride.distanceMeters).toDecimals(0)
     val time = ride.clock.ridden.toClock()
     val gap = Arrangement.spacedBy(6.dp)
     val routeMap: @Composable (Modifier) -> Unit = {
-        RouteMap(ride.route, map, ride.distanceMeters, it, tilt.isOn, tilt.toggle.takeIf { map?.isTopo == true })
+        val toggle = tilt.toggle.takeIf { map?.isTopo == true }
+        RouteMap(ride.route, map, ride.distanceMeters, it, tilt.isOn, toggle, covered)
     }
     val profile: @Composable (Modifier) -> Unit = { ElevationProfile(ride.route, it, ride.distanceMeters) }
     if (maxWidth > maxHeight * WIDE_AREA_RATIO) {
@@ -99,13 +105,13 @@ private fun RouteView(ride: RouteRideState, map: MapBackdrop?, tilt: Tilt, modif
                     profile(Modifier.weight(1f).fillMaxWidth())
                 }
             }
-            if (map != null) MapAttribution(map.isTopo)
+            if (map != null) MapAttribution(map.isTopo, covered)
         }
     } else {
         Column(verticalArrangement = gap) {
             PlanLine(ride.route.name, stringResource(R.string.climb_left, climb, time))
             routeMap(Modifier.weight(2f).fillMaxWidth())
-            if (map != null) MapAttribution(map.isTopo)
+            if (map != null) MapAttribution(map.isTopo, covered)
             profile(Modifier.weight(1f).fillMaxWidth())
         }
     }

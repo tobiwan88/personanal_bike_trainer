@@ -2,22 +2,36 @@ package io.github.tobiwan88.velopace.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.velopace.domain.RideClock
 import io.github.tobiwan88.velopace.domain.Route
@@ -49,6 +63,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w412dp-h892dp-port-xhdpi")
 class RideControlsTest {
@@ -63,17 +78,117 @@ class RideControlsTest {
     @Test
     fun `a locked workout ignores taps until the unlock button is held`() {
         showWorkout()
+        val covered = listOf("Pause", "ERG on", "+5 %", "Lock").map(::centerOf) +
+            compose.onNodeWithContentDescription("Hold to skip").fetchSemanticsNode().boundsInRoot.center
         tap("Lock")
 
-        listOf("Pause", "ERG on", "+5 %", "Lock", "Hold to pause").forEach(::tap)
-        compose.onNodeWithContentDescription("Hold to skip").assertExists().performTouchInput { click() }
-        tap("Hold to unlock")
+        covered.forEach(::tapAt)
+        listOf("Hold to pause", "Hold to unlock").forEach(::tap)
         assertEquals(emptyList(), used)
 
         hold("Hold to unlock")
         listOf("Pause", "ERG on", "+5 %").forEach(::tap)
 
         assertEquals(listOf("pause", "erg false", "intensity 5"), used)
+    }
+
+    @Test
+    fun `an accessibility service finds only the hold buttons on a locked screen`() {
+        showWorkout()
+        tap("Lock")
+
+        listOf("Pause", "ERG on", "+5 %", "Lock").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        compose.onNodeWithContentDescription("Hold to skip").assertDoesNotExist()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(2)
+    }
+
+    @Test
+    fun `a keyboard cannot reach what the lock covers`() {
+        lateinit var focus: FocusManager
+        lateinit var inputMode: InputModeManager
+        compose.setContent {
+            focus = LocalFocusManager.current
+            inputMode = LocalInputModeManager.current
+            Workout(riding)
+        }
+        tap("Lock")
+
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        repeat(12) {
+            compose.runOnIdle { focus.moveFocus(FocusDirection.Next) }
+            compose.onRoot().performKeyInput { pressKey(Key.Enter) }
+        }
+
+        assertEquals(emptyList(), used)
+    }
+
+    @Test
+    fun `holding Enter finishes, pressing it does not`() {
+        showWorkout(riding.copy(isPaused = true))
+
+        compose.onNodeWithText("Hold to finish").requestFocus().performKeyInput { pressKey(Key.Enter) }
+        compose.waitForIdle()
+        assertEquals(emptyList(), used)
+
+        holdKey("Hold to finish", Key.Enter)
+        assertEquals(listOf("finish"), used)
+    }
+
+    @Test
+    fun `a D-pad pauses a locked ride and unlocks it`() {
+        showWorkout()
+        tap("Lock")
+
+        holdKey("Hold to pause", Key.DirectionCenter)
+
+        assertEquals(listOf("pause"), used)
+        compose.onNodeWithText("Hold to unlock").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a keyboard unlocks a locked ride`() {
+        showWorkout()
+        tap("Lock")
+
+        holdKey("Hold to unlock", Key.NumPadEnter)
+
+        compose.onNodeWithText("Hold to unlock").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a double tap on Pause while standing still does not resume`() {
+        var clock by mutableStateOf(riding.copy(standstill = RideClock.STANDSTILL_GRACE))
+        compose.setContent { Workout(clock, pause = { clock = clock.copy(isPaused = true) }) }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.mainClock.autoAdvance = false
+
+        compose.onNodeWithText("Pause").performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("Resume").performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(100)
+        assertEquals(listOf("pause"), used)
+
+        compose.mainClock.advanceTimeBy(600)
+        compose.onNodeWithText("Resume").performTouchInput { click() }
+        assertEquals(listOf("pause", "resume"), used)
+    }
+
+    @Test
+    fun `a turn of the crank does not take Finish away from the finger holding it`() {
+        var clock by mutableStateOf(riding.copy(standstill = RideClock.STANDSTILL_GRACE))
+        compose.setContent { Workout(clock) }
+        compose.mainClock.autoAdvance = false
+
+        compose.onNodeWithText("Hold to finish").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(300)
+        clock = riding
+        compose.mainClock.advanceTimeBy(1_200)
+        compose.onRoot().performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(100)
+
+        assertEquals(listOf("finish"), used)
+        compose.onNodeWithText("Hold to finish").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Hold to skip").assertExists()
     }
 
     @Test
@@ -94,6 +209,7 @@ class RideControlsTest {
 
         compose.onNodeWithText("Hold to pause").assertDoesNotExist()
         compose.onNodeWithText("Hold to unlock").assertExists()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(1)
     }
 
     @Test
@@ -166,10 +282,11 @@ class RideControlsTest {
                 )
             }
         }
+        val covered = listOf("Fixed watts", "+1 %").map(::centerOf)
         tap("Lock")
 
-        tap("Fixed watts")
-        tap("+1 %")
+        compose.onNodeWithText("Fixed watts").assertDoesNotExist()
+        covered.forEach(::tapAt)
 
         assertEquals(emptyList(), used)
     }
@@ -190,9 +307,10 @@ class RideControlsTest {
         }
 
         tap("−10 %")
+        val more = centerOf("+10 %")
         tap("+10 %")
         tap("Lock")
-        tap("+10 %")
+        tapAt(more)
 
         assertEquals(listOf("difficulty -1", "difficulty 1"), used)
     }
@@ -221,27 +339,58 @@ class RideControlsTest {
         compose.waitForIdle()
         compose.onNodeWithText("2D").assertExists()
 
+        val viewSwitch = centerOf("2D")
         tap("Lock")
-        tap("2D")
+
+        // Neither the view switch nor the links to the map's sources.
+        compose.onNodeWithText("2D").assertDoesNotExist()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(2)
+        tapAt(viewSwitch)
+        hold("Hold to unlock")
         compose.onNodeWithText("2D").assertExists()
     }
 
-    private fun showWorkout(clock: RideClock = riding) = compose.setContent {
-        VeloPaceTheme {
-            WorkoutRideScreen(
-                WorkoutRideState(WorkoutPlayback(steady, clock = clock), ftpWatts = 250, LoadState.PowerHold(225)),
-                TrainerLink.READY,
-                TrainerTelemetry(),
-                RideActions({ used += "pause" }, {}, { used += "finish" }),
-                WorkoutActions({ used += "skip" }, { used += "intensity $it" }, { used += "erg $it" }),
-            )
-        }
+    private fun showWorkout(clock: RideClock = riding) = compose.setContent { Workout(clock) }
+
+    @Composable
+    private fun Workout(clock: RideClock, pause: () -> Unit = {}) = VeloPaceTheme {
+        WorkoutRideScreen(
+            WorkoutRideState(WorkoutPlayback(steady, clock = clock), ftpWatts = 250, LoadState.PowerHold(225)),
+            TrainerLink.READY,
+            TrainerTelemetry(),
+            RideActions(
+                {
+                    used += "pause"
+                    pause()
+                },
+                { used += "resume" },
+                { used += "finish" },
+            ),
+            WorkoutActions({ used += "skip" }, { used += "intensity $it" }, { used += "erg $it" }),
+        )
     }
 
     private val steady = Workout("steady", listOf(WorkoutStep(10.minutes, FtpPercent(90.0))))
 
     private fun tap(label: String) {
         compose.onNodeWithText(label).performTouchInput { click() }
+        compose.waitForIdle()
+    }
+
+    private fun centerOf(label: String) = compose.onNodeWithText(label).fetchSemanticsNode().boundsInRoot.center
+
+    private fun tapAt(position: Offset) {
+        compose.onRoot().performTouchInput { click(position) }
+        compose.waitForIdle()
+    }
+
+    private fun holdKey(label: String, key: Key) {
+        compose.onNodeWithText(label).requestFocus()
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performKeyInput { keyDown(key) }
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.onRoot().performKeyInput { keyUp(key) }
+        compose.mainClock.autoAdvance = true
         compose.waitForIdle()
     }
 
