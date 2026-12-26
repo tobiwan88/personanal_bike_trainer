@@ -29,6 +29,9 @@ data class PastRide(
         const val HARD_FTP_SHARE = 0.88
         const val HARD_SECONDS = 8 * 60
 
+        /** Anything shorter is a try-out, not training. */
+        val SHORTEST_TRAINING = 10.minutes
+
         /** On the 1 to 10 scale of perceived effort. */
         private const val HARD_EFFORT = 7
     }

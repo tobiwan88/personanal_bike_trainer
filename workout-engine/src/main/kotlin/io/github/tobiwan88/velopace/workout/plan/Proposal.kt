@@ -25,7 +25,14 @@ sealed interface Proposal {
         val restartsComeback: Boolean = false,
     ) : Proposal
 
-    data class Ftp(override val kind: ProposalKind, val fromWatts: Int, val toWatts: Int, val basis: FtpBasis) : Proposal
+    /** Accepting takes workouts that start at [endsIntensityPercent] back to 100 % of their targets. */
+    data class Ftp(
+        override val kind: ProposalKind,
+        val fromWatts: Int,
+        val toWatts: Int,
+        val basis: FtpBasis,
+        val endsIntensityPercent: Int? = null,
+    ) : Proposal
 }
 
 data class Effort(val length: Duration, val watts: Int, val ride: RideRecord)

@@ -344,6 +344,24 @@ class AdaptationRulesTest {
     }
 
     @Test
+    fun `an FTP test is ridden as it is`() {
+        assertEquals(95, AdaptationRules.startingPercent(null, today = 95))
+        assertEquals(100, AdaptationRules.startingPercent(FtpTest.RAMP, today = 95))
+        assertEquals(100, AdaptationRules.startingPercent(FtpTest.TWENTY_MINUTES, today = 105))
+    }
+
+    @Test
+    fun `a proposed higher FTP names the raised intensity it ends`() {
+        val ride = ride(3, 20.minutes to 250)
+
+        val raised = propose(ride, adaptation = Adaptation(intensityPercent = 105))
+        val usual = propose(ride, adaptation = Adaptation(answered = mapOf(ProposalKind.HARDER to day(1))))
+
+        assertEquals(105, assertIs<Proposal.Ftp>(raised).endsIntensityPercent)
+        assertNull(assertIs<Proposal.Ftp>(usual).endsIntensityPercent)
+    }
+
+    @Test
     fun `a workout needs eight hard minutes to say something`() {
         fun short(daysAgo: Long, hard: Duration) = workout(daysAgo, ridden = Duration.ZERO, hard = hard)
 

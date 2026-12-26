@@ -52,9 +52,7 @@ internal fun ProposalCard(proposal: Proposal, intensityPercent: Int, accept: () 
             is Proposal.Intensity -> IntensityReason(proposal)
             is Proposal.Ftp -> {
                 FtpReason(proposal)
-                if (proposal.toWatts > proposal.fromWatts && intensityPercent > 100) {
-                    Quiet(stringResource(R.string.ftp_rise_intensity, intensityPercent))
-                }
+                proposal.endsIntensityPercent?.let { Quiet(stringResource(R.string.ftp_rise_intensity, it)) }
             }
         }
         val (keep, take) = when (proposal) {

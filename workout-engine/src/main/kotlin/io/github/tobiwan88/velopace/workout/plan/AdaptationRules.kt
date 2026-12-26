@@ -12,7 +12,6 @@ import io.github.tobiwan88.velopace.domain.RiderSettings
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** What made a hard workout a struggle. */
@@ -56,7 +55,6 @@ object AdaptationRules {
     private const val INTENSITY_STEP = 5
     private const val RECENT_HARD_WORKOUTS = 3
     private const val STRUGGLES_NEEDED = 2
-    private val SHORTEST_WORKOUT = 10.minutes
 
     private const val CUT_SHORT_SHARE = 0.9
     private const val COMPLETE_SHARE = 0.95
@@ -85,6 +83,9 @@ object AdaptationRules {
         return (comeback.percent + weeks * COMEBACK_STEP).coerceAtMost(100)
     }
 
+    /** An FTP test is always ridden as it is, whatever workouts start with [today]. */
+    fun startingPercent(ftpTest: FtpTest?, today: Int): Int = if (ftpTest == null) today else 100
+
     fun accept(adaptation: Adaptation, proposal: Proposal.EaseBackIn, today: LocalDate): Adaptation =
         adaptation.copy(comeback = Comeback(today, proposal.percent))
 
@@ -106,11 +107,15 @@ object AdaptationRules {
 
     /** A higher FTP raises every target already, so workouts no longer start above 100 % on top of that. */
     fun afterFtpChange(adaptation: Adaptation, fromWatts: Int, toWatts: Int, today: LocalDate): Adaptation =
-        if (toWatts > fromWatts && adaptation.intensityPercent > 100) {
+        if (intensityEndedByFtp(adaptation, fromWatts, toWatts) != null) {
             adaptation.copy(intensityPercent = 100, intensitySince = today)
         } else {
             adaptation
         }
+
+    /** The chosen intensity that [afterFtpChange] would take away, null if it stays. */
+    fun intensityEndedByFtp(adaptation: Adaptation, fromWatts: Int, toWatts: Int): Int? =
+        adaptation.intensityPercent.takeIf { toWatts > fromWatts && it > 100 }
 
     fun propose(input: AdaptationInput): Proposal? {
         if (input.condition == Condition.ILL) return null
@@ -170,7 +175,7 @@ object AdaptationRules {
     }
 
     private fun hardWorkouts(records: List<RideRecord>) = records
-        .filter { it.ftpTest == null && it.ridingTime >= SHORTEST_WORKOUT }
+        .filter { it.ftpTest == null && it.ridingTime >= PastRide.SHORTEST_TRAINING }
         .filter { ride -> ride.outcome.let { it != null && it.hardPlanned >= PastRide.HARD_SECONDS.seconds } }
         .sortedByDescending { it.startedAtMs }
 
@@ -282,6 +287,7 @@ object AdaptationRules {
         if (estimate < ftp * FTP_RISE_NEEDED || estimate - ftp < SMALLEST_FTP_RISE_WATTS) return null
         val basis = if (testWatts >= effortWatts) newestTest else efforts
         val watts = minOf(estimate, (ftp * LARGEST_FTP_RISE).toInt(), RiderSettings.FTP_RANGE_WATTS.last)
-        return basis?.let { Proposal.Ftp(ProposalKind.RAISE_FTP, ftp, watts, it) }.takeIf { watts > ftp }
+        val ended = intensityEndedByFtp(input.adaptation, ftp, watts)
+        return basis?.let { Proposal.Ftp(ProposalKind.RAISE_FTP, ftp, watts, it, ended) }.takeIf { watts > ftp }
     }
 }

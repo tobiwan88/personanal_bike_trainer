@@ -24,6 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.health.HealthConnect
 import io.github.tobiwan88.velopace.map.mapBackdrop
+import io.github.tobiwan88.velopace.training.TrainingState
+import io.github.tobiwan88.velopace.training.WorkoutIntensity
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.component.workoutTitle
 import io.github.tobiwan88.velopace.ui.detail.FolderChoice
@@ -49,6 +51,7 @@ import io.github.tobiwan88.velopace.ui.home.SettingsActions
 import io.github.tobiwan88.velopace.ui.home.SettingsScreen
 import io.github.tobiwan88.velopace.ui.home.WorkoutListActions
 import io.github.tobiwan88.velopace.ui.home.WorkoutListScreen
+import io.github.tobiwan88.velopace.ui.plan.PlanContent
 import io.github.tobiwan88.velopace.ui.plan.PlanScreen
 import io.github.tobiwan88.velopace.ui.plan.PlanScreenActions
 import io.github.tobiwan88.velopace.ui.progress.ProgressScreen
@@ -70,7 +73,8 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
     }
     val destination by viewModel.destination.collectAsStateWithLifecycle()
     val content by viewModel.content.collectAsStateWithLifecycle()
-    val intensity by viewModel.intensity.collectAsStateWithLifecycle()
+    val training by viewModel.training.collectAsStateWithLifecycle()
+    val intensity = training?.intensity ?: WorkoutIntensity()
     val toOverview = { viewModel.navigateTo(HomeDestination.Overview) }
     // Keeps what was typed during onboarding while a device is chosen.
     val onboarding = rememberSaveableStateHolder()
@@ -102,9 +106,9 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
                 back = { viewModel.navigateTo(current.origin) },
             ),
         )
-        HomeDestination.Settings -> SettingsRoute(viewModel, settings, restartApp)
+        HomeDestination.Settings -> SettingsRoute(viewModel, settings, intensity, restartApp)
         HomeDestination.Progress -> ProgressRoute(viewModel, toOverview)
-        HomeDestination.Plan -> PlanRoute(viewModel, toOverview)
+        HomeDestination.Plan -> PlanRoute(viewModel, training?.plan, toOverview)
         HomeDestination.TrainerPicker -> TrainerPickerRoute(viewModel, toOverview)
         HomeDestination.StrapPicker -> StrapPickerRoute(viewModel, toOverview)
         is HomeDestination.WorkoutPlan -> WorkoutPlanScreen(
@@ -117,7 +121,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
                 edit = { viewModel.editWorkout(current) }.takeIf { current.ftpTest == null },
                 back = { viewModel.navigateTo(current.origin) },
             ),
-            if (current.ftpTest == null) intensity.today else 100,
+            intensity.startingPercent(current.ftpTest),
             current.id?.let { id ->
                 val folder = content.workouts.find { it.id == id }?.folder
                 FolderChoice(folder, content.folders) { viewModel.moveWorkout(id, it) }
@@ -134,7 +138,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
             ),
             mapBackdrop(settings),
         )
-        is HomeDestination.Session -> SessionRoute(viewModel, current, toOverview)
+        is HomeDestination.Session -> SessionRoute(viewModel, current, training, toOverview)
     }
 }
 
@@ -169,8 +173,7 @@ private fun ProgressRoute(viewModel: HomeViewModel, back: () -> Unit) {
 }
 
 @Composable
-private fun PlanRoute(viewModel: HomeViewModel, back: () -> Unit) {
-    val content by viewModel.planContent.collectAsStateWithLifecycle()
+private fun PlanRoute(viewModel: HomeViewModel, content: PlanContent?, back: () -> Unit) {
     content?.let {
         PlanScreen(it, PlanScreenActions(viewModel::startPlan, viewModel::stopPlan, viewModel::openWorkout, back))
     }
@@ -200,14 +203,15 @@ private fun WorkoutListRoute(viewModel: HomeViewModel, content: HomeContent, bac
 }
 
 @Composable
-private fun SessionRoute(viewModel: HomeViewModel, session: HomeDestination.Session, back: () -> Unit) {
+private fun SessionRoute(
+    viewModel: HomeViewModel,
+    session: HomeDestination.Session,
+    training: TrainingState?,
+    back: () -> Unit,
+) {
     val fitPicker = rememberLauncherForActivityResult(CreateDocument(BINARY)) { document ->
         document?.let { viewModel.exportSession(session.id, it) }
     }
-    val intensity by viewModel.intensity.collectAsStateWithLifecycle()
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val ftpWatts = (settings as? SettingsState.Loaded)?.settings?.ftpWatts
-    val estimate = session.estimatedFtpWatts
     // Formatted here, so that a change of language shows at once.
     val startedAt = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
         .format(Date(session.startedAtMs))
@@ -227,9 +231,7 @@ private fun SessionRoute(viewModel: HomeViewModel, session: HomeDestination.Sess
             delete = { viewModel.deleteSession(session.id) },
             back = back,
         ),
-        endsIntensityPercent = intensity.chosen.takeIf {
-            it > 100 && estimate != null && ftpWatts != null && estimate > ftpWatts
-        },
+        endsIntensityPercent = session.estimatedFtpWatts?.let { training?.intensityEndedByFtp(it) },
     )
 }
 
@@ -258,9 +260,13 @@ private fun rememberRestore(viewModel: HomeViewModel, restartApp: () -> Unit): (
 }
 
 @Composable
-private fun SettingsRoute(viewModel: HomeViewModel, settings: RiderSettings, restartApp: () -> Unit) {
+private fun SettingsRoute(
+    viewModel: HomeViewModel,
+    settings: RiderSettings,
+    intensity: WorkoutIntensity,
+    restartApp: () -> Unit,
+) {
     val exportPicker = rememberLauncherForActivityResult(CreateDocument(BINARY)) { it?.let(viewModel::exportBackup) }
-    val intensity by viewModel.intensity.collectAsStateWithLifecycle()
     val health by viewModel.healthSetting.collectAsStateWithLifecycle()
     SettingsScreen(
         settings,

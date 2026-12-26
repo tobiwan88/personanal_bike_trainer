@@ -8,19 +8,13 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tobiwan88.velopace.VeloPaceApplication
-import io.github.tobiwan88.velopace.domain.Adaptation
 import io.github.tobiwan88.velopace.domain.Condition
-import io.github.tobiwan88.velopace.domain.FtpChange
 import io.github.tobiwan88.velopace.domain.FtpTest
-import io.github.tobiwan88.velopace.domain.HealthData
 import io.github.tobiwan88.velopace.domain.InputException
-import io.github.tobiwan88.velopace.domain.PastRide
 import io.github.tobiwan88.velopace.domain.Problem
 import io.github.tobiwan88.velopace.domain.Ride
-import io.github.tobiwan88.velopace.domain.RideRecord
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.Route
-import io.github.tobiwan88.velopace.domain.TimeSpan
 import io.github.tobiwan88.velopace.domain.Trainer
 import io.github.tobiwan88.velopace.domain.TrainingPlan
 import io.github.tobiwan88.velopace.domain.TrainingWeek
@@ -37,17 +31,13 @@ import io.github.tobiwan88.velopace.ride.ActiveRide
 import io.github.tobiwan88.velopace.route.GradeSettings
 import io.github.tobiwan88.velopace.route.RouteRide
 import io.github.tobiwan88.velopace.simulator.SimulatedFtmsTransport
-import io.github.tobiwan88.velopace.storage.adaptation.observeAdaptation
 import io.github.tobiwan88.velopace.storage.backup.DatabaseBackup
-import io.github.tobiwan88.velopace.storage.plan.observePlan
 import io.github.tobiwan88.velopace.storage.plan.savePlan
 import io.github.tobiwan88.velopace.storage.route.RouteEntity
 import io.github.tobiwan88.velopace.storage.route.add
 import io.github.tobiwan88.velopace.storage.route.load
-import io.github.tobiwan88.velopace.storage.session.RideRow
 import io.github.tobiwan88.velopace.storage.session.SessionEntity
 import io.github.tobiwan88.velopace.storage.session.observeBestWatts
-import io.github.tobiwan88.velopace.storage.session.observeRecords
 import io.github.tobiwan88.velopace.storage.session.profilePercents
 import io.github.tobiwan88.velopace.storage.session.recordedSamples
 import io.github.tobiwan88.velopace.storage.settings.CheckInEntity
@@ -56,6 +46,12 @@ import io.github.tobiwan88.velopace.storage.settings.observeSettings
 import io.github.tobiwan88.velopace.storage.workout.add
 import io.github.tobiwan88.velopace.storage.workout.load
 import io.github.tobiwan88.velopace.storage.workout.update
+import io.github.tobiwan88.velopace.training.TrainingState
+import io.github.tobiwan88.velopace.training.WorkoutIntensity
+import io.github.tobiwan88.velopace.training.dayOf
+import io.github.tobiwan88.velopace.training.ftpTestEntries
+import io.github.tobiwan88.velopace.training.observeCurrentDay
+import io.github.tobiwan88.velopace.training.observeTraining
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.component.explain
 import io.github.tobiwan88.velopace.ui.component.workoutTitle
@@ -65,17 +61,11 @@ import io.github.tobiwan88.velopace.ui.home.HomeContent
 import io.github.tobiwan88.velopace.ui.home.NearbyDevice
 import io.github.tobiwan88.velopace.ui.home.RouteEntry
 import io.github.tobiwan88.velopace.ui.home.SessionEntry
-import io.github.tobiwan88.velopace.ui.home.Today
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
-import io.github.tobiwan88.velopace.ui.plan.PlanContent
 import io.github.tobiwan88.velopace.ui.progress.ProgressContent
 import io.github.tobiwan88.velopace.workout.FreeRide
 import io.github.tobiwan88.velopace.workout.WorkoutRide
-import io.github.tobiwan88.velopace.workout.plan.AdaptationInput
-import io.github.tobiwan88.velopace.workout.plan.AdaptationRules
-import io.github.tobiwan88.velopace.workout.plan.HealthRules
 import io.github.tobiwan88.velopace.workout.plan.Proposal
-import io.github.tobiwan88.velopace.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.velopace.workout.plan.WorkoutCatalogue
 import io.github.tobiwan88.velopace.workout.toBlocks
 import io.github.tobiwan88.velopace.workout.toWorkout
@@ -89,10 +79,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -102,28 +90,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.text.DateFormat
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.Date
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
-
-/** Percent of their targets that workouts start with. [comeback] is set while easing back in after a break. */
-data class WorkoutIntensity(val today: Int = 100, val chosen: Int = 100, val comeback: Int? = null)
 
 sealed interface SettingsState {
     data object Loading : SettingsState
     data class Loaded(val settings: RiderSettings?) : SettingsState
 }
-
-/** What the proposals are built from, besides today's rides and check-in. */
-private data class Evidence(
-    val adaptation: Adaptation,
-    val records: List<RideRecord>,
-    val ftpChanges: List<FtpChange>,
-    val lastIllDay: LocalDate?,
-)
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as VeloPaceApplication
@@ -158,61 +132,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         .map(SettingsState::Loaded)
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsState.Loading)
 
-    private val pastRides: Flow<List<PastRide>> = database.sessions()
-        .observeRides(SHORTEST_RIDE.inWholeMilliseconds)
-        .map { rows -> rows.map { it.toPastRide() } }
-
     val healthSetting: StateFlow<HealthSetting> = health.map { it.setting }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), health.value.setting)
 
-    /** What Health Connect adds to the rides known here. */
-    private val healthHint: Flow<HealthData?> = combine(health, database.sessions().observeFinished()) { state, rides ->
-        state.data?.withoutDuplicates(rides.map { TimeSpan(it.startedAtMs, it.endedAtMs) })
-    }
+    private val currentDay = app.observeCurrentDay()
 
-    private val todayCard: Flow<Today> = flow {
-        val today = LocalDate.now()
-        val oldestEvidence = today.minusDays(AdaptationRules.LOOKBACK_DAYS).atStartOfDay(ZoneId.systemDefault())
-        val evidence = combine(
-            database.adaptation().observeAdaptation(),
-            database.sessions().observeRecords(oldestEvidence.toInstant().toEpochMilli()),
-            database.riderSettings().observeFtpHistory(),
-            database.checkIns().observeLastIllDay().map { it?.let(LocalDate::ofEpochDay) },
-            ::Evidence,
-        )
-        val advised = combine(
-            database.riderSettings().observeSettings().filterNotNull(),
-            pastRides,
-            database.checkIns().observe(today.toEpochDay()),
-            database.trainingPlan().observePlan(),
-            combine(evidence, healthHint, ::Pair),
-        ) { settings, rides, checkIn, plan, (evidence, health) ->
-            val condition = checkIn?.let { Condition.valueOf(it.condition) }
-            val advice = TrainingAdvisor.advise(settings, rides, condition, today, plan, health)
-            val suggested = advice.workout?.let { WorkoutEntry(null, it, kind = advice.today.kind) }
-            val rideDays = rides.map { it.day }
-            val (adaptation, records, ftpChanges, lastIllDay) = evidence
-            val input =
-                AdaptationInput(settings, adaptation, rideDays, records, ftpChanges, condition, today, lastIllDay)
-            val intensity = AdaptationRules.intensityPercent(settings, adaptation, rideDays, today)
-            Today(condition, advice, suggested, plan, AdaptationRules.propose(input), intensity, health)
-        }
-        emitAll(advised)
-    }
-
-    val intensity: StateFlow<WorkoutIntensity> = combine(
-        database.riderSettings().observeSettings().filterNotNull(),
-        database.adaptation().observeAdaptation(),
-        pastRides,
-    ) { settings, adaptation, rides ->
-        val today = LocalDate.now()
-        val rideDays = rides.map { it.day }
-        WorkoutIntensity(
-            today = AdaptationRules.intensityPercent(settings, adaptation, rideDays, today),
-            chosen = adaptation.intensityPercent,
-            comeback = AdaptationRules.comebackPercent(adaptation, rideDays, today).takeIf { it < 100 },
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), WorkoutIntensity())
+    /** Null until it is read, and before the rider has a profile. */
+    val training: StateFlow<TrainingState?> = database.observeTraining(currentDay, health.map { it.data })
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     private val overview: Flow<HomeContent> = combine(
         devices.trainer.device,
@@ -237,42 +164,25 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }.flowOn(Dispatchers.Default)
 
     private val catalogue = WorkoutCatalogue.workouts.map { WorkoutEntry(null, it.workout, kind = it.kind) }
-    private val ftpTests = FtpTest.entries.map { WorkoutEntry(null, WorkoutCatalogue.ftpTest(it), it) }
 
-    val content: StateFlow<HomeContent> = combine(overview, todayCard, settings) { content, today, settings ->
-        content.copy(
-            today = today,
-            workouts = content.workouts + catalogue,
-            ftpTests = ftpTests,
-            needsMedicalClearance = (settings as? SettingsState.Loaded)?.settings?.needsMedicalClearance == true,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeContent())
-
-    val planContent: StateFlow<PlanContent?> = combine(
-        database.riderSettings().observeSettings().filterNotNull(),
-        database.trainingPlan().observePlan(),
-        pastRides,
-        todayCard,
-    ) { settings, plan, rides, today ->
-        PlanContent(
-            settings,
-            plan,
-            rides,
-            LocalDate.now(),
-            ftpTests,
-            today.advice.today.reason,
-            today.health?.let(HealthRules::outsideRideDays).orEmpty(),
-            today.advice.isHeldBack,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+    val content: StateFlow<HomeContent> =
+        combine(overview, training.filterNotNull(), settings) { content, training, settings ->
+            content.copy(
+                today = training.today,
+                workouts = content.workouts + catalogue,
+                ftpTests = ftpTestEntries,
+                needsMedicalClearance = (settings as? SettingsState.Loaded)?.settings?.needsMedicalClearance == true,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeContent())
 
     val progress: StateFlow<ProgressContent> = combine(
         database.sessions().observeRidingTimes(),
         database.sessions().observeBestWatts(),
         database.riderSettings().observeFtpHistory(),
-    ) { rides, bestWatts, ftpChanges ->
+        currentDay,
+    ) { rides, bestWatts, ftpChanges, day ->
         val times = rides.map { dayOf(it.startedAtMs) to it.ridingMs.milliseconds }
-        ProgressContent(TrainingWeek.upTo(LocalDate.now(), times, atLeast = WEEKS_A_YEAR), bestWatts, ftpChanges)
+        ProgressContent(TrainingWeek.upTo(day, times, atLeast = WEEKS_A_YEAR), bestWatts, ftpChanges)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(), ProgressContent())
 
     init {
@@ -419,8 +329,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun rideWorkout(plan: HomeDestination.WorkoutPlan, settings: RiderSettings) {
-        // An FTP test is always ridden as it is.
-        val percent = if (plan.ftpTest == null) intensity.value.today else 100
+        val percent = (training.value?.intensity ?: WorkoutIntensity()).startingPercent(plan.ftpTest)
         startRide(plan.workout.name, settings, workoutId = plan.id, ftpTest = plan.ftpTest) {
             WorkoutRide(it, plan.workout, settings.ftpWatts, intensityPercent = percent)
         }
@@ -568,16 +477,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 private const val OUTLINE_POINTS = 80
 private const val WEEKS_A_YEAR = 52
 
-/** Anything shorter is a try-out, not training. */
-private val SHORTEST_RIDE = 10.minutes
-
 private fun RiderSettings.gradeSettings() = GradeSettings(
     difficultyPercent = trainerDifficultyPercent,
     smoothingMeters = gradeSmoothingMeters,
     maxGradePercent = maxGradePercent,
 )
-
-private fun RideRow.toPastRide() =
-    PastRide(dayOf(startedAtMs), hardSeconds, effort, title, isFtpTest = ftpTest != null)
-
-private fun dayOf(epochMs: Long): LocalDate = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()

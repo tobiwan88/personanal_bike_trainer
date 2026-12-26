@@ -1,0 +1,103 @@
+package io.github.tobiwan88.velopace.training
+
+import io.github.tobiwan88.velopace.VeloPaceApplication
+import io.github.tobiwan88.velopace.domain.Adaptation
+import io.github.tobiwan88.velopace.domain.Comeback
+import io.github.tobiwan88.velopace.domain.Condition
+import io.github.tobiwan88.velopace.domain.FtpTest
+import io.github.tobiwan88.velopace.domain.RideSample
+import io.github.tobiwan88.velopace.domain.RiderSettings
+import io.github.tobiwan88.velopace.storage.adaptation.saveAdaptation
+import io.github.tobiwan88.velopace.storage.session.SessionEntity
+import io.github.tobiwan88.velopace.storage.settings.CheckInEntity
+import io.github.tobiwan88.velopace.storage.settings.saveSettings
+import io.github.tobiwan88.velopace.workout.plan.Reason
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.produceIn
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class TrainingStateTest {
+    private val database = (RuntimeEnvironment.getApplication() as VeloPaceApplication).database
+    private val monday = LocalDate.of(2027, 1, 4)
+
+    @AfterTest
+    fun close() = database.close()
+
+    private suspend fun ride(day: LocalDate) {
+        val start = day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val session = SessionEntity(
+            title = "Ride",
+            startedAtMs = start,
+            endedAtMs = start + 1_800_000,
+            ftpWatts = 200,
+            weightKg = 75.0,
+        )
+        database.sessions().addUnlessPresent(session, listOf(RideSample(start, powerWatts = 100)))
+    }
+
+    private suspend fun ReceiveChannel<TrainingState>.of(day: LocalDate): TrainingState = withTimeout(10_000) {
+        var state = receive()
+        while (state.plan.today != day) state = receive()
+        state
+    }
+
+    @Test
+    fun `a new day moves the today card, the intensity and the plan together`() = runBlocking {
+        database.riderSettings().saveSettings(RiderSettings(ftpWatts = 200, weightKg = 75.0), monday)
+        database.adaptation().saveAdaptation(Adaptation(comeback = Comeback(monday.minusDays(7), 90)))
+        ride(monday.minusDays(6))
+        database.checkIns().save(CheckInEntity(monday.toEpochDay(), Condition.TIRED.name))
+        val day = MutableStateFlow(monday)
+        val states = database.observeTraining(day, flowOf(null)).produceIn(this)
+
+        val before = states.of(monday)
+        assertEquals(Condition.TIRED, before.today.condition)
+        assertEquals(Reason.TIRED, before.today.advice.today.reason)
+        assertEquals(Reason.TIRED, before.plan.todayReason)
+        assertEquals(WorkoutIntensity(today = 90, chosen = 100, comeback = 90), before.intensity)
+        assertEquals(90, before.today.intensityPercent)
+
+        // Past midnight, a week after the first ride back.
+        day.value = monday.plusDays(1)
+        val after = states.of(monday.plusDays(1))
+        assertNull(after.today.condition)
+        assertEquals(after.today.advice.today.reason, after.plan.todayReason)
+        assertEquals(Reason.NEXT_IN_WEEK, after.plan.todayReason)
+        assertEquals(WorkoutIntensity(today = 95, chosen = 100, comeback = 95), after.intensity)
+        assertEquals(95, after.today.intensityPercent)
+        states.cancel()
+    }
+
+    @Test
+    fun `an FTP test starts as it is, and a higher FTP names the intensity it ends`() = runBlocking {
+        database.riderSettings().saveSettings(RiderSettings(ftpWatts = 200, weightKg = 75.0), monday)
+        database.adaptation().saveAdaptation(Adaptation(intensityPercent = 105))
+        val states = database.observeTraining(flowOf(monday), flowOf(null)).produceIn(this)
+
+        val state = states.of(monday)
+
+        assertEquals(105, state.intensity.startingPercent(null))
+        assertEquals(100, state.intensity.startingPercent(FtpTest.RAMP))
+        assertEquals(105, state.intensityEndedByFtp(210))
+        assertNull(state.intensityEndedByFtp(200))
+        states.cancel()
+    }
+}
