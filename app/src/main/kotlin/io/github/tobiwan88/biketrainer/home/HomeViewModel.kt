@@ -321,7 +321,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveSettings(settings: RiderSettings, intensityPercent: Int) = launchReporting {
-        if (!settings.onlineMap && currentSettings()?.onlineMap == true) forgetMapTiles(app)
+        val old = currentSettings()
+        if (old != null && (old.onlineMap && !settings.onlineMap || old.topoMap && !settings.topoMap)) {
+            forgetMapTiles(app)
+        }
         database.riderSettings().saveSettings(settings)
         val adaptation = currentAdaptation()
         if (intensityPercent != adaptation.intensityPercent) {

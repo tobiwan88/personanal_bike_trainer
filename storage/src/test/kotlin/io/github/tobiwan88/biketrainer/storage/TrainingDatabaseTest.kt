@@ -214,7 +214,7 @@ class TrainingDatabaseTest {
     @Test
     fun `a restored backup never turns the online map on`() = runBlocking {
         val backup = File(context.cacheDir, "backup.db")
-        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 250, weightKg = 75.0, onlineMap = true))
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 250, weightKg = 75.0, onlineMap = true, topoMap = true))
         DatabaseBackup(context, database).writeSnapshot(backup)
 
         backup.inputStream().use(StagedRestore(context)::stage)
@@ -224,6 +224,7 @@ class TrainingDatabaseTest {
 
         assertEquals(250, settings?.ftpWatts)
         assertEquals(false, settings?.onlineMap)
+        assertEquals(false, settings?.topoMap)
     }
 
     @Test
@@ -528,10 +529,24 @@ class TrainingDatabaseTest {
         assertNull(database.workouts().find(workoutId)?.folder)
     }
 
+    @Test
+    fun `a database from before the topo view keeps the online map but asks no further server`() = runBlocking {
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, onlineMap = true))
+        database.close()
+        downgrade(version = 12, VERSION_12_HASH)
+
+        database = TrainingDatabase.open(context)
+        val settings = database.riderSettings().observe().first()
+
+        assertEquals(true, settings?.onlineMap)
+        assertEquals(false, settings?.topoMap)
+    }
+
     private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.execSQL("ALTER TABLE workouts DROP COLUMN folder")
+            it.execSQL("ALTER TABLE rider_settings DROP COLUMN topo_map")
+            if (version < 12) it.execSQL("ALTER TABLE workouts DROP COLUMN folder")
             if (version < 11) COMFORT_COLUMNS.forEach { column -> it.execSQL("ALTER TABLE rider_settings DROP COLUMN $column") }
             if (version < 10) it.execSQL("ALTER TABLE sessions DROP COLUMN simulated")
             if (version < 9) TABLES_SINCE_8.forEach { table -> it.execSQL("DROP TABLE $table") }
@@ -559,6 +574,7 @@ private const val VERSION_8_HASH = "131c8716cc6165a799022d6463b7a77e"
 private const val VERSION_9_HASH = "2dfe531d8ea835aa17d87155f8159953"
 private const val VERSION_10_HASH = "3fe3251be341d2d6590736f8efb978dd"
 private const val VERSION_11_HASH = "bd712d6dc6911bdb13a970de825c76c2"
+private const val VERSION_12_HASH = "96b99abfd4e31e670c5f84c1f5107f6f"
 private val COMFORT_COLUMNS =
     listOf("drink_reminder_minutes", "fan_reminder", "reminder_sounds", "max_heart_rate", "birth_year")
 private val TABLES_SINCE_8 = listOf("workout_outcomes", "adaptation", "answered_proposals")

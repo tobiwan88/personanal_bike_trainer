@@ -25,4 +25,4 @@ Im Blick behalten
 Kein Trainer zur Hand? Mit dem simulierten Trainer probierst du die App aus.
 
 Datenschutz
-Die App funktioniert offline. Health Connect wird nur gelesen, wenn du es einschaltest, und nichts daraus wird gespeichert oder gesendet. Nur die freiwillige Karte nutzt das Netz: Ihr Server (openfreemap.org) sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt.
+Die App funktioniert offline. Health Connect wird nur gelesen, wenn du es einschaltest, und nichts daraus wird gespeichert oder gesendet. Nur die freiwillige Karte nutzt das Netz: Ihr Server (openfreemap.org) sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt. Ein weiterer Schalter ergänzt eine Topo-Ansicht mit schattierten Hügeln und eine Schrägansicht; ihr Höhendatenserver (mapterhorn.com) sieht dann dasselbe.

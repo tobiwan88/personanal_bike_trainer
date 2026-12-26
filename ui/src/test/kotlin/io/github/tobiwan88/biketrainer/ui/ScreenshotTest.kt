@@ -261,6 +261,31 @@ open class ScreenshotTest {
     @Config(qualifiers = SMALL_LANDSCAPE)
     fun routeRidePausedSmallLandscape() = capture("ride-route-paused-small-landscape") { RouteRide(map = fakeMap, isPaused = true) }
 
+    @Test fun routeRideTopo() = capture("ride-route-topo") { RouteRide(map = fakeBackdrop(isTopo = true)) }
+
+    @Test fun routeRideTilted() = capture("ride-route-tilted", tap = text(R.string.view_tilted)) {
+        RouteRide(map = fakeBackdrop(isTopo = true))
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun routeRideTiltedSmallPhone() = capture("ride-route-tilted-small", tap = text(R.string.view_tilted)) {
+        RouteRide(map = fakeBackdrop(isTopo = true), isPaused = true)
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun routeRideTiltedSmallLandscape() = capture("ride-route-tilted-small-landscape", tap = text(R.string.view_tilted)) {
+        RouteRide(map = fakeBackdrop(isTopo = true))
+    }
+
+    @Test fun settingsTopoMap() = capture("settings-topo-map", scrollTo = text(R.string.topo_map)) {
+        SettingsScreen(
+            RiderSettings(ftpWatts = 250, weightKg = 75.0, onlineMap = true),
+            SettingsActions({ _, _ -> }, {}, {}, {}),
+        )
+    }
+
     @Test fun routeRideLocked() = capture("ride-route-locked", tap = text(R.string.lock)) { RouteRide() }
 
     @Test fun freeRideGrade() = capture("ride-free-grade") { FreeRide(free.copy(chosenGradePercent = 5)) }
@@ -849,7 +874,10 @@ open class ScreenshotTest {
     ) = FreeRideScreen(state, TrainerLink.READY, telemetry, rideActions, FreeRideActions({}, {}), comfort)
 
     /** Stands in for the online map, which cannot run here. */
-    private val fakeMap: MapBackdrop = { _, modifier -> Box(modifier.background(Color(0xFF17222E))) }
+    private val fakeMap = fakeBackdrop(isTopo = false)
+
+    private fun fakeBackdrop(isTopo: Boolean) =
+        MapBackdrop(isTopo) { _, modifier -> Box(modifier.background(Color(0xFF17222E))) }
 
     @Composable
     private fun RouteRide(map: MapBackdrop? = null, isPaused: Boolean = false) = RouteRideScreen(

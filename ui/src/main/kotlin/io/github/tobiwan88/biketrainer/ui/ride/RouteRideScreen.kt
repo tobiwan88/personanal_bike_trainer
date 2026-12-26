@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,6 +38,9 @@ fun RouteRideScreen(
     map: MapBackdrop? = null,
     comfort: ComfortNotice? = null,
 ) {
+    // Kept here, above the layouts that differ between portrait and landscape.
+    var isTilted by rememberSaveable { mutableStateOf(false) }
+    val tilt = Tilt(map?.isTopo == true && isTilted) { isTilted = !isTilted }
     val instruction = rideNotice(ride, link) ?: comfortNotice(comfort) ?: Instruction.Ride(
         TrainingZone.ofGradePercent(ride.gradePercent).color,
         left = Figure((ride.remainingMeters / 1000).toDecimals(1), stringResource(R.string.km_to_go)),
@@ -48,7 +55,7 @@ fun RouteRideScreen(
             heartRateFigure(telemetry),
         ),
         planWeight = 2f,
-        plan = { area -> RouteView(ride, map, area) },
+        plan = { area -> RouteView(ride, map, tilt, area) },
     ) { arrangement ->
         AdjustRow(
             stringResource(R.string.less_difficulty),
@@ -65,13 +72,17 @@ fun RouteRideScreen(
     }
 }
 
+private class Tilt(val isOn: Boolean, val toggle: () -> Unit)
+
 /** Where the space is wide and low, the map takes its full height beside the line and the profile. */
 @Composable
-private fun RouteView(ride: RouteRideState, map: MapBackdrop?, modifier: Modifier) = BoxWithConstraints(modifier) {
+private fun RouteView(ride: RouteRideState, map: MapBackdrop?, tilt: Tilt, modifier: Modifier) = BoxWithConstraints(modifier) {
     val climb = ride.route.ascentMetersAfter(ride.distanceMeters).toDecimals(0)
     val time = ride.clock.ridden.toClock()
     val gap = Arrangement.spacedBy(6.dp)
-    val routeMap: @Composable (Modifier) -> Unit = { RouteMap(ride.route, map, ride.distanceMeters, it) }
+    val routeMap: @Composable (Modifier) -> Unit = {
+        RouteMap(ride.route, map, ride.distanceMeters, it, tilt.isOn, tilt.toggle.takeIf { map?.isTopo == true })
+    }
     val profile: @Composable (Modifier) -> Unit = { ElevationProfile(ride.route, it, ride.distanceMeters) }
     if (maxWidth > maxHeight * WIDE_AREA_RATIO) {
         Column(verticalArrangement = gap) {
@@ -82,13 +93,13 @@ private fun RouteView(ride: RouteRideState, map: MapBackdrop?, modifier: Modifie
                     profile(Modifier.weight(1f).fillMaxWidth())
                 }
             }
-            if (map != null) MapAttribution()
+            if (map != null) MapAttribution(map.isTopo)
         }
     } else {
         Column(verticalArrangement = gap) {
             PlanLine(ride.route.name, stringResource(R.string.climb_left, climb, time))
             routeMap(Modifier.weight(2f).fillMaxWidth())
-            if (map != null) MapAttribution()
+            if (map != null) MapAttribution(map.isTopo)
             profile(Modifier.weight(1f).fillMaxWidth())
         }
     }

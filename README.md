@@ -1,6 +1,6 @@
 # Bike Trainer
 
-Android app that rides workouts and GPX routes on a Bluetooth (FTMS) smart trainer. Local-first: no account, no tracking; the online map and reading Health Connect are opt-in.
+Android app that rides workouts and GPX routes on a Bluetooth (FTMS) smart trainer. Local-first: no account, no tracking; the online map, its topo view and reading Health Connect are opt-in.
 
 ## Build
 
@@ -17,4 +17,4 @@ Raise `versionCode` and `versionName` in `app/build.gradle.kts`, add `fastlane/m
 
 ## Licences
 
-Apache 2.0, see `LICENSE`. Notices of bundled libraries and the font are in `ui/src/main/res/raw/` and shown in the app under Settings, About. Map data © OpenStreetMap contributors (ODbL), served by OpenFreeMap.
+Apache 2.0, see `LICENSE`. Notices of bundled libraries and the font are in `ui/src/main/res/raw/` and shown in the app under Settings, About. Map data © OpenStreetMap contributors (ODbL), served by OpenFreeMap. The topo view shades hills with terrain tiles from [Mapterhorn](https://mapterhorn.com/attribution), which lists the elevation sources and their licences.

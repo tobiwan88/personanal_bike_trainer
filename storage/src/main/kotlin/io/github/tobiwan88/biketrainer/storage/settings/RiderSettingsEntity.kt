@@ -23,6 +23,7 @@ data class RiderSettingsEntity(
     @ColumnInfo("reminder_sounds", defaultValue = "0") val reminderSounds: Boolean = false,
     @ColumnInfo("max_heart_rate") val maxHeartRateBpm: Int? = null,
     @ColumnInfo("birth_year") val birthYear: Int? = null,
+    @ColumnInfo("topo_map", defaultValue = "0") val topoMap: Boolean = false,
 ) {
     companion object {
         const val SINGLE_ROW_ID = 1

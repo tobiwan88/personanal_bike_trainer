@@ -132,7 +132,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
                 delete = { viewModel.deleteRoute(current.id) },
                 back = toOverview,
             ),
-            mapBackdrop(settings.onlineMap),
+            mapBackdrop(settings),
         )
         is HomeDestination.Session -> SessionRoute(viewModel, current, toOverview)
     }

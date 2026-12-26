@@ -21,4 +21,5 @@ internal val MapSources = arrayOf(
     "OpenFreeMap" to "https://openfreemap.org",
     "OpenMapTiles" to "https://openmaptiles.org",
     "OpenStreetMap" to "https://www.openstreetmap.org/copyright",
+    "Mapterhorn" to "https://mapterhorn.com/attribution",
 )

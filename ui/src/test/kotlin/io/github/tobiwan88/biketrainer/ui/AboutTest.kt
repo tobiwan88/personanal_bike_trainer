@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.RoutePoint
+import io.github.tobiwan88.biketrainer.ui.chart.MapBackdrop
 import io.github.tobiwan88.biketrainer.ui.detail.PlanActions
 import io.github.tobiwan88.biketrainer.ui.detail.RoutePlanScreen
 import io.github.tobiwan88.biketrainer.ui.home.SettingsActions
@@ -70,7 +71,7 @@ class AboutTest {
     @Test
     fun `the map attribution leads to the OpenStreetMap copyright page`() {
         val route = Route("Loop", listOf(RoutePoint(46.6, 9.6, 0.0, 500.0), RoutePoint(46.61, 9.61, 1000.0, 520.0)))
-        show { RoutePlanScreen(route, 50, null, PlanActions({}, null, back = {}), map = { _, _ -> }) }
+        show { RoutePlanScreen(route, 50, null, PlanActions({}, null, back = {}), map = MapBackdrop { _, _ -> }) }
 
         compose.onNodeWithText("Data from OpenStreetMap", substring = true)
             .performScrollTo()

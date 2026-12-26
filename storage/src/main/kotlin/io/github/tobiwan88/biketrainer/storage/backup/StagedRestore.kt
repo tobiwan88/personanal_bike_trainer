@@ -63,6 +63,7 @@ internal class StagedRestore(context: Context) {
     private fun keepOffline(file: File) {
         SQLiteDatabase.openDatabase(file, SQLiteDatabase.OpenParams.Builder().build()).use {
             if (it.version >= VERSION_WITH_ONLINE_MAP) it.execSQL("UPDATE rider_settings SET online_map = 0")
+            if (it.version >= VERSION_WITH_TOPO_MAP) it.execSQL("UPDATE rider_settings SET topo_map = 0")
         }
     }
 
@@ -72,5 +73,6 @@ internal class StagedRestore(context: Context) {
 
     private companion object {
         const val VERSION_WITH_ONLINE_MAP = 4
+        const val VERSION_WITH_TOPO_MAP = 13
     }
 }

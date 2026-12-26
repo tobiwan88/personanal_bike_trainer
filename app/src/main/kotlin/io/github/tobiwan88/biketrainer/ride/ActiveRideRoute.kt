@@ -36,7 +36,7 @@ fun ActiveRideRoute(activeRide: ActiveRide, stop: () -> Unit) {
         }
         is RouteRide -> {
             val state by ride.state.collectAsStateWithLifecycle()
-            val map = mapBackdrop(activeRide.settings.onlineMap)
+            val map = mapBackdrop(activeRide.settings)
             RouteRideScreen(state, link, telemetry, actions, ride::adjustDifficulty, map, notice)
         }
         is FreeRide -> {

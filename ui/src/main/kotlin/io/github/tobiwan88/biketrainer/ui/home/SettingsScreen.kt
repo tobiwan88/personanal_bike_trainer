@@ -69,6 +69,7 @@ fun SettingsScreen(
     val training = rememberTrainingInput(settings)
     var intervalSounds by rememberSaveable { mutableStateOf(settings.intervalSounds) }
     var onlineMap by rememberSaveable { mutableStateOf(settings.onlineMap) }
+    var topoMap by rememberSaveable { mutableStateOf(settings.topoMap) }
     var drinkMinutes by rememberSaveable { mutableIntStateOf(settings.drinkReminderMinutes) }
     var fanReminder by rememberSaveable { mutableStateOf(settings.fanReminder) }
     var reminderSounds by rememberSaveable { mutableStateOf(settings.reminderSounds) }
@@ -84,6 +85,7 @@ fun SettingsScreen(
             training.applyTo(it).copy(
                 intervalSounds = intervalSounds,
                 onlineMap = onlineMap,
+                topoMap = onlineMap && topoMap,
                 drinkReminderMinutes = drinkMinutes,
                 fanReminder = fanReminder,
                 reminderSounds = reminderSounds,
@@ -140,7 +142,12 @@ fun SettingsScreen(
         NumberField(R.string.trainer_difficulty, R.string.trainer_difficulty_hint, difficulty)
         NumberField(R.string.grade_smoothing, R.string.grade_smoothing_hint, smoothing)
         NumberField(R.string.max_grade, R.string.max_grade_hint, maxGrade)
-        CheckRow(R.string.online_map, onlineMap) { onlineMap = it }
+        CheckRow(R.string.online_map, onlineMap) {
+            onlineMap = it
+            // Turning the map off withdraws both consents.
+            if (!it) topoMap = false
+        }
+        if (onlineMap) CheckRow(R.string.topo_map, topoMap) { topoMap = it }
         HealthSection(health, actions.health)
         Text(stringResource(R.string.backup), style = MaterialTheme.typography.titleLarge)
         OutlineButton(stringResource(R.string.export_backup), Modifier.fillMaxWidth(), actions.exportBackup)

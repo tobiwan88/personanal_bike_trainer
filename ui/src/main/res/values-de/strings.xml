@@ -28,6 +28,8 @@
     <string name="difficulty_set">Schwierigkeit</string>
     <string name="route_map">Karte von %1$s</string>
     <string name="map_attribution">OpenFreeMap © OpenMapTiles Daten von OpenStreetMap</string>
+    <string name="map_attribution_terrain">Gelände © Mapterhorn</string>
+    <string name="view_tilted">Schräg</string>
     <string name="next_step">Dann %1$s für %2$s</string>
     <string name="last_step">Letzter Abschnitt</string>
     <string name="total_left">noch %1$s</string>
@@ -157,6 +159,7 @@
     <string name="age">Alter in Jahren</string>
     <string name="age_hint">Gilt, wenn das Feld darüber leer ist: Maximum geschätzt als 208 − 0,7 × Alter.</string>
     <string name="online_map">Online-Karte hinter Strecken zeigen. Der Kartenserver (openfreemap.org) sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt.</string>
+    <string name="topo_map">Topo-Ansicht: Hügel auf dieser Karte schattieren und beim Fahren eine Schrägansicht anbieten. Der Höhendatenserver (mapterhorn.com) sieht dann ebenfalls deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt. Die Schrägansicht folgt dir, daher können die Kartenserver ungefähr erkennen, wie weit du auf der Strecke bist.</string>
     <string name="save">Speichern</string>
     <string name="backup">Backup</string>
     <string name="export_backup">Backup exportieren</string>
@@ -187,11 +190,13 @@
     <string name="privacy_local">Deine Einstellungen, auch dein Gewicht, deine Antwort auf die Gesundheitsfrage und, falls angegeben, Alter und Maximalpuls, deine Fahrten, Workouts und Strecken bleiben auf diesem Handy. Es gibt kein Konto, keine Werbung, keine Analyse und kein Tracking. Androids Cloud-Sicherung ist für diese App ausgeschaltet.</string>
     <string name="privacy_bluetooth">Bluetooth dient nur dazu, deinen Trainer und Pulsgurt zu finden und zu steuern. Dein Standort wird nie genutzt.</string>
     <string name="privacy_map">Die Online-Karte ist aus, bis du sie in den Einstellungen einschaltest. Sie lädt Kartenkacheln von openfreemap.org; dessen Server sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt. Beim Ausschalten werden die geladenen Kacheln gelöscht.</string>
+    <string name="privacy_topo">Die Topo-Ansicht ist ein zweiter Schalter neben der Online-Karte und aus, bis du sie einschaltest. Sie lädt Höhenkacheln von mapterhorn.com, ausgeliefert über Cloudflare; dessen Server sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt. Nach eigenen Angaben speichert Mapterhorn Anfragedaten bis zu 30 Tage. In der Schrägansicht folgt die Karte deiner Fahrt, daher können openfreemap.org und mapterhorn.com ungefähr erkennen, wie weit du auf der Strecke bist. Wenn du die Topo-Ansicht oder die Karte ausschaltest, werden die geladenen Kacheln gelöscht.</string>
     <string name="privacy_health">Health Connect ist aus, bis du es in den Einstellungen einschaltest. Die App liest dann Trainingseinheiten, Schlaf und Ruhepuls daraus, solange sie offen ist, nur für den heutigen Vorschlag und um deine Woche zu zählen. Sie schreibt dort nichts und speichert, sichert oder sendet nichts davon. Du kannst es jederzeit ausschalten oder den Zugriff zurücknehmen.</string>
     <string name="privacy_sharing">Abgesehen von dieser Karte verlassen Daten das Handy nur, wenn du eine Fahrt oder ein Backup exportierst, an einen Ort deiner Wahl. Dateien werden nur gelesen, wenn du sie auswählst.</string>
     <string name="privacy_deleting">Einzelne Fahrten, Workouts und Strecken löschst du in der App. Beim Deinstallieren wird alles entfernt, außer den Dateien, die du exportiert hast.</string>
     <string name="map_data">Kartendaten</string>
     <string name="map_data_detail">Die Karten kommen von OpenFreeMap, erstellt mit OpenMapTiles aus Daten von OpenStreetMap, die unter der Open Database License (ODbL) stehen.</string>
+    <string name="elevation_data_detail">Die Geländeschattierung der Topo-Ansicht nutzt Geländekacheln von Mapterhorn, erstellt aus offenen Höhendaten. Die Quellen und ihre Lizenzen stehen auf mapterhorn.com/attribution.</string>
     <string name="licences">Lizenzen</string>
     <string name="licence_libraries">Android- und Java-Bibliotheken</string>
     <string name="licence_maplibre">Kartenbibliothek MapLibre</string>

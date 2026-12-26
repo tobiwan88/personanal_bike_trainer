@@ -114,7 +114,7 @@ fun RoutePlanScreen(
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             RouteMap(route, map, distanceMeters = 0.0, Modifier.fillMaxWidth().height(240.dp))
-            if (map != null) MapAttribution()
+            if (map != null) MapAttribution(map.isTopo)
         }
         LabelledChart(
             title = stringResource(R.string.elevation),

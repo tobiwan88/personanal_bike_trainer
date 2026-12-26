@@ -44,6 +44,9 @@
     <string name="difficulty_set">difficulty</string>
     <string name="route_map">Map of %1$s</string>
     <string name="map_attribution">OpenFreeMap © OpenMapTiles Data from OpenStreetMap</string>
+    <string name="map_attribution_terrain">Terrain © Mapterhorn</string>
+    <string name="view_tilted">Tilted</string>
+    <string name="view_flat" translatable="false">2D</string>
     <string name="next_step">Then %1$s for %2$s</string>
     <string name="last_step">Last step</string>
     <string name="total_left">%1$s left</string>
@@ -181,6 +184,7 @@
     <string name="age">Age in years</string>
     <string name="age_hint">Used if the field above is empty: maximum estimated as 208 − 0.7 × age.</string>
     <string name="online_map">Show an online map behind routes. The map server (openfreemap.org) then sees your IP address, your app and Android version and which area your route is in.</string>
+    <string name="topo_map">Topo view: shade hills on that map and offer a tilted view while riding. The elevation server (mapterhorn.com) then also sees your IP address, your app and Android version and which area your route is in. The tilted view follows you, so the map servers can tell roughly how far along the route you are.</string>
     <string name="save">Save</string>
     <string name="backup">Backup</string>
     <string name="export_backup">Export backup</string>
@@ -212,11 +216,13 @@
     <string name="privacy_local">Your settings, including your weight, your answer to the health question and, if you give them, your age and maximum heart rate, rides, workouts and routes stay on this phone. There is no account, no advertising, no analytics and no tracking. Android’s cloud backup is turned off for this app.</string>
     <string name="privacy_bluetooth">Bluetooth is only used to find and control your trainer and heart rate strap. Your location is never used.</string>
     <string name="privacy_map">The online map is off unless you turn it on in the settings. It loads map tiles from openfreemap.org, whose server then sees your IP address, your app and Android version and which area your route is in. Turning it off deletes the loaded tiles.</string>
+    <string name="privacy_topo">The topo view is a second switch next to the online map, off unless you turn it on. It loads elevation tiles from mapterhorn.com, delivered through Cloudflare, whose server then sees your IP address, your app and Android version and which area your route is in. Mapterhorn states that it keeps request data for up to 30 days. In the tilted view the map follows your ride, so openfreemap.org and mapterhorn.com can tell roughly how far along the route you are. Turning the topo view or the map off deletes the loaded tiles.</string>
     <string name="privacy_health">Health Connect is off unless you turn it on in the settings. The app then reads exercise sessions, sleep and resting heart rate from it while it is open, only to make today’s suggestion and count your week. It writes nothing there, and neither stores, backs up nor sends what it read. You can turn it off or take the access back at any time.</string>
     <string name="privacy_sharing">Apart from that map, data only leaves the phone when you export a ride or a backup, to a place you choose. Files are only read when you pick them.</string>
     <string name="privacy_deleting">Delete single rides, workouts and routes in the app. Uninstalling removes everything except the files you exported.</string>
     <string name="map_data">Map data</string>
     <string name="map_data_detail">Maps come from OpenFreeMap, built with OpenMapTiles from OpenStreetMap data, which is available under the Open Database License (ODbL).</string>
+    <string name="elevation_data_detail">The hill shading of the topo view uses terrain tiles from Mapterhorn, built from open elevation data. Its sources and their licences are listed at mapterhorn.com/attribution.</string>
     <string name="licences">Licences</string>
     <string name="licence_app" translatable="false">Bike Trainer</string>
     <string name="licence_libraries">Android and Java libraries</string>

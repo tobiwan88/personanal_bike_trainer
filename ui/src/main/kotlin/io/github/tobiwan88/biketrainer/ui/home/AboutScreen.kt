@@ -44,11 +44,13 @@ fun AboutScreen(back: () -> Unit) {
         Text(stringResource(R.string.privacy_local))
         Text(stringResource(R.string.privacy_bluetooth))
         Text(linked(stringResource(R.string.privacy_map), "openfreemap.org" to "https://openfreemap.org"))
+        Text(linked(stringResource(R.string.privacy_topo), "mapterhorn.com" to "https://mapterhorn.com"))
         Text(stringResource(R.string.privacy_health))
         Text(stringResource(R.string.privacy_sharing))
         Text(stringResource(R.string.privacy_deleting))
         Heading(R.string.map_data)
         Text(linked(stringResource(R.string.map_data_detail), *MapSources))
+        Text(linked(stringResource(R.string.elevation_data_detail), *MapSources))
         Heading(R.string.licences)
         Licence.entries.forEach {
             OutlineButton(stringResource(it.title), Modifier.fillMaxWidth()) { licence = it }

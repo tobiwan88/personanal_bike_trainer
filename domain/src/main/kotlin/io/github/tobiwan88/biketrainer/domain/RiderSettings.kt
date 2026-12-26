@@ -17,6 +17,8 @@ data class RiderSettings(
     val intervalSounds: Boolean = true,
     /** Loads a map behind routes. Its server then learns which area they are in. */
     val onlineMap: Boolean = false,
+    /** Shaded hills and a tilted view on that map. A second server then learns which area a route is in. */
+    val topoMap: Boolean = false,
     /** Minutes of riding between two reminders to drink, 0 for none. */
     val drinkReminderMinutes: Int = 15,
     /** One reminder per ride to turn the fan on. */
