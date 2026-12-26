@@ -540,10 +540,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun exportBackup(document: Uri) = launchReporting { backup.exportTo(document) }
 
     fun restoreBackup(document: Uri, onStaged: () -> Unit) = launchReporting {
-        backup.stageRestoreFrom(document)
-        // A restore leaves the map off.
-        if (currentSettings()?.onlineMap == true) forgetMapTiles(app)
-        onStaged()
+        restoreAndRestart(
+            // A restore leaves the map off.
+            forgetTiles = { if (currentSettings()?.onlineMap == true) forgetMapTiles(app) },
+            stage = { backup.stageRestoreFrom(document) },
+            restart = onStaged,
+        )
     }
 
     private suspend fun outlineOf(row: RouteEntity): Route = routeOutlines.getOrPut(row.id) {

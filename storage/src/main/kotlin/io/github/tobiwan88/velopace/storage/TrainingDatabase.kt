@@ -5,6 +5,7 @@ import androidx.room3.AutoMigration
 import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import io.github.tobiwan88.velopace.storage.adaptation.AdaptationDao
 import io.github.tobiwan88.velopace.storage.adaptation.AdaptationEntity
@@ -85,7 +86,7 @@ abstract class TrainingDatabase : RoomDatabase() {
             return builder(context, FILE_NAME).build()
         }
 
-        internal fun builder(context: Context, fileName: String) =
-            Room.databaseBuilder<TrainingDatabase>(context, fileName).setDriver(AndroidSQLiteDriver())
+        internal fun builder(context: Context, fileName: String, driver: SQLiteDriver = AndroidSQLiteDriver()) =
+            Room.databaseBuilder<TrainingDatabase>(context, fileName).setDriver(driver)
     }
 }

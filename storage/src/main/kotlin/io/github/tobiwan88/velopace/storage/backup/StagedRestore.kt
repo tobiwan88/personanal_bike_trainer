@@ -3,15 +3,20 @@ package io.github.tobiwan88.velopace.storage.backup
 import android.content.Context
 import android.database.SQLException
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteDiskIOException
 import android.database.sqlite.SQLiteException
+import android.database.sqlite.SQLiteFullException
 import android.util.Log
 import androidx.room3.RoomDatabase
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
+import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import io.github.tobiwan88.velopace.domain.Explained
 import io.github.tobiwan88.velopace.domain.Problem
 import io.github.tobiwan88.velopace.storage.TrainingDatabase
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
@@ -30,19 +35,33 @@ class InvalidBackupException(
 /** Holds a validated, migrated backup until the next app start, when no connection to the live database exists. */
 internal class StagedRestore(
     private val context: Context,
+    private val driver: SQLiteDriver = AndroidSQLiteDriver(),
+    private val sync: (FileOutputStream) -> Unit = { it.fd.sync() },
     private val move: (File, File) -> Unit = ::replaceFile,
 ) {
     private val incoming = context.getDatabasePath("restore-incoming.db")
     private val staged = context.getDatabasePath("restore-staged.db")
 
+    /** Closes [backup] before anything is staged, so that a failure to close it leaves nothing behind. */
     suspend fun stage(backup: InputStream) = oneAtATime.withLock {
         incoming.parentFile?.mkdirs()
         SQLiteDatabase.deleteDatabase(incoming)
         try {
-            incoming.outputStream().use(backup::copyTo)
+            backup.use { input ->
+                FileOutputStream(incoming).use {
+                    input.copyTo(it)
+                    sync(it)
+                }
+            }
             checkOrigin(incoming)
             migrateAndKeepOffline()
             move(incoming, staged)
+        } catch (e: InvalidBackupException) {
+            // A full or failing disk says nothing about the backup.
+            if (generateSequence(e.cause) { it.cause }.any { it is SQLiteFullException || it is SQLiteDiskIOException }) {
+                throw IOException("Backup cannot be checked", e)
+            }
+            throw e
         } finally {
             SQLiteDatabase.deleteDatabase(incoming)
         }
@@ -89,7 +108,7 @@ internal class StagedRestore(
      * Restoring must not turn on the network. The rider opts in again in the settings.
      */
     private suspend fun migrateAndKeepOffline() {
-        val copy = TrainingDatabase.builder(context, incoming.name)
+        val copy = TrainingDatabase.builder(context, incoming.name, driver)
             // Leaves everything in the one file that is moved.
             .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
             .build()

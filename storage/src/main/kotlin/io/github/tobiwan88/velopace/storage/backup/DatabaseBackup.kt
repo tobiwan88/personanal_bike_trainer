@@ -1,6 +1,7 @@
 package io.github.tobiwan88.velopace.storage.backup
 
 import android.content.Context
+import android.database.SQLException
 import android.net.Uri
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
@@ -10,6 +11,7 @@ import io.github.tobiwan88.velopace.storage.TrainingDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 class DatabaseBackup(private val context: Context, private val database: TrainingDatabase) {
     /** [document] is a Uri from ACTION_CREATE_DOCUMENT, in a folder the user chose. */
@@ -29,12 +31,16 @@ class DatabaseBackup(private val context: Context, private val database: Trainin
     suspend fun stageRestoreFrom(document: Uri) = withContext(Dispatchers.IO) {
         val backup = context.contentResolver.openInputStream(document)
             ?: throw InputException(Problem.FILE_UNREADABLE, "Backup document cannot be read")
-        backup.use { StagedRestore(context).stage(it) }
+        StagedRestore(context).stage(backup)
     }
 
     internal suspend fun writeSnapshot(target: File) {
         target.delete()
         val quotedPath = target.path.replace("'", "''")
-        database.useWriterConnection { it.executeSQL("VACUUM INTO '$quotedPath'") }
+        try {
+            database.useWriterConnection { it.executeSQL("VACUUM INTO '$quotedPath'") }
+        } catch (e: SQLException) {
+            throw IOException("Backup snapshot cannot be written", e)
+        }
     }
 }

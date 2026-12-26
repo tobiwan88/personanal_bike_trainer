@@ -4,9 +4,15 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
+import android.database.SQLException
+import android.database.sqlite.SQLiteDiskIOException
+import android.database.sqlite.SQLiteFullException
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import io.github.tobiwan88.velopace.domain.Problem
 import io.github.tobiwan88.velopace.storage.TrainingDatabase
 import io.github.tobiwan88.velopace.storage.settings.RiderSettingsEntity
@@ -20,6 +26,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -30,6 +37,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -216,6 +224,72 @@ class BackupRestoreTest {
             assertEquals(250, ftp(), name)
         }
         assertEquals(emptyList(), context.cacheDir.list().orEmpty().filter { it.startsWith("backup-snapshot") })
+    }
+
+    @Test
+    fun `a backup that cannot be closed is reported and not restored`() = runBlocking {
+        val uri = Uri.parse("content://documents/unclosable")
+        val bytes = backupWithFtp(250).readBytes()
+        shadowOf(context.contentResolver).registerInputStream(uri, object : FilterInputStream(bytes.inputStream()) {
+            override fun close() = throw IOException("provider gone")
+        })
+        saveFtp(300)
+
+        assertFailsWith<IOException> { DatabaseBackup(context, database).stageRestoreFrom(uri) }
+        reopen()
+
+        assertEquals(300, ftp())
+    }
+
+    @Test
+    fun `a full or failing disk is not reported as a damaged backup`() = runBlocking {
+        val backup = backupWithFtp(250)
+        saveFtp(300)
+
+        for (failure in listOf(SQLiteFullException("full"), SQLiteDiskIOException("disk I/O error"))) {
+            val reported = assertFailsWith<IOException> {
+                backup.inputStream().use { StagedRestore(context, driver = driverFailingWith(failure)).stage(it) }
+            }
+            assertFalse(reported is InvalidBackupException, "$failure was reported as $reported")
+        }
+        reopen()
+
+        assertEquals(300, ftp())
+    }
+
+    @Test
+    fun `a staged backup is on disk before it takes its place`() = runBlocking {
+        val backup = backupWithFtp(250)
+        val steps = mutableListOf<String>()
+
+        val restore = StagedRestore(context, sync = { steps += "synced ${it.channel.size()}" }) { from, to ->
+            steps += "moved"
+            check(from.renameTo(to))
+        }
+        backup.inputStream().use { restore.stage(it) }
+
+        assertEquals(listOf("synced ${backup.length()}", "moved"), steps)
+    }
+
+    @Test
+    fun `a snapshot that SQLite cannot write is a file error`() = runBlocking {
+        val unwritable = File(context.cacheDir, "missing/snapshot.db")
+
+        assertFailsWith<IOException> { DatabaseBackup(context, database).writeSnapshot(unwritable) }
+        Unit
+    }
+
+    private fun driverFailingWith(failure: SQLException): SQLiteDriver {
+        val driver = AndroidSQLiteDriver()
+        return object : SQLiteDriver by driver {
+            override fun open(fileName: String): SQLiteConnection {
+                val connection = driver.open(fileName)
+                return object : SQLiteConnection by connection {
+                    override fun prepare(sql: String) =
+                        if (sql.startsWith("UPDATE rider_settings")) throw failure else connection.prepare(sql)
+                }
+            }
+        }
     }
 
     private suspend fun stage(backup: InputStream) = StagedRestore(context).stage(backup)
