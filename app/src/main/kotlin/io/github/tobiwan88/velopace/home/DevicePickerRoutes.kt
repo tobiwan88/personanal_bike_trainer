@@ -1,0 +1,68 @@
+package io.github.tobiwan88.velopace.home
+
+import android.Manifest.permission.BLUETOOTH_CONNECT
+import android.Manifest.permission.BLUETOOTH_SCAN
+import android.Manifest.permission.POST_NOTIFICATIONS
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tobiwan88.velopace.ui.R
+import io.github.tobiwan88.velopace.ui.home.DevicePickerActions
+import io.github.tobiwan88.velopace.ui.home.DevicePickerScreen
+import io.github.tobiwan88.velopace.ui.home.DeviceSearch
+import io.github.tobiwan88.velopace.ui.home.NearbyDevice
+import kotlinx.coroutines.flow.Flow
+
+@Composable
+fun TrainerPickerRoute(viewModel: HomeViewModel, back: () -> Unit) = DevicePickerRoute(
+    title = stringResource(R.string.choose_trainer),
+    hint = stringResource(R.string.search_trainer_hint),
+    withoutDevice = stringResource(R.string.simulated_trainer),
+    search = viewModel::searchTrainers,
+    select = viewModel::selectTrainer,
+    back = back,
+)
+
+@Composable
+fun StrapPickerRoute(viewModel: HomeViewModel, back: () -> Unit) = DevicePickerRoute(
+    title = stringResource(R.string.choose_strap),
+    hint = stringResource(R.string.search_strap_hint),
+    withoutDevice = stringResource(R.string.no_strap),
+    search = viewModel::searchStraps,
+    select = viewModel::selectStrap,
+    back = back,
+)
+
+@Composable
+private fun DevicePickerRoute(
+    title: String,
+    hint: String,
+    withoutDevice: String,
+    search: () -> Flow<DeviceSearch>,
+    select: (NearbyDevice?) -> Unit,
+    back: () -> Unit,
+) {
+    var permissionAnswers by remember { mutableIntStateOf(0) }
+    val permissionRequest = rememberLauncherForActivityResult(RequestMultiplePermissions()) { permissionAnswers++ }
+    val results = remember(permissionAnswers) { search() }
+    val state by results.collectAsStateWithLifecycle(DeviceSearch.Searching(emptyList()))
+    DevicePickerScreen(
+        title,
+        hint,
+        withoutDevice,
+        state,
+        DevicePickerActions(
+            requestPermission = {
+                permissionRequest.launch(arrayOf(BLUETOOTH_SCAN, BLUETOOTH_CONNECT, POST_NOTIFICATIONS))
+            },
+            select = select,
+            back = back,
+        ),
+    )
+}

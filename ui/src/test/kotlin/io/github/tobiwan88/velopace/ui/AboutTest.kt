@@ -16,8 +16,8 @@ import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.Route
 import io.github.tobiwan88.velopace.domain.RoutePoint
 import io.github.tobiwan88.velopace.ui.chart.MapBackdrop
-import io.github.tobiwan88.velopace.ui.detail.PlanActions
-import io.github.tobiwan88.velopace.ui.detail.RoutePlanScreen
+import io.github.tobiwan88.velopace.ui.detail.RidePreparationActions
+import io.github.tobiwan88.velopace.ui.detail.RoutePreparationScreen
 import io.github.tobiwan88.velopace.ui.home.SettingsActions
 import io.github.tobiwan88.velopace.ui.home.SettingsScreen
 import io.github.tobiwan88.velopace.ui.theme.VeloPaceTheme
@@ -75,7 +75,7 @@ class AboutTest {
     @Test
     fun `the map attribution leads to the OpenStreetMap copyright page`() {
         val route = Route("Loop", listOf(RoutePoint(46.6, 9.6, 0.0, 500.0), RoutePoint(46.61, 9.61, 1000.0, 520.0)))
-        show { RoutePlanScreen(route, 50, null, PlanActions({}, null, back = {}), map = MapBackdrop { _, _ -> }) }
+        show { RoutePreparationScreen(route, 50, null, RidePreparationActions({}, null, back = {}), map = MapBackdrop { _, _ -> }) }
 
         compose.onNodeWithText("Data from OpenStreetMap", substring = true)
             .performScrollTo()

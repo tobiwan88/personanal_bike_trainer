@@ -22,16 +22,16 @@ sealed interface HomeDestination {
     data object StrapPicker : HomeDestination
     data object Settings : HomeDestination
     data object Progress : HomeDestination
-    data object Plan : HomeDestination
+    data object TrainingPlan : HomeDestination
 
     /** [id] is null for a built-in workout. Back returns to [origin]. */
-    data class WorkoutPlan(
+    data class WorkoutPreparation(
         val id: Long?,
         val workout: Workout,
         val ftpTest: FtpTest? = null,
         val origin: HomeDestination = Overview,
     ) : HomeDestination
-    data class RoutePlan(val id: Long, val route: Route) : HomeDestination
+    data class RoutePreparation(val id: Long, val route: Route) : HomeDestination
     data class Session(
         val id: Long,
         val title: String,

@@ -1,64 +1,28 @@
 package io.github.tobiwan88.velopace.home
 
-import android.Manifest.permission.BLUETOOTH_CONNECT
-import android.Manifest.permission.BLUETOOTH_SCAN
-import android.Manifest.permission.POST_NOTIFICATIONS
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
-import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
-import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
-import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tobiwan88.velopace.domain.RiderSettings
-import io.github.tobiwan88.velopace.health.HealthConnect
-import io.github.tobiwan88.velopace.map.mapBackdrop
-import io.github.tobiwan88.velopace.training.TrainingState
 import io.github.tobiwan88.velopace.training.WorkoutIntensity
-import io.github.tobiwan88.velopace.ui.R
-import io.github.tobiwan88.velopace.ui.component.workoutTitle
-import io.github.tobiwan88.velopace.ui.detail.FolderChoice
-import io.github.tobiwan88.velopace.ui.detail.PlanActions
-import io.github.tobiwan88.velopace.ui.detail.RoutePlanScreen
-import io.github.tobiwan88.velopace.ui.detail.SessionActions
-import io.github.tobiwan88.velopace.ui.detail.SessionScreen
-import io.github.tobiwan88.velopace.ui.detail.WorkoutPlanScreen
 import io.github.tobiwan88.velopace.ui.editor.EditorActions
 import io.github.tobiwan88.velopace.ui.editor.WorkoutEditorScreen
-import io.github.tobiwan88.velopace.ui.home.DevicePickerActions
-import io.github.tobiwan88.velopace.ui.home.DevicePickerScreen
-import io.github.tobiwan88.velopace.ui.home.DeviceSearch
-import io.github.tobiwan88.velopace.ui.home.HealthActions
 import io.github.tobiwan88.velopace.ui.home.HomeActions
 import io.github.tobiwan88.velopace.ui.home.HomeContent
 import io.github.tobiwan88.velopace.ui.home.HomeScreen
-import io.github.tobiwan88.velopace.ui.home.IntensitySetting
-import io.github.tobiwan88.velopace.ui.home.NearbyDevice
 import io.github.tobiwan88.velopace.ui.home.OnboardingActions
 import io.github.tobiwan88.velopace.ui.home.OnboardingScreen
-import io.github.tobiwan88.velopace.ui.home.SettingsActions
-import io.github.tobiwan88.velopace.ui.home.SettingsScreen
 import io.github.tobiwan88.velopace.ui.home.WorkoutListActions
 import io.github.tobiwan88.velopace.ui.home.WorkoutListScreen
-import io.github.tobiwan88.velopace.ui.plan.PlanContent
-import io.github.tobiwan88.velopace.ui.plan.PlanScreen
-import io.github.tobiwan88.velopace.ui.plan.PlanScreenActions
+import io.github.tobiwan88.velopace.ui.plan.TrainingPlanActions
+import io.github.tobiwan88.velopace.ui.plan.TrainingPlanContent
+import io.github.tobiwan88.velopace.ui.plan.TrainingPlanScreen
 import io.github.tobiwan88.velopace.ui.progress.ProgressScreen
-import kotlinx.coroutines.flow.Flow
-import java.text.DateFormat
-import java.time.LocalDate
-import java.util.Date
 
 @Composable
 fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
@@ -79,7 +43,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
     // Keeps what was typed during onboarding while a device is chosen.
     val onboarding = rememberSaveableStateHolder()
     BackHandler(destination != HomeDestination.Overview) {
-        viewModel.navigateTo((destination as? HomeDestination.WorkoutPlan)?.origin ?: HomeDestination.Overview)
+        viewModel.navigateTo((destination as? HomeDestination.WorkoutPreparation)?.origin ?: HomeDestination.Overview)
     }
 
     if (settings == null) {
@@ -94,50 +58,16 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
     when (val current = destination) {
         HomeDestination.Overview -> OverviewRoute(viewModel, content, settings)
         HomeDestination.Workouts -> WorkoutListRoute(viewModel, content, toOverview)
-        is HomeDestination.Editor -> WorkoutEditorScreen(
-            current.name,
-            current.blocks,
-            current.isChanged,
-            EditorActions(
-                change = { name, blocks ->
-                    viewModel.navigateTo(current.copy(name = name, blocks = blocks, isChanged = true))
-                },
-                save = { viewModel.saveWorkout(current) },
-                back = { viewModel.navigateTo(current.origin) },
-            ),
-        )
+        is HomeDestination.Editor -> EditorRoute(viewModel, current)
         HomeDestination.Settings -> SettingsRoute(viewModel, settings, intensity, restartApp)
         HomeDestination.Progress -> ProgressRoute(viewModel, toOverview)
-        HomeDestination.Plan -> PlanRoute(viewModel, training?.plan, toOverview)
+        HomeDestination.TrainingPlan -> TrainingPlanRoute(viewModel, training?.plan, toOverview)
         HomeDestination.TrainerPicker -> TrainerPickerRoute(viewModel, toOverview)
         HomeDestination.StrapPicker -> StrapPickerRoute(viewModel, toOverview)
-        is HomeDestination.WorkoutPlan -> WorkoutPlanScreen(
-            current.workout,
-            settings.ftpWatts,
-            content.trainerName,
-            PlanActions(
-                start = { viewModel.rideWorkout(current, settings) },
-                delete = current.id?.let { id -> { viewModel.deleteWorkout(id) } },
-                edit = { viewModel.editWorkout(current) }.takeIf { current.ftpTest == null },
-                back = { viewModel.navigateTo(current.origin) },
-            ),
-            intensity.startingPercent(current.ftpTest),
-            current.id?.let { id ->
-                val folder = content.workouts.find { it.id == id }?.folder
-                FolderChoice(folder, content.folders) { viewModel.moveWorkout(id, it) }
-            },
-        )
-        is HomeDestination.RoutePlan -> RoutePlanScreen(
-            current.route,
-            settings.trainerDifficultyPercent,
-            content.trainerName,
-            PlanActions(
-                start = { viewModel.rideRoute(current, settings) },
-                delete = { viewModel.deleteRoute(current.id) },
-                back = toOverview,
-            ),
-            mapBackdrop(settings),
-        )
+        is HomeDestination.WorkoutPreparation ->
+            WorkoutPreparationRoute(viewModel, current, content, settings, intensity)
+        is HomeDestination.RoutePreparation ->
+            RoutePreparationRoute(viewModel, current, content, settings, toOverview)
         is HomeDestination.Session -> SessionRoute(viewModel, current, training, toOverview)
     }
 }
@@ -159,7 +89,7 @@ private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent, settin
             openSession = viewModel::openSession,
             startFreeRide = { viewModel.startFreeRide(settings) },
             openProgress = { viewModel.navigateTo(HomeDestination.Progress) },
-            openPlan = { viewModel.navigateTo(HomeDestination.Plan) },
+            openTrainingPlan = { viewModel.navigateTo(HomeDestination.TrainingPlan) },
             acceptProposal = viewModel::acceptProposal,
             declineProposal = viewModel::declineProposal,
         ),
@@ -173,9 +103,15 @@ private fun ProgressRoute(viewModel: HomeViewModel, back: () -> Unit) {
 }
 
 @Composable
-private fun PlanRoute(viewModel: HomeViewModel, content: PlanContent?, back: () -> Unit) {
+private fun TrainingPlanRoute(viewModel: HomeViewModel, content: TrainingPlanContent?, back: () -> Unit) {
     content?.let {
-        PlanScreen(it, PlanScreenActions(viewModel::startPlan, viewModel::stopPlan, viewModel::openWorkout, back))
+        val actions = TrainingPlanActions(
+            start = viewModel::startTrainingPlan,
+            stop = viewModel::stopTrainingPlan,
+            openWorkout = viewModel::openWorkout,
+            back = back,
+        )
+        TrainingPlanScreen(it, actions)
     }
 }
 
@@ -203,39 +139,6 @@ private fun WorkoutListRoute(viewModel: HomeViewModel, content: HomeContent, bac
 }
 
 @Composable
-private fun SessionRoute(
-    viewModel: HomeViewModel,
-    session: HomeDestination.Session,
-    training: TrainingState?,
-    back: () -> Unit,
-) {
-    val fitPicker = rememberLauncherForActivityResult(CreateDocument(BINARY)) { document ->
-        document?.let { viewModel.exportSession(session.id, it) }
-    }
-    // Formatted here, so that a change of language shows at once.
-    val startedAt = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-        .format(Date(session.startedAtMs))
-    val resources = LocalResources.current
-    SessionScreen(
-        session.title,
-        startedAt,
-        session.samples,
-        session.ftpWatts,
-        session.effort,
-        session.estimatedFtpWatts,
-        session.isImported,
-        SessionActions(
-            rate = { viewModel.rate(session, it) },
-            useFtp = viewModel::useFtp,
-            exportFit = { fitPicker.launch("${resources.workoutTitle(session.title)}.fit") }.takeUnless { session.isImported },
-            delete = { viewModel.deleteSession(session.id) },
-            back = back,
-        ),
-        endsIntensityPercent = session.estimatedFtpWatts?.let { training?.intensityEndedByFtp(it) },
-    )
-}
-
-@Composable
 private fun OnboardingRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
     val trainer by viewModel.trainerDevice.collectAsStateWithLifecycle()
     val strap by viewModel.strapDevice.collectAsStateWithLifecycle()
@@ -252,98 +155,20 @@ private fun OnboardingRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
 }
 
 @Composable
-private fun rememberRestore(viewModel: HomeViewModel, restartApp: () -> Unit): () -> Unit {
-    val picker = rememberLauncherForActivityResult(OpenDocument()) { document ->
-        document?.let { viewModel.restoreBackup(it, onStaged = restartApp) }
-    }
-    return { picker.launch(arrayOf("*/*")) }
-}
-
-@Composable
-private fun SettingsRoute(
-    viewModel: HomeViewModel,
-    settings: RiderSettings,
-    intensity: WorkoutIntensity,
-    restartApp: () -> Unit,
-) {
-    val exportPicker = rememberLauncherForActivityResult(CreateDocument(BINARY)) { it?.let(viewModel::exportBackup) }
-    val health by viewModel.healthSetting.collectAsStateWithLifecycle()
-    SettingsScreen(
-        settings,
-        SettingsActions(
-            save = viewModel::saveSettings,
-            exportBackup = { exportPicker.launch("velopace-${LocalDate.now()}.db") },
-            restoreBackup = rememberRestore(viewModel, restartApp),
-            back = { viewModel.navigateTo(HomeDestination.Overview) },
-            endComeback = viewModel::endComeback,
-            health = rememberHealthActions(viewModel),
-        ),
-        IntensitySetting(intensity.chosen, intensity.comeback),
-        health,
-    )
-}
-
-@Composable
-private fun rememberHealthActions(viewModel: HomeViewModel): HealthActions {
-    val context = LocalContext.current
-    val request = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {
-        viewModel.healthPermissionsAnswered()
-    }
-    val ask = { request.launch(HealthConnect.PERMISSIONS) }
-    return HealthActions(
-        turnOn = ask,
-        turnOff = viewModel::turnHealthConnectOff,
-        allow = ask,
-        manage = { context.startActivity(HealthConnect.manageIntent(context)) },
-    )
-}
-
-@Composable
-private fun TrainerPickerRoute(viewModel: HomeViewModel, back: () -> Unit) = DevicePickerRoute(
-    title = stringResource(R.string.choose_trainer),
-    hint = stringResource(R.string.search_trainer_hint),
-    withoutDevice = stringResource(R.string.simulated_trainer),
-    search = viewModel::searchTrainers,
-    select = viewModel::selectTrainer,
-    back = back,
-)
-
-@Composable
-private fun StrapPickerRoute(viewModel: HomeViewModel, back: () -> Unit) = DevicePickerRoute(
-    title = stringResource(R.string.choose_strap),
-    hint = stringResource(R.string.search_strap_hint),
-    withoutDevice = stringResource(R.string.no_strap),
-    search = viewModel::searchStraps,
-    select = viewModel::selectStrap,
-    back = back,
-)
-
-@Composable
-private fun DevicePickerRoute(
-    title: String,
-    hint: String,
-    withoutDevice: String,
-    search: () -> Flow<DeviceSearch>,
-    select: (NearbyDevice?) -> Unit,
-    back: () -> Unit,
-) {
-    var permissionAnswers by remember { mutableIntStateOf(0) }
-    val permissionRequest = rememberLauncherForActivityResult(RequestMultiplePermissions()) { permissionAnswers++ }
-    val results = remember(permissionAnswers) { search() }
-    val state by results.collectAsStateWithLifecycle(DeviceSearch.Searching(emptyList()))
-    DevicePickerScreen(
-        title,
-        hint,
-        withoutDevice,
-        state,
-        DevicePickerActions(
-            requestPermission = {
-                permissionRequest.launch(arrayOf(BLUETOOTH_SCAN, BLUETOOTH_CONNECT, POST_NOTIFICATIONS))
+private fun EditorRoute(viewModel: HomeViewModel, editor: HomeDestination.Editor) {
+    WorkoutEditorScreen(
+        editor.name,
+        editor.blocks,
+        editor.isChanged,
+        EditorActions(
+            change = { name, blocks ->
+                viewModel.navigateTo(editor.copy(name = name, blocks = blocks, isChanged = true))
             },
-            select = select,
-            back = back,
+            save = { viewModel.saveWorkout(editor) },
+            back = { viewModel.navigateTo(editor.origin) },
         ),
     )
 }
 
-private const val BINARY = "application/octet-stream"
+/** The type under which the system saves a backup or a .fit file without changing its name. */
+internal const val BINARY_FILE = "application/octet-stream"

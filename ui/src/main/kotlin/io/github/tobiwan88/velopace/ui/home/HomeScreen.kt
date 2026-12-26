@@ -93,7 +93,7 @@ class HomeActions(
     val openSession: (id: Long) -> Unit,
     val startFreeRide: () -> Unit,
     val openProgress: () -> Unit,
-    val openPlan: () -> Unit,
+    val openTrainingPlan: () -> Unit,
     val acceptProposal: (Proposal) -> Unit,
     val declineProposal: (Proposal) -> Unit,
 )

@@ -1,6 +1,7 @@
 package io.github.tobiwan88.velopace.home
 
 import android.content.Context
+import android.content.res.Resources
 import android.net.Uri
 import android.provider.OpenableColumns
 import io.github.tobiwan88.velopace.domain.InputException
@@ -15,6 +16,7 @@ import io.github.tobiwan88.velopace.storage.TrainingDatabase
 import io.github.tobiwan88.velopace.storage.route.add
 import io.github.tobiwan88.velopace.storage.session.SessionEntity
 import io.github.tobiwan88.velopace.storage.workout.add
+import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.workout.file.ErgParser
 import io.github.tobiwan88.velopace.workout.file.ZwoParser
 import kotlinx.coroutines.Dispatchers
@@ -26,11 +28,21 @@ import java.util.zip.GZIPInputStream
 import kotlin.time.Duration.Companion.days
 
 sealed interface Imported {
-    data class Plan(val destination: HomeDestination) : Imported
+    /** A workout or route, shown by [destination] ready to ride. */
+    data class Preparation(val destination: HomeDestination) : Imported
 
     /** [isNew] is false if the ride was already in the history. */
     data class Ride(val sessionId: Long, val isNew: Boolean) : Imported
 }
+
+/** How a batch of picked files went. [known] rides were already in the history. */
+data class ImportSummary(val added: Int, val known: Int, val failed: List<String>)
+
+fun ImportSummary.describe(resources: Resources): String = listOfNotNull(
+    resources.getString(R.string.imported_count, added),
+    resources.getString(R.string.known_count, known).takeIf { known > 0 },
+    resources.getString(R.string.failed_count, failed.size, failed.firstOrNull()).takeIf { failed.isNotEmpty() },
+).joinToString(", ")
 
 /** Stores the workout, route or ride in a file the rider picked. */
 class FileImporter(private val context: Context, private val database: TrainingDatabase) {
@@ -50,6 +62,24 @@ class FileImporter(private val context: Context, private val database: TrainingD
                 else -> throw InputException(Problem.FILE_TYPE_UNSUPPORTED, "Unsupported file type: $fileName", fileName)
             }
         }
+    }
+
+    /** One bad file does not stop the others. */
+    suspend fun importAll(documents: List<Uri>, settings: RiderSettings): ImportSummary {
+        var added = 0
+        var known = 0
+        val failed = mutableListOf<String>()
+        for (document in documents) {
+            try {
+                val imported = import(document, settings)
+                if (imported is Imported.Ride && !imported.isNew) known++ else added++
+            } catch (e: IOException) {
+                failed += nameOf(document) ?: document.toString()
+            } catch (e: IllegalArgumentException) {
+                failed += nameOf(document) ?: document.toString()
+            }
+        }
+        return ImportSummary(added, known, failed)
     }
 
     /** The name its provider tells, else the end of its address. */
@@ -93,12 +123,12 @@ class FileImporter(private val context: Context, private val database: TrainingD
 
     private suspend fun addWorkout(workout: Workout): Imported {
         val id = database.workouts().add(workout, System.currentTimeMillis())
-        return Imported.Plan(HomeDestination.WorkoutPlan(id, workout))
+        return Imported.Preparation(HomeDestination.WorkoutPreparation(id, workout))
     }
 
     private suspend fun addRoute(route: Route): Imported {
         val id = database.routes().add(route, System.currentTimeMillis())
-        return Imported.Plan(HomeDestination.RoutePlan(id, route))
+        return Imported.Preparation(HomeDestination.RoutePreparation(id, route))
     }
 }
 

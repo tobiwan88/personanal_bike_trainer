@@ -1,0 +1,248 @@
+package io.github.tobiwan88.velopace.ui.screenshot
+
+import androidx.compose.runtime.Composable
+import io.github.tobiwan88.velopace.domain.RideClock
+import io.github.tobiwan88.velopace.domain.StepTarget.FreeRide
+import io.github.tobiwan88.velopace.domain.TrainerLink
+import io.github.tobiwan88.velopace.domain.TrainerLoad
+import io.github.tobiwan88.velopace.domain.TrainerTelemetry
+import io.github.tobiwan88.velopace.route.RouteRideState
+import io.github.tobiwan88.velopace.ui.chart.MapBackdrop
+import io.github.tobiwan88.velopace.ui.ride.FreeRideActions
+import io.github.tobiwan88.velopace.ui.ride.FreeRideScreen
+import io.github.tobiwan88.velopace.ui.ride.RideActions
+import io.github.tobiwan88.velopace.ui.ride.RouteRideScreen
+import io.github.tobiwan88.velopace.ui.ride.WorkoutActions
+import io.github.tobiwan88.velopace.ui.ride.WorkoutRideScreen
+import io.github.tobiwan88.velopace.workout.ComfortNotice
+import io.github.tobiwan88.velopace.workout.FreeRideMode
+import io.github.tobiwan88.velopace.workout.FreeRideState
+import io.github.tobiwan88.velopace.workout.LoadState
+import io.github.tobiwan88.velopace.workout.WorkoutPlayback
+import io.github.tobiwan88.velopace.workout.WorkoutRideState
+import io.github.tobiwan88.velopace.ui.R
+import org.robolectric.annotation.Config
+import kotlin.test.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+open class RideScreenshotTest : ScreenshotTest() {
+    private val riding = TrainerTelemetry(powerWatts = 273, cadenceRpm = 92.0, heartRateBpm = 167)
+
+    private val rideActions = RideActions({}, {}, {})
+
+    @Test fun workoutRide() = capture("ride-workout") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun workoutRideLandscape() = capture("ride-workout-landscape") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun workoutRideSmallPhone() = capture("ride-workout-small") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test fun spinUp() = capture("ride-spin-up") {
+        WorkoutRide(LoadState.CadenceProtection(), telemetry = riding.copy(powerWatts = 96, cadenceRpm = 38.0))
+    }
+
+    @Test fun paused() = capture("ride-paused") {
+        WorkoutRide(LoadState.PowerHold(275), RideClock(17.minutes, standstill = Duration.ZERO, isPaused = true), telemetry = riding.copy(powerWatts = 0, cadenceRpm = 0.0))
+    }
+
+    @Test fun trainerLost() = capture("ride-trainer-lost") {
+        WorkoutRide(LoadState.LinkLost, RideClock(18.minutes, standstill = Duration.ZERO, linkOutage = 8.seconds), link = TrainerLink.LOST, telemetry = TrainerTelemetry(heartRateBpm = 161))
+    }
+
+    @Test fun ergOff() = capture("ride-erg-off") { WorkoutRide(LoadState.Direct(TrainerLoad.Free), isErgOn = false) }
+
+    @Test fun countdown() = capture("ride-countdown") { WorkoutRide(LoadState.PowerHold(275), position = 21.minutes - 3.seconds) }
+
+    @Test fun countdownNotice() = capture("ride-next-step") { WorkoutRide(LoadState.PowerHold(275), position = 21.minutes - 9.seconds) }
+
+    @Test fun locked() = capture("ride-locked", tap = text(R.string.lock)) { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun pausedSmallPhone() = capture("ride-paused-small") {
+        WorkoutRide(LoadState.PowerHold(275), RideClock(17.minutes, standstill = Duration.ZERO, isPaused = true))
+    }
+
+    @Test
+    @Config(qualifiers = NARROW_PHONE)
+    fun workoutRideNarrowPhone() = capture("ride-workout-narrow") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = NARROW_PHONE)
+    fun pausedNarrowPhone() = capture("ride-paused-narrow") {
+        WorkoutRide(LoadState.PowerHold(275), RideClock(17.minutes, standstill = Duration.ZERO, isPaused = true))
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun pausedLandscape() = capture("ride-paused-landscape") {
+        WorkoutRide(LoadState.PowerHold(275), RideClock(17.minutes, standstill = Duration.ZERO, isPaused = true))
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun lockedLandscape() = capture("ride-locked-landscape", tap = text(R.string.lock)) { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun workoutRideSmallLandscape() = capture("ride-workout-small-landscape") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun freeRideSmallLandscape() = capture("ride-free-small-landscape") { FreeRide(free) }
+
+    @Test fun routeRide() = capture("ride-route") { RouteRide() }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun routeRideLandscape() = capture("ride-route-landscape") { RouteRide() }
+
+    @Test fun routeRideMap() = capture("ride-route-map") { RouteRide(map = fakeMap) }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun routeRideMapLandscape() = capture("ride-route-map-landscape") { RouteRide(map = fakeMap) }
+
+    @Test
+    @Config(qualifiers = LOW_LANDSCAPE)
+    fun routeRideLowLandscape() = capture("ride-route-map-low-landscape") { RouteRide(map = fakeMap) }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun routeRideSmallPhone() = capture("ride-route-small") { RouteRide(map = fakeMap, isPaused = true) }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun routeRideSmallLandscape() = capture("ride-route-small-landscape") { RouteRide(map = fakeMap) }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun routeRidePausedSmallLandscape() = capture("ride-route-paused-small-landscape") { RouteRide(map = fakeMap, isPaused = true) }
+
+    @Test fun routeRideTopo() = capture("ride-route-topo") { RouteRide(map = fakeBackdrop(isTopo = true)) }
+
+    @Test fun routeRideTilted() = capture("ride-route-tilted", tap = text(R.string.view_tilted)) {
+        RouteRide(map = fakeBackdrop(isTopo = true))
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun routeRideTiltedSmallPhone() = capture("ride-route-tilted-small", tap = text(R.string.view_tilted)) {
+        RouteRide(map = fakeBackdrop(isTopo = true), isPaused = true)
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun routeRideTiltedSmallLandscape() = capture("ride-route-tilted-small-landscape", tap = text(R.string.view_tilted)) {
+        RouteRide(map = fakeBackdrop(isTopo = true))
+    }
+
+    @Test fun routeRideLocked() = capture("ride-route-locked", tap = text(R.string.lock)) { RouteRide() }
+
+    @Test fun freeRideGrade() = capture("ride-free-grade") { FreeRide(free.copy(chosenGradePercent = 5)) }
+
+    @Test fun freeRideWatts() = capture("ride-free-watts") { FreeRide(free.copy(mode = FreeRideMode.POWER)) }
+
+    @Test fun drinkReminder() = capture("ride-drink") {
+        WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.DRINK)
+    }
+
+    @Test fun fanReminder() = capture("ride-free-fan") { FreeRide(free, comfort = ComfortNotice.FAN) }
+
+    @Test fun highHeartRate() = capture("ride-heart-rate") {
+        WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.HIGH_HEART_RATE)
+    }
+
+    @Config(qualifiers = SMALL_PHONE)
+    @Test fun highHeartRateSmall() = capture("ride-heart-rate-small") {
+        WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.HIGH_HEART_RATE)
+    }
+
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    @Test fun highHeartRateSmallLandscape() = capture("ride-heart-rate-small-landscape") {
+        WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.HIGH_HEART_RATE)
+    }
+
+    @Test fun freeRideStart() = capture("ride-free-start") {
+        FreeRide(
+            FreeRideState(ftpWatts = 250, targetWatts = 130),
+            TrainerTelemetry(powerWatts = 0, cadenceRpm = 0.0, heartRateBpm = 88),
+        )
+    }
+
+    @Test fun freeRideSpinUp() = capture("ride-free-spin-up") {
+        FreeRide(
+            free.copy(mode = FreeRideMode.POWER, loadState = LoadState.CadenceProtection()),
+            riding.copy(powerWatts = 96, cadenceRpm = 38.0),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun freeRideLandscape() = capture("ride-free-landscape") { FreeRide(free.copy(chosenGradePercent = 5)) }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun freeRideSmallPhone() = capture("ride-free-small") {
+        FreeRide(free.copy(mode = FreeRideMode.POWER, clock = RideClock(84.minutes, standstill = Duration.ZERO, isPaused = true)))
+    }
+
+    @Composable
+    private fun WorkoutRide(
+        loadState: LoadState,
+        clock: RideClock = RideClock(18.minutes, standstill = Duration.ZERO),
+        link: TrainerLink = TrainerLink.READY,
+        telemetry: TrainerTelemetry = riding,
+        isErgOn: Boolean = true,
+        position: Duration = 18.minutes + 18.seconds,
+        comfort: ComfortNotice? = null,
+    ) = WorkoutRideScreen(
+        WorkoutRideState(WorkoutPlayback(intervals, position, clock = clock), ftpWatts = 250, loadState, isErgOn),
+        link,
+        telemetry,
+        rideActions,
+        WorkoutActions({}, {}, {}),
+        comfort,
+    )
+
+    private val free = FreeRideState(
+        ftpWatts = 250,
+        targetWatts = 260,
+        clock = RideClock(24.minutes, standstill = Duration.ZERO),
+        distanceMeters = 11_300.0,
+        metersPerSecond = 6.4,
+    )
+
+    @Composable
+    private fun FreeRide(
+        state: FreeRideState,
+        telemetry: TrainerTelemetry = riding,
+        comfort: ComfortNotice? = null,
+    ) = FreeRideScreen(state, TrainerLink.READY, telemetry, rideActions, FreeRideActions({}, {}), comfort)
+
+    @Composable
+    private fun RouteRide(map: MapBackdrop? = null, isPaused: Boolean = false) = RouteRideScreen(
+        RouteRideState(
+            route,
+            RideClock(24.minutes, standstill = Duration.ZERO, isPaused = isPaused),
+            distanceMeters = 5_800.0,
+            gradePercent = 7.8,
+            metersPerSecond = 3.9,
+        ),
+        TrainerLink.READY,
+        riding,
+        rideActions,
+        {},
+        map,
+    )
+}
+
+/** The same screens in German, where words are longer. */
+class GermanRideScreenshotTest : RideScreenshotTest() {
+    override val language = GERMAN
+}

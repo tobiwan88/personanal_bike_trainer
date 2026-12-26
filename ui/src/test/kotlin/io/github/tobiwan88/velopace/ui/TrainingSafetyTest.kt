@@ -24,9 +24,9 @@ import io.github.tobiwan88.velopace.ui.home.Today
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
 import io.github.tobiwan88.velopace.ui.home.WorkoutListActions
 import io.github.tobiwan88.velopace.ui.home.WorkoutListScreen
-import io.github.tobiwan88.velopace.ui.plan.PlanContent
-import io.github.tobiwan88.velopace.ui.plan.PlanScreen
-import io.github.tobiwan88.velopace.ui.plan.PlanScreenActions
+import io.github.tobiwan88.velopace.ui.plan.TrainingPlanContent
+import io.github.tobiwan88.velopace.ui.plan.TrainingPlanScreen
+import io.github.tobiwan88.velopace.ui.plan.TrainingPlanActions
 import io.github.tobiwan88.velopace.ui.theme.VeloPaceTheme
 import io.github.tobiwan88.velopace.workout.plan.Proposal
 import io.github.tobiwan88.velopace.workout.plan.TrainingAdvisor
@@ -53,10 +53,10 @@ class TrainingSafetyTest {
     private var plan by mutableStateOf(planContent(Reason.NEXT_IN_WEEK))
 
     private fun planContent(reason: Reason, settings: RiderSettings = this.settings) =
-        PlanContent(settings, TrainingPlan.of(this.settings, start, 5), emptyList(), start, ftpTests, reason)
+        TrainingPlanContent(settings, TrainingPlan.of(this.settings, start, 5), emptyList(), start, ftpTests, reason)
 
     private fun showPlan() = compose.setContent {
-        VeloPaceTheme { PlanScreen(plan, PlanScreenActions({}, {}, {}, {})) }
+        VeloPaceTheme { TrainingPlanScreen(plan, TrainingPlanActions({}, {}, {}, {})) }
     }
 
     @Test
@@ -74,7 +74,7 @@ class TrainingSafetyTest {
     fun `the plan offers no FTP test while Health Connect holds back`() {
         showPlan()
 
-        plan = PlanContent(settings, TrainingPlan.of(settings, start, 5), emptyList(), start, ftpTests, Reason.NEXT_IN_WEEK, isHeldBack = true)
+        plan = TrainingPlanContent(settings, TrainingPlan.of(settings, start, 5), emptyList(), start, ftpTests, Reason.NEXT_IN_WEEK, isHeldBack = true)
 
         compose.onNodeWithText("FTP ramp test").assertDoesNotExist()
     }

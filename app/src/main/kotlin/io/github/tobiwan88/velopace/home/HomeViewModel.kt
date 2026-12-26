@@ -1,52 +1,32 @@
 package io.github.tobiwan88.velopace.home
 
-import android.Manifest.permission.BLUETOOTH_CONNECT
-import android.Manifest.permission.BLUETOOTH_SCAN
 import android.app.Application
-import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tobiwan88.velopace.VeloPaceApplication
+import io.github.tobiwan88.velopace.device.DevicePreferences
+import io.github.tobiwan88.velopace.device.NearbyDeviceSearch
 import io.github.tobiwan88.velopace.domain.Condition
 import io.github.tobiwan88.velopace.domain.FtpTest
-import io.github.tobiwan88.velopace.domain.InputException
-import io.github.tobiwan88.velopace.domain.Problem
-import io.github.tobiwan88.velopace.domain.Ride
 import io.github.tobiwan88.velopace.domain.RiderSettings
-import io.github.tobiwan88.velopace.domain.Trainer
 import io.github.tobiwan88.velopace.domain.TrainingPlan
-import io.github.tobiwan88.velopace.domain.TrainingWeek
-import io.github.tobiwan88.velopace.fit.FitActivity
-import io.github.tobiwan88.velopace.ftms.FtmsTrainer
-import io.github.tobiwan88.velopace.ftms.GattFtmsTransport
-import io.github.tobiwan88.velopace.gatt.BluetoothPeripheral
-import io.github.tobiwan88.velopace.gatt.BluetoothScanner
 import io.github.tobiwan88.velopace.health.HealthConnect
-import io.github.tobiwan88.velopace.heartrate.HeartRateStrap
+import io.github.tobiwan88.velopace.health.HealthHints
 import io.github.tobiwan88.velopace.map.forgetMapTiles
 import io.github.tobiwan88.velopace.profile.RiderProfile
-import io.github.tobiwan88.velopace.ride.ActiveRide
-import io.github.tobiwan88.velopace.route.GradeSettings
-import io.github.tobiwan88.velopace.route.RouteRide
-import io.github.tobiwan88.velopace.simulator.SimulatedFtmsTransport
+import io.github.tobiwan88.velopace.ride.RideStarter
 import io.github.tobiwan88.velopace.storage.backup.DatabaseBackup
 import io.github.tobiwan88.velopace.storage.plan.savePlan
-import io.github.tobiwan88.velopace.storage.route.add
 import io.github.tobiwan88.velopace.storage.route.load
-import io.github.tobiwan88.velopace.storage.session.SessionEntity
-import io.github.tobiwan88.velopace.storage.session.observeBestWatts
 import io.github.tobiwan88.velopace.storage.session.recordedSamples
 import io.github.tobiwan88.velopace.storage.settings.CheckInEntity
-import io.github.tobiwan88.velopace.storage.settings.observeFtpHistory
 import io.github.tobiwan88.velopace.storage.settings.observeSettings
-import io.github.tobiwan88.velopace.storage.workout.add
-import io.github.tobiwan88.velopace.storage.workout.update
 import io.github.tobiwan88.velopace.training.TrainingState
 import io.github.tobiwan88.velopace.training.WorkoutIntensity
-import io.github.tobiwan88.velopace.training.dayOf
 import io.github.tobiwan88.velopace.training.ftpTestEntries
 import io.github.tobiwan88.velopace.training.observeCurrentDay
+import io.github.tobiwan88.velopace.training.observeProgress
 import io.github.tobiwan88.velopace.training.observeTraining
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.component.explain
@@ -57,12 +37,11 @@ import io.github.tobiwan88.velopace.ui.home.HomeContent
 import io.github.tobiwan88.velopace.ui.home.NearbyDevice
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
 import io.github.tobiwan88.velopace.ui.progress.ProgressContent
-import io.github.tobiwan88.velopace.workout.FreeRide
-import io.github.tobiwan88.velopace.workout.WorkoutRide
 import io.github.tobiwan88.velopace.workout.plan.Proposal
 import io.github.tobiwan88.velopace.workout.plan.WorkoutCatalogue
 import io.github.tobiwan88.velopace.workout.toBlocks
-import io.github.tobiwan88.velopace.workout.toWorkout
+import java.io.IOException
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -75,16 +54,11 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.time.LocalDate
-import kotlin.time.Duration.Companion.milliseconds
 
 sealed interface SettingsState {
     data object Loading : SettingsState
@@ -97,15 +71,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val profile = RiderProfile(database)
     private val rides = app.rideController
     private val devices = DevicePreferences(application)
-    private val scanner = BluetoothScanner(application)
+    private val rideStarter = RideStarter(application, devices, rides)
+    private val nearbyDevices = NearbyDeviceSearch(application)
     private val backup = DatabaseBackup(application, database)
     private val importer = FileImporter(application, database)
-    private val healthConnect = HealthConnect.of(application)
-    private val health = MutableStateFlow(healthConnect.current())
-    private var readingHealth: Job? = null
-
-    /** Keeps a double tap on save from storing a new workout twice. */
-    private var saving: Job? = null
+    private val health = HealthHints(HealthConnect.of(application), viewModelScope)
+    private val workoutSaver = WorkoutSaver(database.workouts(), ::launchReporting)
 
     val activeRide = rides.active
     val trainerDevice = devices.trainer.device
@@ -121,13 +92,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         .map(SettingsState::Loaded)
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsState.Loading)
 
-    val healthSetting: StateFlow<HealthSetting> = health.map { it.setting }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), health.value.setting)
+    val healthSetting: StateFlow<HealthSetting> = health.state.map { it.setting }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), health.state.value.setting)
 
     private val currentDay = app.observeCurrentDay()
 
     /** Null until it is read, and before the rider has a profile. */
-    val training: StateFlow<TrainingState?> = database.observeTraining(currentDay, health.map { it.data })
+    val training: StateFlow<TrainingState?> = database.observeTraining(currentDay, health.state.map { it.data })
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     private val lists = OverviewLists(database)
@@ -154,37 +125,20 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeContent())
 
-    val progress: StateFlow<ProgressContent> = combine(
-        database.sessions().observeRidingTimes(),
-        database.sessions().observeBestWatts(),
-        database.riderSettings().observeFtpHistory(),
-        currentDay,
-    ) { rides, bestWatts, ftpChanges, day ->
-        val times = rides.map { dayOf(it.startedAtMs) to it.ridingMs.milliseconds }
-        ProgressContent(TrainingWeek.upTo(day, times, atLeast = WEEKS_A_YEAR), bestWatts, ftpChanges)
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(), ProgressContent())
+    val progress: StateFlow<ProgressContent> = database.observeProgress(currentDay)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), ProgressContent())
 
     init {
         viewModelScope.launch { rides.finishedSessions.collect(::openSession) }
     }
 
-    /** Only called with the app in front: Health Connect refuses to be read from the background. */
-    fun refreshHealth() {
-        readingHealth?.cancel()
-        readingHealth = viewModelScope.launch { health.value = healthConnect.read() }
-    }
+    fun refreshHealth() = health.refresh()
 
-    fun turnHealthConnectOff() {
-        healthConnect.isOn = false
-        refreshHealth()
-    }
+    fun turnHealthConnectOff() = health.turnOff()
 
-    /** After the rider answered the request: it is on if anything is allowed. */
     fun healthPermissionsAnswered() {
         viewModelScope.launch {
-            healthConnect.isOn = healthConnect.allowed().isNotEmpty()
-            if (!healthConnect.isOn) messageQueue.send(app.getString(R.string.health_not_allowed))
-            refreshHealth()
+            if (!health.turnOnIfAllowed()) messageQueue.send(app.getString(R.string.health_not_allowed))
         }
     }
 
@@ -192,9 +146,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         mutableDestination.value = destination
     }
 
-    fun searchTrainers(): Flow<DeviceSearch> = search { scanner.trainers() }
+    fun searchTrainers(): Flow<DeviceSearch> = nearbyDevices.trainers()
 
-    fun searchStraps(): Flow<DeviceSearch> = search { scanner.heartRateMonitors() }
+    fun searchStraps(): Flow<DeviceSearch> = nearbyDevices.straps()
 
     fun selectTrainer(device: NearbyDevice?) {
         devices.trainer.remember(device)
@@ -219,21 +173,21 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun finishOnboarding(settings: RiderSettings, ftpTest: FtpTest?) = launchReporting {
         profile.create(settings)
         navigateTo(
-            ftpTest?.let { HomeDestination.WorkoutPlan(null, WorkoutCatalogue.ftpTest(it), it) }
+            ftpTest?.let { HomeDestination.WorkoutPreparation(null, WorkoutCatalogue.ftpTest(it), it) }
                 ?: HomeDestination.Overview,
         )
     }
 
     fun openWorkout(entry: WorkoutEntry) {
-        navigateTo(HomeDestination.WorkoutPlan(entry.id, entry.workout, entry.ftpTest, destination.value))
+        navigateTo(HomeDestination.WorkoutPreparation(entry.id, entry.workout, entry.ftpTest, destination.value))
     }
 
-    fun startPlan(weeks: Int) = launchReporting {
+    fun startTrainingPlan(weeks: Int) = launchReporting {
         val settings = currentSettings() ?: return@launchReporting
         database.trainingPlan().savePlan(TrainingPlan.of(settings, LocalDate.now(), weeks))
     }
 
-    fun stopPlan() = launchReporting { database.trainingPlan().delete() }
+    fun stopTrainingPlan() = launchReporting { database.trainingPlan().delete() }
 
     fun reportCondition(condition: Condition) = launchReporting {
         database.checkIns().save(CheckInEntity(LocalDate.now().toEpochDay(), condition.name))
@@ -258,25 +212,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun newWorkout() = navigateTo(HomeDestination.Editor(null, "", emptyList(), HomeDestination.Workouts))
 
     /** Built-in workouts are edited as a copy. */
-    fun editWorkout(plan: HomeDestination.WorkoutPlan) {
-        val name = if (plan.id == null) {
-            app.getString(R.string.copy_name, app.resources.workoutTitle(plan.workout.name))
+    fun editWorkout(preparation: HomeDestination.WorkoutPreparation) {
+        val name = if (preparation.id == null) {
+            app.getString(R.string.copy_name, app.resources.workoutTitle(preparation.workout.name))
         } else {
-            plan.workout.name
+            preparation.workout.name
         }
-        navigateTo(HomeDestination.Editor(plan.id, name, plan.workout.toBlocks(), plan))
+        navigateTo(HomeDestination.Editor(preparation.id, name, preparation.workout.toBlocks(), preparation))
     }
 
-    fun saveWorkout(editor: HomeDestination.Editor) {
-        if (saving?.isActive != true) saving = launchReporting { store(editor) }
-    }
-
-    private suspend fun store(editor: HomeDestination.Editor) {
-        val workout = editor.blocks.toWorkout(editor.name.trim())
-        val id = editor.id?.also { database.workouts().update(it, workout) }
-            ?: database.workouts().add(workout, System.currentTimeMillis())
-        navigateTo(HomeDestination.WorkoutPlan(id, workout, origin = HomeDestination.Workouts))
-    }
+    fun saveWorkout(editor: HomeDestination.Editor) = workoutSaver.save(editor, ::navigateTo)
 
     fun moveWorkout(id: Long, folder: String?) = launchReporting { database.workouts().move(id, folder) }
 
@@ -284,7 +229,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun renameFolder(from: String, to: String?) = launchReporting { database.workouts().moveAll(from, to) }
 
     fun openRoute(id: Long) = launchReporting {
-        database.routes().load(id)?.let { navigateTo(HomeDestination.RoutePlan(id, it)) }
+        database.routes().load(id)?.let { navigateTo(HomeDestination.RoutePreparation(id, it)) }
     }
 
     fun openSession(id: Long) = launchReporting {
@@ -307,21 +252,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    fun rideWorkout(plan: HomeDestination.WorkoutPlan, settings: RiderSettings) {
-        val percent = (training.value?.intensity ?: WorkoutIntensity()).startingPercent(plan.ftpTest)
-        startRide(plan.workout.name, settings, workoutId = plan.id, ftpTest = plan.ftpTest) {
-            WorkoutRide(it, plan.workout, settings.ftpWatts, intensityPercent = percent)
-        }
+    fun rideWorkout(preparation: HomeDestination.WorkoutPreparation, settings: RiderSettings) {
+        val percent = (training.value?.intensity ?: WorkoutIntensity()).startingPercent(preparation.ftpTest)
+        rideStarter.startWorkout(preparation.workout, preparation.id, preparation.ftpTest, percent, settings)
     }
 
-    fun rideRoute(plan: HomeDestination.RoutePlan, settings: RiderSettings) =
-        startRide(plan.route.name, settings, routeId = plan.id) {
-            RouteRide(it, plan.route, settings.weightKg, settings.gradeSettings())
-        }
+    fun rideRoute(preparation: HomeDestination.RoutePreparation, settings: RiderSettings) =
+        rideStarter.startRoute(preparation.route, preparation.id, settings)
 
-    fun startFreeRide(settings: RiderSettings) = startRide(FreeRide.TITLE, settings) {
-        FreeRide(it, settings.weightKg, settings.ftpWatts, settings.gradeSettings())
-    }
+    fun startFreeRide(settings: RiderSettings) = rideStarter.startFreeRide(settings)
 
     fun stopRide() = rides.stop()
 
@@ -339,12 +278,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun importFiles(documents: List<Uri>) = launchReporting {
         val settings = currentSettings() ?: return@launchReporting
         val single = documents.singleOrNull()
-        if (single != null) show(importer.import(single, settings)) else importAll(documents, settings)
+        if (single != null) {
+            show(importer.import(single, settings))
+        } else {
+            messageQueue.send(importer.importAll(documents, settings).describe(app.resources))
+        }
     }
 
     private suspend fun show(imported: Imported) {
         when (imported) {
-            is Imported.Plan -> navigateTo(imported.destination)
+            is Imported.Preparation -> navigateTo(imported.destination)
             is Imported.Ride -> {
                 if (!imported.isNew) messageQueue.send(app.getString(R.string.already_in_history))
                 openSession(imported.sessionId)
@@ -352,39 +295,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** One bad file does not stop the others. */
-    private suspend fun importAll(documents: List<Uri>, settings: RiderSettings) {
-        var added = 0
-        var known = 0
-        val failed = mutableListOf<String>()
-        for (document in documents) {
-            try {
-                val imported = importer.import(document, settings)
-                if (imported is Imported.Ride && !imported.isNew) known++ else added++
-            } catch (e: IOException) {
-                failed += importer.nameOf(document) ?: document.toString()
-            } catch (e: IllegalArgumentException) {
-                failed += importer.nameOf(document) ?: document.toString()
-            }
-        }
-        val summary = listOfNotNull(
-            app.getString(R.string.imported_count, added),
-            app.getString(R.string.known_count, known).takeIf { known > 0 },
-            app.getString(R.string.failed_count, failed.size, failed.firstOrNull()).takeIf { failed.isNotEmpty() },
-        )
-        messageQueue.send(summary.joinToString(", "))
-    }
-
     fun exportSession(sessionId: Long, document: Uri) = launchReporting {
-        val session = database.sessions().find(sessionId) ?: return@launchReporting
-        val samples = database.sessions().recordedSamples(sessionId)
-        withContext(Dispatchers.IO) {
-            val isVirtualRoute = samples.any { it.distanceMeters != null }
-            val file = FitActivity.encode(samples, session.ftpWatts, isVirtualRoute)
-            val output = app.contentResolver.openOutputStream(document, "wt")
-                ?: throw InputException(Problem.FILE_UNWRITABLE, "File cannot be written")
-            output.use { it.write(file) }
-        }
+        exportFit(database.sessions(), app.contentResolver, sessionId, document)
     }
 
     fun exportBackup(document: Uri) = launchReporting { backup.exportTo(document) }
@@ -400,41 +312,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun currentSettings(): RiderSettings? = database.riderSettings().observeSettings().first()
 
-    private fun startRide(
-        title: String,
-        settings: RiderSettings,
-        workoutId: Long? = null,
-        routeId: Long? = null,
-        ftpTest: FtpTest? = null,
-        createRide: (Trainer) -> Ride,
-    ) {
-        val trainerAddress = devices.trainer.device.value?.address
-        val transport = trainerAddress?.let { GattFtmsTransport(app, it) } ?: SimulatedFtmsTransport()
-        val trainer = FtmsTrainer(transport)
-        val strap = devices.strap.device.value?.let { HeartRateStrap(app, it.address) }
-        rides.start(
-            ActiveRide(createRide(trainer), trainer, strap, settings),
-            SessionEntity(
-                title = title,
-                startedAtMs = System.currentTimeMillis(),
-                workoutId = workoutId,
-                routeId = routeId,
-                ftpWatts = settings.ftpWatts,
-                weightKg = settings.weightKg,
-                ftpTest = ftpTest?.name,
-                simulated = trainerAddress == null,
-            ),
-        )
-    }
-
-    private fun search(scan: () -> Flow<List<BluetoothPeripheral>>): Flow<DeviceSearch> {
-        val isPermitted = listOf(BLUETOOTH_SCAN, BLUETOOTH_CONNECT).all { app.checkSelfPermission(it) == PERMISSION_GRANTED }
-        if (!isPermitted) return flowOf(DeviceSearch.PermissionMissing)
-        return scan()
-            .map<_, DeviceSearch> { found -> DeviceSearch.Searching(found.map { NearbyDevice(it.address, it.name) }) }
-            .catch { emit(DeviceSearch.Failed(app.resources.explain(it, R.string.problem_bluetooth))) }
-    }
-
     private fun launchReporting(action: suspend () -> Unit): Job =
         viewModelScope.launch {
             try {
@@ -446,11 +323,3 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 }
-
-private const val WEEKS_A_YEAR = 52
-
-private fun RiderSettings.gradeSettings() = GradeSettings(
-    difficultyPercent = trainerDifficultyPercent,
-    smoothingMeters = gradeSmoothingMeters,
-    maxGradePercent = maxGradePercent,
-)

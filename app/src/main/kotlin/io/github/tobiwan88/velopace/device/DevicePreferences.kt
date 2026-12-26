@@ -1,4 +1,4 @@
-package io.github.tobiwan88.velopace.home
+package io.github.tobiwan88.velopace.device
 
 import android.content.Context
 import androidx.core.content.edit

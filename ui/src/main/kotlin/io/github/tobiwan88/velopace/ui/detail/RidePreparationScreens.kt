@@ -53,7 +53,7 @@ import io.github.tobiwan88.velopace.workout.foldRepeats
 import kotlin.math.roundToInt
 
 /** [delete] is null for built-in workouts, [edit] where there is nothing to edit. */
-class PlanActions(
+class RidePreparationActions(
     val start: () -> Unit,
     val delete: (() -> Unit)?,
     val back: () -> Unit,
@@ -64,15 +64,15 @@ class PlanActions(
 class FolderChoice(val current: String?, val folders: List<String>, val move: (String?) -> Unit)
 
 @Composable
-fun WorkoutPlanScreen(
+fun WorkoutPreparationScreen(
     workout: Workout,
     ftpWatts: Int,
     trainerName: String?,
-    actions: PlanActions,
+    actions: RidePreparationActions,
     intensityPercent: Int = 100,
     folder: FolderChoice? = null,
 ) =
-    PlanPage(workoutTitle(workout.name), trainerName, actions) {
+    PreparationPage(workoutTitle(workout.name), trainerName, actions) {
         Quiet(stringResource(R.string.plan_summary, workout.duration.inWholeMinutes, ftpWatts))
         if (intensityPercent != 100) Quiet(stringResource(R.string.targets_at, intensityPercent))
         folder?.let { FolderRow(it) }
@@ -100,14 +100,14 @@ private fun FolderRow(choice: FolderChoice) {
 }
 
 @Composable
-fun RoutePlanScreen(
+fun RoutePreparationScreen(
     route: Route,
     trainerDifficultyPercent: Int,
     trainerName: String?,
-    actions: PlanActions,
+    actions: RidePreparationActions,
     map: MapBackdrop? = null,
 ) =
-    PlanPage(route.name, trainerName, actions) {
+    PreparationPage(route.name, trainerName, actions) {
         val distance = (route.distanceMeters / 1000).toDecimals(1)
         FigureGrid(
             listOf(
@@ -129,7 +129,7 @@ fun RoutePlanScreen(
     }
 
 @Composable
-private fun PlanPage(title: String, trainerName: String?, actions: PlanActions, content: @Composable () -> Unit) = Page(
+private fun PreparationPage(title: String, trainerName: String?, actions: RidePreparationActions, content: @Composable () -> Unit) = Page(
     title,
     actions.back,
     topAction = { actions.delete?.let { DeleteButton(stringResource(R.string.delete_question, title), it) } },

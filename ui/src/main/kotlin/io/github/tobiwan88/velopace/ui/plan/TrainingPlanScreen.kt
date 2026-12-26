@@ -46,7 +46,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /** [plan] is null if none was started. */
-data class PlanContent(
+data class TrainingPlanContent(
     val settings: RiderSettings,
     val plan: TrainingPlan?,
     val rides: List<PastRide>,
@@ -61,7 +61,7 @@ data class PlanContent(
 )
 
 /** [start] also restarts a running plan. */
-class PlanScreenActions(
+class TrainingPlanActions(
     val start: (weeks: Int) -> Unit,
     val stop: () -> Unit,
     val openWorkout: (WorkoutEntry) -> Unit,
@@ -69,7 +69,7 @@ class PlanScreenActions(
 )
 
 @Composable
-fun PlanScreen(content: PlanContent, actions: PlanScreenActions) {
+fun TrainingPlanScreen(content: TrainingPlanContent, actions: TrainingPlanActions) {
     var chosenWeeks by rememberSaveable { mutableIntStateOf(content.plan?.weeks ?: DEFAULT_WEEKS) }
     val running = content.plan?.takeIf { it.weekOf(content.today) != null }
     val isOver = content.plan != null && running == null

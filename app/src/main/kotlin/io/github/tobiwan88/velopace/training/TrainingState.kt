@@ -19,7 +19,7 @@ import io.github.tobiwan88.velopace.storage.settings.observeFtpHistory
 import io.github.tobiwan88.velopace.storage.settings.observeSettings
 import io.github.tobiwan88.velopace.ui.home.Today
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
-import io.github.tobiwan88.velopace.ui.plan.PlanContent
+import io.github.tobiwan88.velopace.ui.plan.TrainingPlanContent
 import io.github.tobiwan88.velopace.workout.plan.AdaptationInput
 import io.github.tobiwan88.velopace.workout.plan.AdaptationRules
 import io.github.tobiwan88.velopace.workout.plan.HealthRules
@@ -45,7 +45,7 @@ data class WorkoutIntensity(val today: Int = 100, val chosen: Int = 100, val com
 data class TrainingState(
     val today: Today,
     val intensity: WorkoutIntensity,
-    val plan: PlanContent,
+    val plan: TrainingPlanContent,
     private val adaptation: Adaptation,
 ) {
     /** The chosen intensity that changing the FTP to [watts] would end, null if it stays. */
@@ -122,7 +122,7 @@ private fun trainingState(
     return TrainingState(
         Today(condition, advice, suggested, plan, AdaptationRules.propose(input), intensity.today, health),
         intensity,
-        PlanContent(
+        TrainingPlanContent(
             settings,
             plan,
             rides,
