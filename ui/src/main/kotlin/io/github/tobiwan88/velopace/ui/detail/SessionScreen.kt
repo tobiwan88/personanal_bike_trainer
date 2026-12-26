@@ -5,13 +5,19 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.velopace.domain.FtpTest
+import io.github.tobiwan88.velopace.domain.IntervalReview
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.RideSummary
 import io.github.tobiwan88.velopace.domain.ridingTimeSince
@@ -59,6 +65,9 @@ fun SessionScreen(
     endsIntensityPercent: Int? = null,
     /** Set for an FTP test that was not completed, to say why there is no estimate. */
     uncompletedTest: FtpTest? = null,
+    intervals: List<IntervalReview> = emptyList(),
+    note: String = "",
+    saveNote: (String) -> Unit = {},
 ) = Page(
     workoutTitle(title),
     actions.back,
@@ -93,7 +102,27 @@ fun SessionScreen(
     Text(stringResource(R.string.effort), style = MaterialTheme.typography.titleLarge)
     listOf(1..5, 6..10).forEach { row -> ChoiceRow(row.map { it to "$it" }, effort, actions.rate) }
     Quiet(stringResource(R.string.effort_hint))
+    var draft by rememberSaveable(startedAt, note) { mutableStateOf(note) }
+    OutlinedTextField(
+        value = draft,
+        onValueChange = { if (it.length <= 2000) draft = it },
+        label = { Text(stringResource(R.string.ride_note)) },
+        modifier = Modifier.fillMaxWidth(),
+        maxLines = 5,
+    )
+    if (draft != note) OutlineButton(stringResource(R.string.save), Modifier.fillMaxWidth()) { saveNote(draft) }
     FigureGrid(summary.details(ftpWatts))
+    if (intervals.isNotEmpty()) {
+        Text(stringResource(R.string.interval_review), style = MaterialTheme.typography.titleLarge)
+        Quiet(stringResource(R.string.interval_hint))
+        intervals.forEach { interval ->
+            val step = stringResource(R.string.interval_step, interval.step)
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                Text(if (interval.skipped) stringResource(R.string.interval_skipped, step) else step, Modifier.weight(1f))
+                Text("${interval.targetWatts ?: NO_VALUE} / ${interval.actualWatts ?: NO_VALUE} W")
+            }
+        }
+    }
 
     if (power.size > 1) {
         val scale = stringResource(R.string.power_scale, ftpWatts, summary.maxPowerWatts ?: 0)

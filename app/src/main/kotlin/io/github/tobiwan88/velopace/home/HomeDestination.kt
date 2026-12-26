@@ -1,6 +1,7 @@
 package io.github.tobiwan88.velopace.home
 
 import io.github.tobiwan88.velopace.domain.FtpTest
+import io.github.tobiwan88.velopace.domain.IntervalReview
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.Route
 import io.github.tobiwan88.velopace.domain.Workout
@@ -43,5 +44,7 @@ sealed interface HomeDestination {
         val isImported: Boolean,
         /** Set for an FTP test whose effort was not completed, so it has no estimate. */
         val uncompletedTest: FtpTest? = null,
+        val note: String = "",
+        val intervals: List<IntervalReview> = emptyList(),
     ) : HomeDestination
 }

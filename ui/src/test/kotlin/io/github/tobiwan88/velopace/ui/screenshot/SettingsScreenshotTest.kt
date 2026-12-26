@@ -191,7 +191,7 @@ open class SettingsScreenshotTest : ScreenshotTest() {
     private val exportable = List(14) {
         val day = today.minusDays(4L * it)
         val title = listOf(sweetSpot.name, route.name, intervals.name, "Free ride")[it % 4]
-        SessionEntry(it + 1L, title, day, "${day.dayOfMonth}.${day.monthValue}.${day.year}", 45L + it)
+        SessionEntry(it + 1L, title, day, "${day.dayOfMonth}.${day.monthValue}.${day.year}", (45L + it) * 60)
     }
 
     @Test fun whatsNew() = capture("whats-new", before = { tick(R.string.whats_new) }) { Settings() }

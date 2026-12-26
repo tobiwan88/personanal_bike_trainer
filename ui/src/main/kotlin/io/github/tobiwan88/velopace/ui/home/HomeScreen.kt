@@ -41,11 +41,13 @@ import io.github.tobiwan88.velopace.ui.chart.RideProfile
 import io.github.tobiwan88.velopace.ui.chart.WorkoutProfile
 import io.github.tobiwan88.velopace.ui.component.LineIcon
 import io.github.tobiwan88.velopace.ui.component.PagePadding
+import io.github.tobiwan88.velopace.ui.component.toClock
 import io.github.tobiwan88.velopace.ui.component.toDecimals
 import io.github.tobiwan88.velopace.ui.component.workoutTitle
 import io.github.tobiwan88.velopace.workout.plan.Proposal
 import io.github.tobiwan88.velopace.workout.plan.WorkoutKind
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.seconds
 
 /** [id] is null for a built-in workout, [folder] for one outside a folder. */
 data class WorkoutEntry(
@@ -65,7 +67,7 @@ data class SessionEntry(
     val title: String,
     val day: LocalDate,
     val startedAt: String,
-    val minutes: Long,
+    val seconds: Long,
     val profile: List<Int> = emptyList(),
 )
 
@@ -121,6 +123,9 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
                 TextButton(actions.importFile) { Text(stringResource(R.string.import_file)) }
                 TextButton(actions.openSettings, Modifier.offset(x = 12.dp)) { Text(stringResource(R.string.settings)) }
             }
+        }
+        content.today?.let { today(it, actions) }
+        item {
             val trainerName = content.trainerName ?: stringResource(R.string.simulated_trainer)
             ValueRow(stringResource(R.string.trainer), trainerName, R.drawable.ic_trainer, actions.chooseTrainer)
             val strapName = content.strapName ?: stringResource(R.string.none)
@@ -130,13 +135,18 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
                 EntryRow(stringResource(R.string.free_ride), detail, actions.startFreeRide, R.drawable.ic_bike)
             }
         }
-        content.today?.let { today(it, actions) }
+        content.today?.let { week(it, actions) }
         section(R.string.workouts)
         item {
             val detail = stringResource(R.string.all_workouts_detail)
             EntryRow(stringResource(R.string.all_workouts), detail, actions.openWorkouts, R.drawable.ic_workouts)
         }
-        section(R.string.routes)
+        item {
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                SectionTitle(stringResource(R.string.routes))
+                TextButton(actions.importFile) { Text(stringResource(R.string.import_gpx)) }
+            }
+        }
         if (content.routes?.isEmpty() == true) item { Quiet(stringResource(R.string.no_routes)) }
         items(content.routes.orEmpty()) { route ->
             val distance = (route.distanceMeters / 1000).toDecimals(1)
@@ -155,7 +165,7 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
         }
         if (content.sessions.isEmpty()) item { Quiet(stringResource(R.string.no_sessions)) }
         items(content.sessions, key = { it.id }) { session ->
-            val detail = stringResource(R.string.session_size, session.startedAt, session.minutes)
+            val detail = stringResource(R.string.session_size, session.startedAt, session.seconds.seconds.toClock())
             EntryRow(workoutTitle(session.title), detail, { actions.openSession(session.id) }) {
                 if (session.profile.isNotEmpty()) RideProfile(session.profile, ProfileSize)
             }

@@ -104,7 +104,7 @@
     <string name="no_routes">Import a .gpx file to ride its climbs.</string>
     <string name="no_sessions">Your finished rides appear here. Import .fit files to add others.</string>
     <string name="route_size">%1$s km, %2$s m up</string>
-    <string name="session_size">%1$s, %2$d min</string>
+    <string name="session_size">%1$s · %2$s</string>
 
     <string name="progress">Progress</string>
     <string name="progress_detail">Weekly time, best power and FTP</string>
@@ -531,4 +531,13 @@
     <string name="analysis_not_in_file_detail">Coordinates, distance, grade, names of routes, workouts and rides, time of day, device names and addresses, your weight and age, how you said you felt, sleep and resting heart rate, and keys.</string>
     <string name="analysis_distance_hint">A ride’s length can still be estimated from its speed.</string>
     <string name="analysis_save">Save ZIP file</string>
+    <string name="import_gpx">Import GPX</string>
+    <string name="sim_hint">Simulated rides appear in history and do not count towards your progress.</string>
+    <string name="ride_note">Ride notes</string>
+    <string name="interval_review">Intervals · target / actual</string>
+    <string name="interval_hint">Average recorded watts. A dash means no data.</string>
+    <string name="interval_step">Step %1$d</string>
+    <string name="interval_skipped">%1$s (skipped)</string>
+    <string name="week_summary">%1$d of %2$d sessions completed · %3$d min planned</string>
+    <string name="week_ridden">Recorded riding time · %1$s</string>
 </resources>

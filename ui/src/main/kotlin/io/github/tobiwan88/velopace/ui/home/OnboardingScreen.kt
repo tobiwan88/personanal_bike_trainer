@@ -139,6 +139,7 @@ fun OnboardingScreen(trainerName: String?, strapName: String?, actions: Onboardi
                         ValueRow(stringResource(R.string.trainer), trainer, R.drawable.ic_trainer, actions.chooseTrainer)
                         ValueRow(stringResource(R.string.heart_rate), strapName ?: stringResource(R.string.none), R.drawable.ic_heart, actions.chooseStrap)
                     }
+                    if (trainerName == null) Quiet(stringResource(R.string.sim_hint))
                     if (isFtpUnknown) profile.onSuccess { FtpTestOffer(it, actions.finish) }
                 }
             }

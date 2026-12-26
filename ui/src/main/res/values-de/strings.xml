@@ -84,7 +84,7 @@
     <string name="no_routes">Importiere eine .gpx-Datei, um ihre Anstiege zu fahren.</string>
     <string name="no_sessions">Hier erscheinen deine Fahrten. Weitere importierst du als .fit-Datei.</string>
     <string name="route_size">%1$s km, %2$s Hm</string>
-    <string name="session_size">%1$s, %2$d min</string>
+    <string name="session_size">%1$s · %2$s</string>
 
     <string name="progress">Fortschritt</string>
     <string name="progress_detail">Wochenzeit, Bestleistung und FTP</string>
@@ -500,4 +500,13 @@
     <string name="analysis_not_in_file_detail">Koordinaten, Distanz, Steigung, Namen von Strecken, Workouts und Fahrten, Uhrzeit, Gerätenamen und -adressen, Gewicht und Alter, dein angegebenes Befinden, Schlaf und Ruhepuls sowie Schlüssel.</string>
     <string name="analysis_distance_hint">Aus dem Tempo lässt sich die Länge einer Fahrt trotzdem schätzen.</string>
     <string name="analysis_save">ZIP-Datei speichern</string>
+    <string name="import_gpx">GPX importieren</string>
+    <string name="sim_hint">Simulierte Fahrten stehen im Verlauf und zählen nicht für deinen Fortschritt.</string>
+    <string name="ride_note">Fahrtnotizen</string>
+    <string name="interval_review">Intervalle · Soll / Ist</string>
+    <string name="interval_hint">Durchschnitt der aufgezeichneten Wattwerte. Ein Strich bedeutet fehlende Daten.</string>
+    <string name="interval_step">Abschnitt %1$d</string>
+    <string name="interval_skipped">%1$s (übersprungen)</string>
+    <string name="week_summary">%1$d von %2$d Einheiten erledigt · %3$d min geplant</string>
+    <string name="week_ridden">Aufgezeichnete Fahrzeit · %1$s</string>
 </resources>

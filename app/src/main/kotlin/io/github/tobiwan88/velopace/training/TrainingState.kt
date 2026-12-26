@@ -26,9 +26,11 @@ import io.github.tobiwan88.velopace.workout.plan.AdaptationRules
 import io.github.tobiwan88.velopace.workout.plan.HealthRules
 import io.github.tobiwan88.velopace.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.velopace.workout.plan.WorkoutCatalogue
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -114,6 +116,8 @@ private fun trainingState(
     val (adaptation, records, ftpChanges, lastIllDay) = evidence
     val rideDays = rides.map { it.day }
     val advice = TrainingAdvisor.advise(settings, rides, condition, day, plan, health)
+    val weekStart = advice.planWeek?.firstDay ?: day.with(DayOfWeek.MONDAY)
+    val timeRidden = records.filter { it.day in weekStart..day }.fold(Duration.ZERO) { time, ride -> time + ride.ridingTime }
     val suggested = advice.workout?.let { WorkoutEntry(null, it, kind = advice.today.kind) }
     val input = AdaptationInput(settings, adaptation, rideDays, records, ftpChanges, condition, day, lastIllDay)
     val intensity = WorkoutIntensity(
@@ -122,7 +126,7 @@ private fun trainingState(
         comeback = AdaptationRules.comebackPercent(adaptation, rideDays, day).takeIf { it < 100 },
     )
     return TrainingState(
-        Today(condition, advice, suggested, plan, AdaptationRules.propose(input), intensity.today, health),
+        Today(condition, advice, suggested, plan, AdaptationRules.propose(input), intensity.today, health, timeRidden),
         intensity,
         TrainingPlanContent(
             settings,

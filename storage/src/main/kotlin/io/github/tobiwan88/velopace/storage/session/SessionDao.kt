@@ -177,6 +177,9 @@ interface SessionDao {
     @Query("UPDATE sessions SET effort = :effort WHERE id = :sessionId")
     suspend fun rate(sessionId: Long, effort: Int)
 
+    @Query("UPDATE sessions SET note = :note WHERE id = :sessionId")
+    suspend fun saveNote(sessionId: Long, note: String?)
+
     @Query("SELECT * FROM sessions WHERE id = :sessionId")
     suspend fun find(sessionId: Long): SessionEntity?
 

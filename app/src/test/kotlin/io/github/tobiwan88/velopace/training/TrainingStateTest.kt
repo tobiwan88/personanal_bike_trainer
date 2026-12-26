@@ -126,10 +126,12 @@ class TrainingStateTest {
     fun `a ride counts by its riding time, not the time it was open`() = runBlocking {
         database.riderSettings().saveSettings(RiderSettings(ftpWatts = 200, weightKg = 75.0), monday)
 
+        ride(monday.minusDays(1))
         ride(monday, ridingSeconds = 300)
 
         val state = firstState(monday)
         assertEquals(Reason.NEXT_IN_WEEK, state.today.advice.today.reason)
+        assertEquals(299L, state.today.timeRidden.inWholeSeconds)
         assertEquals(false, state.today.advice.week.any { it.isDone })
     }
 

@@ -96,7 +96,12 @@ private fun RouteView(
         RouteMap(ride.route, map, ride.distanceMeters, it, tilt.isOn, toggle, covered)
     }
     val profile: @Composable (Modifier) -> Unit = { ElevationProfile(ride.route, it, ride.distanceMeters) }
-    if (maxWidth > maxHeight * WIDE_AREA_RATIO) {
+    if (maxHeight < 96.dp) {
+        Column(verticalArrangement = gap) {
+            PlanLine(stringResource(R.string.ascent_left, climb), time)
+            profile(Modifier.weight(1f).fillMaxWidth())
+        }
+    } else if (maxWidth > maxHeight * WIDE_AREA_RATIO) {
         Column(verticalArrangement = gap) {
             Row(Modifier.weight(1f), Arrangement.spacedBy(12.dp)) {
                 routeMap(Modifier.weight(1f).fillMaxHeight())

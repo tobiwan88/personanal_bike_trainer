@@ -29,6 +29,7 @@ data class SessionEntity(
     @ColumnInfo("weight_kg") val weightKg: Double,
     /** How hard the ride felt, 1 to 10. */
     val effort: Int? = null,
+    val note: String? = null,
     /** Name of the FTP test this ride was. */
     @ColumnInfo("ftp_test") val ftpTest: String? = null,
     /** Its effort was ridden as the estimate needs it. */

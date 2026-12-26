@@ -23,8 +23,6 @@ import io.github.tobiwan88.velopace.ride.RideStarter
 import io.github.tobiwan88.velopace.storage.backup.DatabaseBackup
 import io.github.tobiwan88.velopace.storage.plan.savePlan
 import io.github.tobiwan88.velopace.storage.route.load
-import io.github.tobiwan88.velopace.storage.session.recordedSamples
-import io.github.tobiwan88.velopace.storage.session.testSamples
 import io.github.tobiwan88.velopace.storage.settings.CheckInEntity
 import io.github.tobiwan88.velopace.storage.settings.observeSettings
 import io.github.tobiwan88.velopace.training.TrainingState
@@ -41,7 +39,6 @@ import io.github.tobiwan88.velopace.ui.home.DeviceSearch
 import io.github.tobiwan88.velopace.ui.home.HealthSetting
 import io.github.tobiwan88.velopace.ui.home.HomeContent
 import io.github.tobiwan88.velopace.ui.home.NearbyDevice
-import io.github.tobiwan88.velopace.ui.home.RouteEntry
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
 import io.github.tobiwan88.velopace.ui.progress.ProgressContent
 import io.github.tobiwan88.velopace.workout.plan.Proposal
@@ -49,7 +46,6 @@ import io.github.tobiwan88.velopace.workout.plan.WorkoutCatalogue
 import io.github.tobiwan88.velopace.workout.toBlocks
 import java.io.IOException
 import java.time.LocalDate
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -61,10 +57,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface SettingsState {
@@ -124,24 +120,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val training: StateFlow<TrainingState?> = database.observeTraining(currentDay, healthData)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
-    private val lists = OverviewLists(database)
-
-    /**
-     * On its own, so that the other lists do not wait for the outlines: null until they are read, and after
-     * that the last ones while they are read again.
-     */
-    private val routes: StateFlow<List<RouteEntry>?> = lists.routes.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
-
-    private val overview: Flow<HomeContent> = combine(
-        devices.trainer.device,
-        devices.strap.device,
-        lists.workouts,
-        routes,
-        lists.sessions,
-    ) { trainer, strap, workouts, routes, sessions ->
-        HomeContent(trainer?.name, strap?.name, workouts, routes, sessions)
-    }.flowOn(Dispatchers.Default)
+    private val overview = OverviewLists(database).overview(devices, viewModelScope)
 
     private val catalogue = WorkoutCatalogue.workouts.map { WorkoutEntry(null, it.workout, kind = it.kind) }
 
@@ -227,7 +206,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun rate(session: HomeDestination.Session, effort: Int) = launchReporting {
         database.sessions().rate(session.id, effort)
-        navigateTo(session.copy(effort = effort))
+        updateSession(session.id) { it.copy(effort = effort) }
+    }
+
+    fun saveNote(id: Long, note: String) = launchReporting {
+        database.sessions().saveNote(id, note.ifBlank { null })
+        updateSession(id) { it.copy(note = note) }
+    }
+
+    private fun updateSession(id: Long, change: (HomeDestination.Session) -> HomeDestination.Session) {
+        mutableDestination.update { if (it is HomeDestination.Session && it.id == id) change(it) else it }
     }
 
     fun acceptProposal(proposal: Proposal) = launchReporting { profile.accept(proposal) }
@@ -265,24 +253,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openSession(id: Long) = launchReporting {
-        val session = database.sessions().find(id) ?: return@launchReporting
-        val samples = database.sessions().recordedSamples(id)
-        // The simulated trainer's power says nothing about the rider, an unfinished effort too little.
-        val test = session.ftpTest?.takeUnless { session.simulated }?.let(FtpTest::valueOf)
-        val estimate = test?.takeIf { session.ftpTestCompleted }?.estimateWatts(database.sessions().testSamples(id))
-        navigateTo(
-            HomeDestination.Session(
-                id,
-                session.title,
-                session.startedAtMs,
-                samples,
-                session.ftpWatts,
-                session.effort,
-                estimate,
-                session.imported,
-                uncompletedTest = test?.takeUnless { session.ftpTestCompleted },
-            ),
-        )
+        database.sessions().loadSession(id)?.let(::navigateTo)
     }
 
     fun rideWorkout(preparation: HomeDestination.WorkoutPreparation, settings: RiderSettings) {

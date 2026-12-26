@@ -151,7 +151,7 @@ private fun stepInstruction(ride: WorkoutRideState, capabilities: TrainerCapabil
         ?: stringResource(R.string.finishing)
     return when (val target = ride.playback.targetLoad(ride.ftpWatts)) {
         is TrainerLoad.TargetPower -> {
-            val zone = TrainingZone.ofFtpPercent(target.watts * 100.0 / ride.ftpWatts)
+            val zone = TrainingZone.of(playback.step.target)
             val label = stringResource(zone.label)
             val counted = playback.repetition?.let { "$label ${it.number}/${it.total}" } ?: label
             Instruction.Ride(

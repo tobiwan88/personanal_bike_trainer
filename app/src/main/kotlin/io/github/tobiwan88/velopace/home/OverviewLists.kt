@@ -1,5 +1,6 @@
 package io.github.tobiwan88.velopace.home
 
+import io.github.tobiwan88.velopace.device.DevicePreferences
 import io.github.tobiwan88.velopace.domain.Route
 import io.github.tobiwan88.velopace.storage.TrainingDatabase
 import io.github.tobiwan88.velopace.storage.route.RouteEntity
@@ -7,14 +8,21 @@ import io.github.tobiwan88.velopace.storage.route.loadOutline
 import io.github.tobiwan88.velopace.storage.session.profilePercents
 import io.github.tobiwan88.velopace.storage.workout.observeWorkouts
 import io.github.tobiwan88.velopace.training.dayOf
+import io.github.tobiwan88.velopace.ui.home.HomeContent
 import io.github.tobiwan88.velopace.ui.home.RouteEntry
 import io.github.tobiwan88.velopace.ui.home.SessionEntry
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
 import java.text.DateFormat
 import java.util.Date
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 /** What the rider has stored, as the overview lists it. Each list only changes with its own data. */
 class OverviewLists(private val database: TrainingDatabase) {
@@ -37,10 +45,17 @@ class OverviewLists(private val database: TrainingDatabase) {
     val sessions: Flow<List<SessionEntry>> = database.sessions().observeFinished().map { rows ->
         val date = DateFormat.getDateInstance()
         rows.map {
-            val minutes = (it.endedAtMs - it.startedAtMs).milliseconds.inWholeMinutes
+            val seconds = (it.endedAtMs - it.startedAtMs).milliseconds.inWholeSeconds
             val startedAt = date.format(Date(it.startedAtMs))
-            SessionEntry(it.id, it.title, dayOf(it.startedAtMs), startedAt, minutes, it.profilePercents())
+            SessionEntry(it.id, it.title, dayOf(it.startedAtMs), startedAt, seconds, it.profilePercents())
         }
+    }
+
+    fun overview(devices: DevicePreferences, scope: CoroutineScope): Flow<HomeContent> {
+        val thumbnails = routes.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(), null)
+        return combine(devices.trainer.device, devices.strap.device, workouts, thumbnails, sessions) { trainer, strap, workouts, routes, sessions ->
+            HomeContent(trainer?.name, strap?.name, workouts, routes, sessions)
+        }.flowOn(Dispatchers.Default)
     }
 
     /** Null if the route was deleted while the list was read; the list without it follows. */

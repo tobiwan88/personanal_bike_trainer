@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,12 +20,14 @@ import io.github.tobiwan88.velopace.domain.HealthData
 import io.github.tobiwan88.velopace.domain.TrainingPlan
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.component.ChoiceRow
+import io.github.tobiwan88.velopace.ui.component.toClock
 import io.github.tobiwan88.velopace.ui.component.workoutTitle
 import io.github.tobiwan88.velopace.workout.plan.Advice
 import io.github.tobiwan88.velopace.workout.plan.PlanSlot
 import io.github.tobiwan88.velopace.workout.plan.Proposal
 import io.github.tobiwan88.velopace.workout.plan.Reason
 import io.github.tobiwan88.velopace.workout.plan.WorkoutKind
+import kotlin.time.Duration
 
 /**
  * [suggested] is null on a rest day, [plan] if the rider has not started one. [intensityPercent] is what
@@ -38,6 +41,7 @@ data class Today(
     val proposal: Proposal? = null,
     val intensityPercent: Int = 100,
     val health: HealthData? = null,
+    val timeRidden: Duration = Duration.ZERO,
 )
 
 internal fun LazyListScope.today(today: Today, actions: HomeActions) {
@@ -71,6 +75,9 @@ internal fun LazyListScope.today(today: Today, actions: HomeActions) {
             )
         }
     }
+}
+
+internal fun LazyListScope.week(today: Today, actions: HomeActions) {
     val planWeek = today.advice.planWeek
     val plan = today.plan
     item {
@@ -81,15 +88,20 @@ internal fun LazyListScope.today(today: Today, actions: HomeActions) {
         }
     }
     item {
-        Column {
-            if (planWeek?.isEasier == true) Quiet(stringResource(R.string.easier_week))
-            if (today.advice.hasOutsideRides) Quiet(stringResource(R.string.outside_rides))
-            today.advice.week.forEach { slot ->
-                if (planWeek == null) {
-                    SlotRow(stringResource(slot.kind.label), slot)
-                } else {
-                    val entry = WorkoutEntry(null, slot.workout, kind = slot.kind)
-                    SlotRow(workoutTitle(slot.workout.name), slot, Modifier.clickable { actions.openWorkout(entry) })
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                val slots = today.advice.week
+                Text(stringResource(R.string.week_summary, slots.count { it.isDone }, slots.size, slots.sumOf { it.workout.duration.inWholeSeconds } / 60))
+                Quiet(stringResource(R.string.week_ridden, today.timeRidden.toClock()))
+                if (planWeek?.isEasier == true) Quiet(stringResource(R.string.easier_week))
+                if (today.advice.hasOutsideRides) Quiet(stringResource(R.string.outside_rides))
+                today.advice.week.forEach { slot ->
+                    if (planWeek == null) {
+                        SlotRow(stringResource(slot.kind.label), slot)
+                    } else {
+                        val entry = WorkoutEntry(null, slot.workout, kind = slot.kind)
+                        SlotRow(workoutTitle(slot.workout.name), slot, Modifier.clickable { actions.openWorkout(entry) })
+                    }
                 }
             }
         }
@@ -109,7 +121,7 @@ private fun SlotRow(name: String, slot: PlanSlot, modifier: Modifier = Modifier)
     Column(modifier) {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.SpaceBetween) {
             val color = MaterialTheme.colorScheme.run { if (slot.isDone) onSurfaceVariant else onSurface }
-            Text(name, color = color, style = MaterialTheme.typography.titleMedium)
+            Text(name, Modifier.weight(1f), color = color, style = MaterialTheme.typography.titleMedium)
             if (slot.isDone) Quiet(stringResource(R.string.done))
         }
         HorizontalDivider()

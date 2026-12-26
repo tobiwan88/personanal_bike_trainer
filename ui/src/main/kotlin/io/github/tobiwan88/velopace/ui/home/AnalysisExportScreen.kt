@@ -30,9 +30,11 @@ import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.component.ChoiceRow
 import io.github.tobiwan88.velopace.ui.component.Page
 import io.github.tobiwan88.velopace.ui.component.PrimaryButton
+import io.github.tobiwan88.velopace.ui.component.toClock
 import io.github.tobiwan88.velopace.ui.component.workoutTitle
 import java.io.Serializable
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.seconds
 
 /** The rides to put into a file for analysis. */
 sealed interface AnalysisSelection : Serializable {
@@ -101,7 +103,7 @@ private fun RidePicker(rides: List<SessionEntry>, chosen: Long?, choose: (Long) 
                 RadioButton(ride.id == chosen, onClick = null)
                 Column {
                     Text(workoutTitle(ride.title), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Quiet(stringResource(R.string.session_size, ride.startedAt, ride.minutes))
+                    Quiet(stringResource(R.string.session_size, ride.startedAt, ride.seconds.seconds.toClock()))
                 }
             }
         }

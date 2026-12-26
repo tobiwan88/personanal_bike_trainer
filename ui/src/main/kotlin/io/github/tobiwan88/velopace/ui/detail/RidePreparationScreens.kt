@@ -117,14 +117,14 @@ fun RoutePreparationScreen(
             ),
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            RouteMap(route, map, distanceMeters = 0.0, Modifier.fillMaxWidth().height(240.dp))
+            RouteMap(route, map, distanceMeters = 0.0, Modifier.fillMaxWidth().height(180.dp))
             if (map != null) MapAttribution(map.isTopo)
         }
         LabelledChart(
             title = stringResource(R.string.elevation),
             scale = stringResource(R.string.highest_m, route.highestElevationMeters.toDecimals(0)),
             end = stringResource(R.string.kilometers, distance),
-            height = 160.dp,
+            height = 112.dp,
         ) { ElevationProfile(route, it) }
     }
 

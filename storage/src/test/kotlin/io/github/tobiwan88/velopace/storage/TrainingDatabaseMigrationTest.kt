@@ -256,10 +256,26 @@ class TrainingDatabaseMigrationTest {
         assertEquals(true, database.sessions().find(sessionId)?.ftpTestCompleted)
     }
 
+    @Test
+    fun `existing rides accept private notes after migration`() = runBlocking {
+        val id = database.sessions().insert(session().copy(ftpTestCompleted = true))
+        database.close()
+        downgrade(15, "2130a2260b4ea5db8e377c84073fe5c7")
+        database = TrainingDatabase.open(context)
+        val sessions = database.sessions()
+        assertEquals(true, sessions.find(id)?.ftpTestCompleted)
+        assertEquals(null, sessions.find(id)?.note)
+        sessions.saveNote(id, "Felt strong")
+        assertEquals("Felt strong", sessions.find(id)?.note)
+        sessions.saveNote(id, null)
+        assertEquals(null, sessions.find(id)?.note)
+    }
+
     private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.execSQL("ALTER TABLE sessions DROP COLUMN ftp_test_completed")
+            it.execSQL("ALTER TABLE sessions DROP COLUMN note")
+            if (version < 15) it.execSQL("ALTER TABLE sessions DROP COLUMN ftp_test_completed")
             if (version < 14) {
                 it.execSQL("DROP TABLE ride_events")
                 it.execSQL("ALTER TABLE sessions DROP COLUMN app_version")
