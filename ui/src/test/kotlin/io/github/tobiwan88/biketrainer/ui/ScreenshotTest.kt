@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import io.github.tobiwan88.biketrainer.domain.Activity
 import io.github.tobiwan88.biketrainer.domain.Adaptation
@@ -279,11 +280,12 @@ open class ScreenshotTest {
         RouteRide(map = fakeBackdrop(isTopo = true))
     }
 
-    @Test fun settingsTopoMap() = capture("settings-topo-map", scrollTo = text(R.string.topo_map)) {
-        SettingsScreen(
-            RiderSettings(ftpWatts = 250, weightKg = 75.0, onlineMap = true),
-            SettingsActions({ _, _ -> }, {}, {}, {}),
-        )
+    @Test fun settingsTopoMap() = capture(
+        "settings-topo-map",
+        scrollTo = text(R.string.topo_map),
+        before = { tick(R.string.routes_and_map) },
+    ) {
+        Settings(RiderSettings(ftpWatts = 250, weightKg = 75.0, onlineMap = true))
     }
 
     @Test fun routeRideLocked() = capture("ride-route-locked", tap = text(R.string.lock)) { RouteRide() }
@@ -312,11 +314,8 @@ open class ScreenshotTest {
         WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.HIGH_HEART_RATE)
     }
 
-    @Test fun settingsReminders() = capture("settings-reminders", scrollTo = text(R.string.age_hint)) {
-        SettingsScreen(
-            RiderSettings(ftpWatts = 250, weightKg = 75.0, birthYear = 1987),
-            SettingsActions({ _, _ -> }, {}, {}, {}),
-        )
+    @Test fun settingsReminders() = capture("settings-reminders", before = { tick(R.string.ride_and_sounds) }) {
+        Settings()
     }
 
     @Test fun freeRideStart() = capture("ride-free-start") {
@@ -487,12 +486,12 @@ open class ScreenshotTest {
         WorkoutPlanScreen(intervals, ftpWatts = 250, trainerName = "DIRETO XR 0412", actions, intensityPercent = 95)
     }
 
-    @Test fun settingsEasingBack() = capture("settings-easing-back", scrollTo = text(R.string.end_easing_back)) {
-        SettingsScreen(
-            RiderSettings(ftpWatts = 250, weightKg = 75.0),
-            SettingsActions({ _, _ -> }, {}, {}, {}),
-            IntensitySetting(percent = 100, comebackPercent = 95),
-        )
+    @Test fun settingsEasingBack() = capture(
+        "settings-easing-back",
+        scrollTo = text(R.string.end_easing_back),
+        before = { tick(R.string.training) },
+    ) {
+        Settings(intensity = IntensitySetting(percent = 100, comebackPercent = 95))
     }
 
     private val planSettings = RiderSettings(ftpWatts = 250, weightKg = 75.0, minutesPerRide = 60)
@@ -552,13 +551,8 @@ open class ScreenshotTest {
         HomeWithHealth(HealthData(listOf(outsideRide(0, 80))))
     }
 
-    private fun settingsWithHealth(name: String, health: HealthSetting) = capture(name, scrollTo = text(R.string.restore_backup)) {
-        SettingsScreen(
-            RiderSettings(ftpWatts = 250, weightKg = 75.0),
-            SettingsActions({ _, _ -> }, {}, {}, {}),
-            health = health,
-        )
-    }
+    private fun settingsWithHealth(name: String, health: HealthSetting) =
+        capture(name, before = { tick(R.string.health_connect) }) { Settings(health = health) }
 
     @Test fun settingsHealthOff() = settingsWithHealth("settings-health-off", HealthSetting(HealthAvailability.AVAILABLE))
 
@@ -743,8 +737,8 @@ open class ScreenshotTest {
         RoutePlanScreen(route, trainerDifficultyPercent = 50, trainerName = null, PlanActions({}, {}, {}), fakeMap)
     }
 
-    @Test fun settingsRouteRides() = capture("settings-route-rides", scrollTo = text(R.string.export_backup)) {
-        SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({ _, _ -> }, {}, {}, {}))
+    @Test fun settingsRouteRides() = capture("settings-route-rides", before = { tick(R.string.routes_and_map) }) {
+        Settings()
     }
 
     @Test fun session() = capture("session") {
@@ -774,9 +768,19 @@ open class ScreenshotTest {
         )
     }
 
-    @Test fun homeEmpty() = capture("home-empty") {
+    @Test fun homeEmpty() = capture("home-empty") { EmptyHome() }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun homeEmptySmallPhone() = capture("home-empty-small") { EmptyHome() }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun homeEmptySmallLandscape() = capture("home-empty-small-landscape") { EmptyHome() }
+
+    @Composable
+    private fun EmptyHome() =
         HomeScreen(HomeContent(), HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}))
-    }
 
     @Test fun trainerPicker() = capture("trainer-picker") {
         DevicePickerScreen(
@@ -836,9 +840,57 @@ open class ScreenshotTest {
 
     @Test fun about() = capture("about") { AboutScreen {} }
 
-    @Test fun settings() = capture("settings") {
-        SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({ _, _ -> }, {}, {}, {}))
-    }
+    @Test fun settings() = capture("settings") { Settings() }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun settingsSmallPhone() = capture("settings-small") { Settings() }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun settingsSmallLandscape() = capture("settings-small-landscape") { Settings() }
+
+    @Test fun settingsRider() = capture("settings-rider", before = { tick(R.string.rider_profile) }) { Settings() }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun settingsRiderSmallPhone() =
+        capture("settings-rider-small", before = { tick(R.string.rider_profile) }) { Settings() }
+
+    @Test fun settingsTraining() = capture("settings-training", before = { tick(R.string.training) }) { Settings() }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun settingsTrainingSmallLandscape() =
+        capture("settings-training-small-landscape", before = { tick(R.string.training) }) { Settings() }
+
+    @Test fun settingsBackup() = capture("settings-backup", before = { tick(R.string.backup) }) { Settings() }
+
+    @Test fun settingsUnsaved() = capture("settings-unsaved", before = {
+        tick(R.string.ride_and_sounds)
+        tick(R.string.fan_reminder)
+        tap(R.string.back)
+    }) { Settings() }
+
+    @Test fun settingsUnusable() = capture("settings-unusable", before = {
+        tick(R.string.rider_profile)
+        compose.onNodeWithText(text(R.string.ftp_watts)).performTextClearance()
+        tap(R.string.back)
+    }) { Settings() }
+
+    @Test fun whatsNew() = capture("whats-new", before = { tick(R.string.whats_new) }) { Settings() }
+
+    @Test
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    fun whatsNewSmallLandscape() =
+        capture("whats-new-small-landscape", before = { tick(R.string.whats_new) }) { Settings() }
+
+    @Composable
+    private fun Settings(
+        settings: RiderSettings = RiderSettings(ftpWatts = 250, weightKg = 75.0),
+        intensity: IntensitySetting = IntensitySetting(),
+        health: HealthSetting = HealthSetting(),
+    ) = SettingsScreen(settings, SettingsActions({ _, _ -> }, {}, {}, {}), intensity, health)
 
     @Composable
     private fun WorkoutRide(

@@ -1,5 +1,6 @@
 package io.github.tobiwan88.biketrainer.ui.component
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -32,6 +33,7 @@ internal fun Page(
     onBack: (() -> Unit)?,
     topAction: @Composable () -> Unit = {},
     bottomAction: @Composable ColumnScope.() -> Unit = {},
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -45,7 +47,7 @@ internal fun Page(
             topAction()
         }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = PagePadding),
+            Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = PagePadding),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)

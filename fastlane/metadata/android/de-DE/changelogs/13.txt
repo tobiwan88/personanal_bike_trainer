@@ -1,1 +1,11 @@
 Erste Version.
+
+• Workouts nach deiner FTP, eigene Workouts, FTP-Tests
+• Tagesvorschlag, Plan über 4–6 Wochen, Änderungen nur mit Zustimmung
+• Freies Fahren nach Steigung oder Watt
+• GPX-Strecken mit spürbaren Anstiegen, Online-Karte optional
+• Pulsgurt, Trink- und Lüfter-Erinnerung, ERG aus, Sperre
+• Verlauf, Fortschritt, .fit-Import und -Export, Backup
+• Health Connect als freiwilliger Hinweis
+• Deutsch und Englisch, simulierter Trainer zum Testen
+• Kein Konto, keine Werbung, kein Tracking

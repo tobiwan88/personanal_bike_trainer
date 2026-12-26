@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import io.github.tobiwan88.biketrainer.ui.R
@@ -34,8 +33,7 @@ fun AboutScreen(back: () -> Unit) {
     BackHandler { if (licence == null) back() else licence = null }
     licence?.let { return LicenceScreen(it) { licence = null } }
 
-    val context = LocalContext.current
-    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+    val version = installedVersion()
     Page(stringResource(R.string.about), back) {
         version?.let { Quiet(stringResource(R.string.version, it)) }
         Text(stringResource(R.string.about_detail))

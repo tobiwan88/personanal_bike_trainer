@@ -13,7 +13,7 @@ The release build writes one unsigned APK per CPU type to `app/build/outputs/apk
 
 ## Release
 
-Raise `versionCode` and `versionName` in `app/build.gradle.kts`, add `fastlane/metadata/android/en-US/changelogs/<versionCode * 10 + 3>.txt` and tag the commit `v<versionName>`.
+Raise `versionCode` and `versionName` in `app/build.gradle.kts`, add `changelogs/<versionCode * 10 + 3>.txt` (at most 500 characters) for every language in `fastlane/metadata/android/`, list the release in `ui/.../home/WhatsNewScreen.kt` so the app shows it too, and tag the commit `v<versionName>`.
 
 ## Licences
 

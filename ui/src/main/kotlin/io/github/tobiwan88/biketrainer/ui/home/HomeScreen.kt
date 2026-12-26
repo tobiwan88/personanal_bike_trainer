@@ -1,5 +1,6 @@
 package io.github.tobiwan88.biketrainer.ui.home
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +39,7 @@ import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.chart.ElevationProfile
 import io.github.tobiwan88.biketrainer.ui.chart.RideProfile
 import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
+import io.github.tobiwan88.biketrainer.ui.component.LineIcon
 import io.github.tobiwan88.biketrainer.ui.component.PagePadding
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
 import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
@@ -117,15 +119,20 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
                 TextButton(actions.openSettings, Modifier.offset(x = 12.dp)) { Text(stringResource(R.string.settings)) }
             }
             val trainerName = content.trainerName ?: stringResource(R.string.simulated_trainer)
-            ValueRow(stringResource(R.string.trainer), trainerName, actions.chooseTrainer)
-            ValueRow(stringResource(R.string.heart_rate), content.strapName ?: stringResource(R.string.none), actions.chooseStrap)
+            ValueRow(stringResource(R.string.trainer), trainerName, R.drawable.ic_trainer, actions.chooseTrainer)
+            val strapName = content.strapName ?: stringResource(R.string.none)
+            ValueRow(stringResource(R.string.heart_rate), strapName, R.drawable.ic_heart, actions.chooseStrap)
             Column(Modifier.padding(top = 12.dp)) {
-                EntryRow(stringResource(R.string.free_ride), stringResource(R.string.free_ride_detail), actions.startFreeRide)
+                val detail = stringResource(R.string.free_ride_detail)
+                EntryRow(stringResource(R.string.free_ride), detail, actions.startFreeRide, R.drawable.ic_bike)
             }
         }
         content.today?.let { today(it, actions) }
         section(R.string.workouts)
-        item { EntryRow(stringResource(R.string.all_workouts), stringResource(R.string.all_workouts_detail), actions.openWorkouts) }
+        item {
+            val detail = stringResource(R.string.all_workouts_detail)
+            EntryRow(stringResource(R.string.all_workouts), detail, actions.openWorkouts, R.drawable.ic_workouts)
+        }
         section(R.string.routes)
         if (content.routes.isEmpty()) item { Quiet(stringResource(R.string.no_routes)) }
         items(content.routes) { route ->
@@ -139,7 +146,10 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
             )
         }
         section(R.string.history)
-        item { EntryRow(stringResource(R.string.progress), stringResource(R.string.progress_detail), actions.openProgress) }
+        item {
+            val detail = stringResource(R.string.progress_detail)
+            EntryRow(stringResource(R.string.progress), detail, actions.openProgress, R.drawable.ic_progress)
+        }
         if (content.sessions.isEmpty()) item { Quiet(stringResource(R.string.no_sessions)) }
         items(content.sessions, key = { it.id }) { session ->
             val detail = stringResource(R.string.session_size, session.startedAt, session.minutes)
@@ -163,13 +173,14 @@ internal fun SectionTitle(title: String) {
 }
 
 @Composable
-internal fun ValueRow(label: String, value: String, onClick: () -> Unit) {
+internal fun ValueRow(label: String, value: String, @DrawableRes icon: Int? = null, onClick: () -> Unit) {
     Column(Modifier.clickable(onClick = onClick)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp),
             Arrangement.spacedBy(16.dp),
             Alignment.CenterVertically,
         ) {
+            icon?.let { LineIcon(it) }
             Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
             Text(
                 value,
@@ -198,6 +209,7 @@ internal fun EntryRow(
     title: String,
     detail: String,
     onClick: () -> Unit,
+    @DrawableRes icon: Int? = null,
     below: @Composable () -> Unit = {},
 ) {
     Column(
@@ -210,9 +222,12 @@ internal fun EntryRow(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         Arrangement.spacedBy(8.dp),
     ) {
-        Column {
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (detail.isNotEmpty()) Quiet(detail)
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            icon?.let { LineIcon(it) }
+            Column {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (detail.isNotEmpty()) Quiet(detail)
+            }
         }
         below()
     }

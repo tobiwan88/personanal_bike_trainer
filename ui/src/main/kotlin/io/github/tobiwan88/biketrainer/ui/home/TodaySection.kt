@@ -99,7 +99,7 @@ internal fun LazyListScope.today(today: Today, actions: HomeActions) {
             planWeek == null -> R.string.plan_over
             else -> R.string.plan_open
         }
-        EntryRow(stringResource(R.string.training_plan), stringResource(detail), actions.openPlan)
+        EntryRow(stringResource(R.string.training_plan), stringResource(detail), actions.openPlan, R.drawable.ic_calendar)
     }
 }
 

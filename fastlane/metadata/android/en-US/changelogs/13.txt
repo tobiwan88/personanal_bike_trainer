@@ -1,1 +1,11 @@
 First release.
+
+• Workouts scaled to your FTP, your own workouts, FTP tests
+• Daily suggestion, 4–6 week plan, changes only if you accept
+• Free ride by grade or watts
+• GPX routes with climbs you feel, optional online map
+• Heart rate strap, drink and fan reminders, ERG off, touch lock
+• History, progress, .fit import and export, backup
+• Health Connect as an optional hint
+• English and German, simulated trainer to try it
+• No account, no ads, no tracking

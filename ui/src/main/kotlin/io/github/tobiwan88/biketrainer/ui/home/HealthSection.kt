@@ -2,7 +2,6 @@ package io.github.tobiwan88.biketrainer.ui.home
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,7 +31,6 @@ class HealthActions(
 
 @Composable
 internal fun HealthSection(setting: HealthSetting, actions: HealthActions) {
-    Text(stringResource(R.string.health_connect), style = MaterialTheme.typography.titleLarge)
     when (setting.availability) {
         HealthAvailability.UNSUPPORTED -> Quiet(stringResource(R.string.health_unsupported))
         HealthAvailability.NEEDS_UPDATE -> Quiet(stringResource(R.string.health_needs_update))

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.RoutePoint
@@ -49,8 +50,10 @@ class AboutTest {
     @Test
     fun `every licence is shown, and settings keep what was typed`() {
         show { SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({ _, _ -> }, {}, {}, {})) }
-        compose.onNodeWithText("250").performScrollTo()
-        tap("About, privacy and licences")
+        tap("Rider profile")
+        compose.onNodeWithText("250").performTextReplacement("260")
+        compose.onNodeWithText("Back").performClick()
+        tap("About")
 
         val licences = mapOf(
             "Bike Trainer" to "Apache License",
@@ -65,7 +68,8 @@ class AboutTest {
         }
         compose.onNodeWithText("Back").performClick()
 
-        compose.onNodeWithText("250").assertExists()
+        tap("Rider profile")
+        compose.onNodeWithText("260").assertExists()
     }
 
     @Test

@@ -163,9 +163,7 @@
     <string name="ftp_hint">The power you can hold for about an hour. Not sure? Twice your weight in kg is a careful start.</string>
     <string name="weight_kg">Weight in kg</string>
     <string name="weight_hint">Used for your speed on routes.</string>
-    <string name="riding">Riding</string>
     <string name="interval_sounds">Beep before each new interval, at media volume.</string>
-    <string name="route_rides">Route rides</string>
     <string name="trainer_difficulty" formatted="false">Trainer difficulty in %</string>
     <string name="trainer_difficulty_hint" formatted="false">50 % makes a 10 % climb feel like 5 %.</string>
     <string name="grade_smoothing">Grade smoothing in m</string>
@@ -463,4 +461,18 @@
     <string name="problem_bluetooth_off">Bluetooth is turned off</string>
     <string name="problem_bluetooth_scan">Scan failed with code %1$d</string>
     <string name="problem_bluetooth">Bluetooth search failed</string>
+
+    <string name="rider_profile">Rider profile</string>
+    <string name="rider_profile_detail">FTP, weight, maximum heart rate</string>
+    <string name="training_detail">Goal, weekly rides, workout intensity</string>
+    <string name="ride_and_sounds">Ride and sounds</string>
+    <string name="ride_and_sounds_detail">Beeps and reminders</string>
+    <string name="routes_and_map">Routes and map</string>
+    <string name="routes_and_map_detail">Climbs and online map</string>
+    <string name="health_menu_detail">Optional hint for today’s suggestion</string>
+    <string name="backup_detail">Export or restore everything</string>
+    <string name="not_saved">Changes are not saved yet.</string>
+    <string name="about_menu_detail">Privacy, licences, source code</string>
+    <string name="whats_new">What’s new</string>
+    <string name="installed_version">Installed: version %1$s</string>
 </resources>

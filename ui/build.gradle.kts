@@ -3,6 +3,39 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+/** Copies the store's changelogs into raw resources, so that the app tells the same about a release. */
+abstract class ReleaseNotes : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val metadata: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val resources: DirectoryProperty
+
+    @get:Inject
+    abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        files.sync {
+            into(resources)
+            mapOf("en-US" to "raw", "de-DE" to "raw-de").forEach { (language, folder) ->
+                from(metadata.dir("$language/changelogs")) {
+                    into(folder)
+                    rename { "release_$it" }
+                }
+            }
+        }
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val releaseNotes = tasks.register<ReleaseNotes>("${variant.name}ReleaseNotes") {
+        metadata = rootProject.layout.projectDirectory.dir("fastlane/metadata/android")
+    }
+    variant.sources.res?.addGeneratedSourceDirectory(releaseNotes, ReleaseNotes::resources)
+}
+
 kotlin {
     jvmToolchain(21)
 }

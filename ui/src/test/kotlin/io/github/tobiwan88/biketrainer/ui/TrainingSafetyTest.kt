@@ -90,6 +90,8 @@ class TrainingSafetyTest {
         }
         fun tap(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
 
+        tap("Health Connect")
+
         tap("Use Health Connect as a hint")
         compose.onNodeWithText("Allow access").assertDoesNotExist()
         health = health.copy(isOn = true, allowed = setOf(HealthAccess.SLEEP))

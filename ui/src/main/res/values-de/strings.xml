@@ -138,9 +138,7 @@
     <string name="ftp_hint">Die Leistung, die du etwa eine Stunde halten kannst. Unsicher? Doppeltes Körpergewicht in kg ist ein vorsichtiger Start.</string>
     <string name="weight_kg">Gewicht in kg</string>
     <string name="weight_hint">Für dein Tempo auf Strecken.</string>
-    <string name="riding">Fahren</string>
     <string name="interval_sounds">Piepton vor jedem neuen Intervall, in Medienlautstärke.</string>
-    <string name="route_rides">Streckenfahrten</string>
     <string name="trainer_difficulty" formatted="false">Trainer-Schwierigkeit in %</string>
     <string name="trainer_difficulty_hint" formatted="false">Bei 50 % fühlen sich 10 % Steigung wie 5 % an.</string>
     <string name="grade_smoothing">Steigungsglättung in m</string>
@@ -432,4 +430,18 @@
     <string name="problem_bluetooth_off">Bluetooth ist ausgeschaltet</string>
     <string name="problem_bluetooth_scan">Suche fehlgeschlagen, Code %1$d</string>
     <string name="problem_bluetooth">Bluetooth-Suche fehlgeschlagen</string>
+
+    <string name="rider_profile">Fahrerprofil</string>
+    <string name="rider_profile_detail">FTP, Gewicht, Maximalpuls</string>
+    <string name="training_detail">Ziel, Fahrten pro Woche, Intensität</string>
+    <string name="ride_and_sounds">Fahren und Töne</string>
+    <string name="ride_and_sounds_detail">Pieptöne und Erinnerungen</string>
+    <string name="routes_and_map">Strecken und Karte</string>
+    <string name="routes_and_map_detail">Steigungen und Online-Karte</string>
+    <string name="health_menu_detail">Freiwilliger Hinweis für den Vorschlag</string>
+    <string name="backup_detail">Alles sichern oder wiederherstellen</string>
+    <string name="not_saved">Änderungen sind noch nicht gespeichert.</string>
+    <string name="about_menu_detail">Datenschutz, Lizenzen, Quellcode</string>
+    <string name="whats_new">Neuigkeiten</string>
+    <string name="installed_version">Installiert: Version %1$s</string>
 </resources>
