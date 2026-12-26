@@ -7,7 +7,6 @@ import android.provider.OpenableColumns
 import io.github.tobiwan88.velopace.domain.InputException
 import io.github.tobiwan88.velopace.domain.Problem
 import io.github.tobiwan88.velopace.domain.RiderSettings
-import io.github.tobiwan88.velopace.domain.SourceRide
 import io.github.tobiwan88.velopace.domain.Route
 import io.github.tobiwan88.velopace.domain.Workout
 import io.github.tobiwan88.velopace.domain.requireInput
@@ -107,8 +106,11 @@ class FileImporter(private val context: Context, private val database: TrainingD
         }
     }
 
-    suspend fun importRide(ride: SourceRide, name: String, settings: RiderSettings) =
-        addRide(FitRide.parse(ride.fit), "$name ${ride.id}", settings)
+    suspend fun importRide(fit: ByteArray, title: String, settings: RiderSettings) =
+        addRide(FitRide.parse(fit), title, settings)
+
+    /** Whether a finished ride began about then, so that a source need not send it again. */
+    suspend fun hasRide(startedAtMs: Long) = database.sessions().hasRideStartingAt(startedAtMs)
 
     private suspend fun addRide(ride: FitRide, title: String, settings: RiderSettings): Imported.Ride {
         val latestEnd = System.currentTimeMillis() + 1.days.inWholeMilliseconds

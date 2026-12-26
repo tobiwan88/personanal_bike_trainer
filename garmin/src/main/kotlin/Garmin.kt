@@ -11,7 +11,9 @@ import java.net.URL
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import java.time.format.DateTimeParseException
 import java.util.zip.ZipInputStream
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class Garmin internal constructor(
@@ -25,28 +27,52 @@ class Garmin internal constructor(
     private var expires = 0L
     private var retry = 0L
 
-    override suspend fun fetch(accept: suspend (SourceRide) -> Unit): Int {
-        var skipped = 0
-        val list = JSONArray(get("/activitylist-service/activities/search/activities?start=0&limit=10&activityType=cycling").decodeToString())
+    override suspend fun fetch(
+        wants: suspend (SourceRide) -> Boolean,
+        accept: suspend (SourceRide, ByteArray) -> Unit,
+    ): FetchReport {
+        var unreadable = 0
+        var failed = 0
+        var start = 0
         val seen = mutableSetOf<Long>()
-        for (index in 0 until minOf(list.length(), 10)) {
-            val item = list.getJSONObject(index)
-            val id = item.getLong("activityId")
-            if (id <= 0 || !seen.add(id)) continue
-            val start = LocalDateTime.parse(item.getString("startTimeGMT").replace(' ', 'T'))
-            val fit = try {
-                unpack(get("/download-service/files/activity/$id", MAX_FILE))
-            } catch (e: InvalidResponse) {
-                skipped++
-                continue
+        // A page without a new ride is the end, also if the server ignores where to start.
+        do {
+            val page = JSONArray(get("$ACTIVITIES&start=$start&limit=$PAGE").decodeToString())
+            start += page.length()
+            val before = seen.size
+            for (index in 0 until page.length()) {
+                val item = page.optJSONObject(index)
+                val id = item?.optLong("activityId") ?: 0
+                if (item == null || id <= 0) {
+                    unreadable++
+                    continue
+                }
+                if (id in seen) continue
+                if (seen.size == MAX_RIDES) return FetchReport(unreadable, failed, capped = true)
+                seen += id
+                val ride = SourceRide(id.toString(), startOf(item))
+                if (!wants(ride)) continue
+                val download = try {
+                    get("/download-service/files/activity/$id", MAX_FILE)
+                } catch (e: InvalidResponse) {
+                    failed++
+                    continue
+                } catch (e: IOException) {
+                    failed++
+                    continue
+                }
+                val fit = unpack(download)
+                if (fit == null) unreadable++ else accept(ride, fit)
             }
-            accept(SourceRide(id.toString(), start.toInstant(ZoneOffset.UTC).toEpochMilli(), fit))
-        }
-        return skipped
+        } while (seen.size > before)
+        return FetchReport(unreadable, failed)
     }
 
-    override fun hints(today: LocalDate): HealthData {
-        val sleep = JSONObject(get("/sleep-service/sleep/dailySleep?date=$today").decodeToString())
+    override fun lastNightSleep(today: LocalDate): Duration? =
+        JSONObject(get("/sleep-service/sleep/dailySleep?date=$today").decodeToString())
+            .optInt("sleepTimeSeconds").takeIf { it in 7200..86400 }?.seconds
+
+    override fun restingHeartRate(today: LocalDate): RestingHeartRate? {
         val days = JSONObject(get("/usersummary-service/v2/dailysummaries?startDate=${today.minusDays(29)}&endDate=$today")
             .decodeToString()).getJSONArray("data")
         val rates = mutableMapOf<LocalDate, Int>()
@@ -55,10 +81,7 @@ class Garmin internal constructor(
             val bpm = day.optJSONObject("heartRate")?.optInt("restingValue") ?: continue
             if (bpm in 20..220) rates[LocalDate.parse(day.getString("calendarDate"))] = bpm
         }
-        return HealthData(
-            lastNightSleep = sleep.optInt("sleepTimeSeconds").takeIf { it in 7200..86400 }?.seconds,
-            restingHeartRate = restingRate(today, rates),
-        )
+        return restingRate(today, rates)
     }
 
     private fun get(path: String, limit: Int = 2_000_000): ByteArray {
@@ -89,11 +112,15 @@ class Garmin internal constructor(
             http.readTimeout = 30000
             http.requestMethod = if (post) "POST" else "GET"
             http.setRequestProperty("Authorization", auth)
+            // Or the system sends one that names the phone.
+            http.setRequestProperty("User-Agent", "VeloPace")
             when (http.responseCode) {
                 200 -> return http.inputStream.use { it.bounded(limit) }
                 204, 404 -> if (path.startsWith("/sleep-service")) return "{}".encodeToByteArray() else throw InvalidResponse()
                 400 -> if (post) throw InvalidKey() else throw InvalidResponse()
-                401, 403 -> throw InvalidKey()
+                401 -> throw InvalidKey()
+                // A key that may list rides but not have one file is still a good key.
+                403 -> if (path.startsWith("/download-service")) throw InvalidResponse() else throw InvalidKey()
                 429 -> {
                     val delay = http.getHeaderField("Retry-After")?.toLongOrNull()
                     retry = delay?.coerceIn(1, Int.MAX_VALUE.toLong())?.let { now() + it * 1000 }
@@ -108,12 +135,26 @@ class Garmin internal constructor(
     }
 }
 
+private const val ACTIVITIES = "/activitylist-service/activities/search/activities?activityType=cycling"
+private const val PAGE = 10
+private const val MAX_RIDES = 50
 private const val MAX_FILE = 20 * 1024 * 1024
 
-private fun unpack(bytes: ByteArray): ByteArray = try {
+private fun startOf(item: JSONObject): Long? = try {
+    LocalDateTime.parse(item.optString("startTimeGMT").replace(' ', 'T')).toInstant(ZoneOffset.UTC).toEpochMilli()
+} catch (e: DateTimeParseException) {
+    null
+}
+
+/** The FIT file in a downloaded original, or null if there is no readable one. */
+private fun unpack(bytes: ByteArray): ByteArray? = try {
     readArchive(bytes)
 } catch (e: IOException) {
-    throw InvalidResponse()
+    null
+} catch (e: IllegalArgumentException) {
+    null
+} catch (e: InvalidResponse) {
+    null
 }
 
 private fun readArchive(bytes: ByteArray): ByteArray {

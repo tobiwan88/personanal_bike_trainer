@@ -451,14 +451,16 @@
     <string name="source_date">Optionales Ablaufdatum (JJJJ-MM-TT)</string>
     <string name="source_due">Dein Schlüssel läuft am %1$s ab. Zum Ersetzen aus- und wieder einschalten.</string>
     <string name="source_on">Aktivieren</string>
-    <string name="source_fetch">Letzte 10 Fahrten importieren</string>
+    <string name="source_fetch">Fahrten importieren</string>
     <string name="source_busy">Import läuft…</string>
     <string name="source_off">Ausschalten und Schlüssel löschen</string>
     <string name="source_bad">Ungültiger oder abgelaufener Schlüssel. Ausschalten und mit neuem Schlüssel aktivieren.</string>
     <string name="source_retry">Anfragelimit erreicht. Versuche es nach %1$s erneut.</string>
     <string name="source_network">Keine Verbindung. Prüfe deine Internetverbindung.</string>
-    <string name="source_error">Import unvollständig. Prüfe deinen Schlüssel und versuche es erneut.</string>
+    <string name="source_error">Der Dienst hat unerwartet geantwortet. Versuche es später erneut.</string>
+    <string name="source_hints">Schlaf oder Ruhepuls konnten nicht gelesen werden.</string>
+    <string name="source_capped">Ältere Fahrten wurden nicht geprüft: Ein Import endet an einer Obergrenze. Importiere sie aus .fit-Dateien.</string>
     <string name="source_storage">Schlüssel konnte nicht sicher gespeichert oder gelöscht werden.</string>
-    <string name="source_counts">Neu %1$d · Bereits vorhanden %2$d · Übersprungen %3$d</string>
+    <string name="source_counts">Neu %1$d · Bereits vorhanden %2$d · Nicht lesbar %3$d · Download fehlgeschlagen %4$d</string>
     <string name="privacy_garmin">Garmin Connect ist standardmäßig aus. Nur beim manuellen Import erhält Garmin deine Zugangsdaten und IP-Adresse. Importierte Fahrten bleiben in Verlauf und Backups. Schlaf und Ruhepuls können nur den heutigen Vorschlag erleichtern, ergänzen Lücken in Health Connect und werden nie gespeichert. Ausschalten löscht den verschlüsselten Schlüssel und behält Fahrten.</string>
 </resources>

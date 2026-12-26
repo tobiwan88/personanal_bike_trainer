@@ -49,7 +49,7 @@ open class SettingsScreenshotTest : ScreenshotTest() {
     @Test fun garmin() = capture("garmin", before = { tick(R.string.garmin_title) }) { Settings() }
 
     @Test fun garminActive() = capture("garmin-active", before = { tick(R.string.garmin_title) }) {
-        Settings(source = SourceSetting(active = true))
+        Settings(source = garminSource(isActive = true))
     }
 
     @Test fun settingsHealthOff() = settingsWithHealth("settings-health-off", HealthSetting(HealthAvailability.AVAILABLE))
@@ -164,8 +164,11 @@ open class SettingsScreenshotTest : ScreenshotTest() {
         settings: RiderSettings = RiderSettings(ftpWatts = 250, weightKg = 75.0),
         intensity: IntensitySetting = IntensitySetting(),
         health: HealthSetting = HealthSetting(),
-        source: SourceSetting = SourceSetting(),
+        source: SourceSetting = garminSource(),
     ) = SettingsScreen(settings, SettingsActions({ _, _ -> }, {}, {}, {}), intensity, health, listOf(source))
+
+    private fun garminSource(isActive: Boolean = false) =
+        SourceSetting(R.string.garmin_title, R.string.source_terms, R.string.privacy_garmin, active = isActive)
 }
 
 /** The same screens in German, where words are longer. */

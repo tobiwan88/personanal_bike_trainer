@@ -24,7 +24,7 @@ class SourceImport(
 ) {
     private val key = SourceKey(context, name)
     private val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
-    private var client: RideSource? = null
+    internal var client: RideSource? = null
     val hints = MutableStateFlow<Pair<LocalDate, HealthData>?>(null)
     val state = MutableStateFlow(setting())
 
@@ -65,39 +65,75 @@ class SourceImport(
         scope.launch(Dispatchers.IO) {
             var added = 0
             var known = 0
-            var skipped = 0
+            var unreadable = 0
+            var report = FetchReport()
+            var hintError: String? = null
             val error = try {
                 val retry = prefs.getLong("retry", 0)
                 if (retry > System.currentTimeMillis()) throw RateLimited(retry)
                 val source = client ?: create(key.read()).also { client = it }
-                val unreadable = source.fetch { ride ->
-                    ensureActive()
-                    try {
-                        if (importer.importRide(ride, name, settings).isNew) added++ else known++
-                    } catch (e: FitException) {
-                        skipped++
-                    } catch (e: IllegalArgumentException) {
-                        skipped++
-                    }
-                }
-                skipped += unreadable
-                val today = LocalDate.now()
-                hints.value = source.hints(today)?.let { today to it }
+                report = source.fetch(
+                    wants = { ride ->
+                        ensureActive()
+                        val here = ride.startedAtMs?.let { importer.hasRide(it) } == true
+                        if (here) known++
+                        !here
+                    },
+                    accept = { ride, fit ->
+                        ensureActive()
+                        try {
+                            if (importer.importRide(fit, "$name ${ride.id}", settings).isNew) added++ else known++
+                        } catch (e: FitException) {
+                            unreadable++
+                        } catch (e: IllegalArgumentException) {
+                            unreadable++
+                        }
+                    },
+                )
+                hintError = readHints(source)
                 null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: InvalidKey) {
                 context.getString(R.string.source_bad)
             } catch (e: RateLimited) {
-                prefs.edit().putLong("retry", e.untilMs).apply()
-                context.getString(R.string.source_retry, DateFormat.getDateTimeInstance().format(e.untilMs))
+                pause(e)
             } catch (e: IOException) {
                 context.getString(R.string.source_network)
             } catch (e: Exception) {
                 context.getString(R.string.source_error)
             }
-            val counts = context.getString(R.string.source_counts, added, known, skipped)
-            state.value = setting(listOfNotNull(error, counts).joinToString("\n"))
+            val capped = context.getString(R.string.source_capped).takeIf { report.capped }
+            val counts = context.getString(
+                R.string.source_counts, added, known, unreadable + report.unreadable, report.failed,
+            )
+            state.value = setting(listOfNotNull(error, hintError, capped, counts).joinToString("\n"))
         }
+    }
+
+    /** Reads each value on its own, keeping today's earlier one if that fails. Returns what to tell the rider. */
+    private fun readHints(source: RideSource): String? {
+        val today = LocalDate.now()
+        val before = hints.value?.takeIf { it.first == today }?.second
+        var error: String? = null
+        fun <T> read(previous: T?, value: () -> T?): T? = try {
+            value()
+        } catch (e: RateLimited) {
+            error = pause(e)
+            previous
+        } catch (e: Exception) {
+            error = context.getString(R.string.source_hints)
+            previous
+        }
+        hints.value = today to HealthData(
+            lastNightSleep = read(before?.lastNightSleep) { source.lastNightSleep(today) },
+            restingHeartRate = read(before?.restingHeartRate) { source.restingHeartRate(today) },
+        )
+        return error
+    }
+
+    private fun pause(limit: RateLimited): String {
+        prefs.edit().putLong("retry", limit.untilMs).apply()
+        return context.getString(R.string.source_retry, DateFormat.getDateTimeInstance().format(limit.untilMs))
     }
 }

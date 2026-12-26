@@ -31,6 +31,13 @@ interface SessionDao {
     )
     suspend fun findSameRide(startedAtMs: Long, endedAtMs: Long): Long?
 
+    /** A finished ride began within a minute of this. */
+    @Query(
+        "SELECT EXISTS (SELECT 1 FROM sessions WHERE ended_at_ms IS NOT NULL " +
+            "AND started_at_ms BETWEEN :startedAtMs - 60000 AND :startedAtMs + 60000)",
+    )
+    suspend fun hasRideStartingAt(startedAtMs: Long): Boolean
+
     /** Stores a finished ride as a whole, or nothing if it is already there. */
     @Transaction
     suspend fun addUnlessPresent(session: SessionEntity, samples: List<RideSample>): AddedRide {

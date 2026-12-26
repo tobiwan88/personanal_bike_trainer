@@ -482,14 +482,16 @@
     <string name="source_date">Optional expiry (YYYY-MM-DD)</string>
     <string name="source_due">Your key expires on %1$s. Turn off and reactivate to replace it.</string>
     <string name="source_on">Activate</string>
-    <string name="source_fetch">Import latest 10 rides</string>
+    <string name="source_fetch">Import rides</string>
     <string name="source_busy">Importing…</string>
     <string name="source_off">Turn off and delete key</string>
     <string name="source_bad">Invalid or expired key. Turn off and reactivate with a new key.</string>
     <string name="source_retry">Request limit reached. Try again after %1$s.</string>
     <string name="source_network">Cannot connect. Check your internet connection.</string>
-    <string name="source_error">Import incomplete. Check your key and try again.</string>
+    <string name="source_error">The service gave an unexpected answer. Try again later.</string>
+    <string name="source_hints">Sleep or resting heart rate could not be read.</string>
+    <string name="source_capped">Older rides were not checked: one import stops at a limit. Import them from .fit files.</string>
     <string name="source_storage">Could not save or remove the key securely.</string>
-    <string name="source_counts">Added %1$d · Already here %2$d · Skipped %3$d</string>
+    <string name="source_counts">Added %1$d · Already here %2$d · Unreadable %3$d · Download failed %4$d</string>
     <string name="privacy_garmin">Garmin Connect is off by default. Only a manual import contacts Garmin with your credentials and IP address. Imported rides stay in history and backups. Sleep and resting heart rate can only ease today’s suggestion, fill gaps in Health Connect and are never saved. Turning off deletes the encrypted key and keeps rides.</string>
 </resources>

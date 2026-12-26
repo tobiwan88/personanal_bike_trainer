@@ -15,9 +15,9 @@ import io.github.tobiwan88.velopace.ui.component.PrimaryButton
 import java.time.LocalDate
 
 class SourceSetting(
-    val title: Int = R.string.garmin_title,
-    val terms: Int = R.string.source_terms,
-    val privacy: Int = R.string.privacy_garmin,
+    val title: Int,
+    val terms: Int,
+    val privacy: Int,
     val active: Boolean = false,
     val busy: Boolean = false,
     val message: String = "",
