@@ -49,7 +49,7 @@ class RideControllerTest {
 
     @Test
     fun `a ride started during the startup recovery waits for it`(): Unit = runBlocking {
-        val interrupted = sessions.addOpen(SampleStart)
+        val interrupted = sessions.addOpen(SAMPLE_START)
         val recovery = CompletableDeferred<Unit>()
         val controller = controller(
             object : SessionDao by sessions {
@@ -65,7 +65,7 @@ class RideControllerTest {
         recovery.complete(Unit)
         controller.awaitRiding()
 
-        assertEquals(SampleStart, sessions.find(interrupted)?.endedAtMs)
+        assertEquals(SAMPLE_START, sessions.find(interrupted)?.endedAtMs)
     }
 
     @Test
@@ -116,7 +116,7 @@ class RideControllerTest {
         return ActiveRide(FreeRide(trainer, settings.weightKg, settings.ftpWatts), trainer, null, settings)
     }
 
-    private fun session() = SessionEntity(title = "Ride", startedAtMs = SampleStart + 60_000, ftpWatts = 230, weightKg = 72.0)
+    private fun session() = SessionEntity(title = "Ride", startedAtMs = SAMPLE_START + 60_000, ftpWatts = 230, weightKg = 72.0)
 
     /** A session as the app being killed leaves it behind. */
     private suspend fun SessionDao.addOpen(startMs: Long): Long {
@@ -130,7 +130,7 @@ class RideControllerTest {
     private suspend fun RideController.awaitEnd() = withTimeout(Timeout) { active.first { it == null } }
 
     private companion object {
-        const val SampleStart = 1_700_000_000_000
+        const val SAMPLE_START = 1_700_000_000_000
         val Timeout = 10.seconds
     }
 }
