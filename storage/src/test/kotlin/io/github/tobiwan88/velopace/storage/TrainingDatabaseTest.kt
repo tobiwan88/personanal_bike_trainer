@@ -291,6 +291,22 @@ class TrainingDatabaseTest {
     }
 
     @Test
+    fun `the best efforts of a test end where its effort ended`() = runBlocking {
+        val sessionId = database.sessions().insert(session().copy(endedAtMs = 180_000, ftpTest = "RAMP"))
+        database.sessions().insert(
+            List(180) { sample(sessionId).copy(recordedAtMs = it * 1000L, powerWatts = if (it < 120) 200 else 320) },
+        )
+        database.sessions().record(sessionId, RideEvent(RideEventType.TEST_EFFORT_ENDED, recordedAtMs = 119_500))
+        database.sessions().completeFtpTest(sessionId)
+        database.sessions().summarizeFinishedRides()
+
+        val record = database.sessions().observeRecords(sinceMs = 0).first().single()
+
+        assertEquals(200, record.testBestWatts[1.minutes])
+        assertEquals(320, record.bestWatts[1.minutes])
+    }
+
+    @Test
     fun `best efforts come from the best ride for each window`() = runBlocking {
         val short = database.sessions().addUnlessPresent(
             session().copy(startedAtMs = 0, endedAtMs = 10_000),

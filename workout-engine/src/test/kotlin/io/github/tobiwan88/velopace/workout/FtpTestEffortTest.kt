@@ -21,13 +21,13 @@ class FtpTestEffortTest {
             repeat(time.inWholeSeconds.toInt()) {
                 val before = playback
                 playback = playback.advance(1.seconds, linkReady = true, isPedaling)
-                effort = effort.record(before.position, playback, 1.seconds)
+                effort = effort.record(before.position, playback, 1.seconds, isMet = true)
             }
         }
 
-        fun pause() = apply {
+        fun pause(time: Duration = 1.seconds) = apply {
             playback = playback.pause()
-            ride(1.seconds)
+            ride(time)
             playback = playback.resume()
         }
 
@@ -65,6 +65,18 @@ class FtpTestEffortTest {
     fun `skipping into or out of the effort spoils it`() {
         assertFalse(twentyMinutes().ride(45.minutes).skip().ride(10.minutes).isCompleted)
         assertFalse(twentyMinutes().ride(30.minutes).skip().ride(5.minutes).isCompleted)
+    }
+
+    @Test
+    fun `after eight steps the first stop or pause of more than five seconds ends the ramp`() {
+        assertFalse(ramp().ride(14.minutes).ride(6.seconds, isPedaling = false).effort.isOver)
+        assertFalse(ramp().ride(14.minutes).pause().effort.isOver)
+
+        val stopped = ramp().ride(14.minutes).ride(9.seconds, isPedaling = false)
+
+        assertTrue(stopped.effort.isOver)
+        assertTrue(stopped.ride(1.minutes).pause().skip().isCompleted)
+        assertTrue(ramp().ride(14.minutes).pause(6.seconds).effort.isOver)
     }
 
     @Test

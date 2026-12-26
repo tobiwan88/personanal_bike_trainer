@@ -247,6 +247,8 @@
     <string name="effort_hint">1 ist sehr locker, 10 ist Vollgas.</string>
     <string name="ftp_estimate">Geschätzte FTP: %1$d W (jetzt %2$d W)</string>
     <string name="ftp_estimate_hint">Ein Test schätzt nur. Übernimm den Wert, wenn er sich richtig anfühlt.</string>
+    <string name="test_not_completed">Test nicht abgeschlossen, daher keine Schätzung</string>
+    <string name="ramp_not_completed">Test nicht abgeschlossen, daher keine Schätzung. Starte nächstes Mal mit einer niedrigeren FTP.</string>
     <string name="use_ftp">%1$d W übernehmen</string>
     <string name="all_workouts">Alle Workouts</string>
     <string name="all_workouts_detail">Nach Ziel und Länge, dazu deine eigenen</string>

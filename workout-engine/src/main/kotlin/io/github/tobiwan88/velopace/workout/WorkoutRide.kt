@@ -50,6 +50,8 @@ class WorkoutRide(
     )
     override val state: StateFlow<WorkoutRideState> = mutableState.asStateFlow()
 
+    private val pacedTarget = PacedTarget(ftpWatts)
+
     override suspend fun run() = trainer.driveRide(timeSource, ::tick)
 
     override fun pause() = updatePlayback(WorkoutPlayback::pause)
@@ -70,16 +72,14 @@ class WorkoutRide(
     private fun tick(elapsed: Duration, linkReady: Boolean): Boolean {
         val telemetry = trainer.telemetry.value
         val canHoldTarget = trainer.capabilities.value.targetPower
+        val isPacedMet = pacedTarget.isMet(state.value.playback, telemetry.powerWatts, elapsed)
         val next = mutableState.updateAndGet { current ->
             val playback = current.playback.advance(elapsed, linkReady, telemetry.isPedaling)
             val isHeld = current.isErgOn && canHoldTarget
             val target = if (isHeld) playback.targetLoad(ftpWatts) else TrainerLoad.Free
             val loadState = loadController.next(current.loadState, target, linkReady, telemetry, elapsed)
-            val isRidden = if (canHoldTarget) {
-                loadState !is LoadState.CadenceProtection && loadState != LoadState.LinkLost
-            } else {
-                isTargetMet(current.playback, telemetry.powerWatts)
-            }
+            val isErgRidden = loadState !is LoadState.CadenceProtection && loadState != LoadState.LinkLost
+            val isRidden = if (canHoldTarget) isErgRidden else isPacedMet
             val outcome = current.outcome.record(
                 current.playback.step.target,
                 playback.position - current.playback.position,
@@ -88,21 +88,15 @@ class WorkoutRide(
                 isRidden = isRidden,
                 intensityPercent = playback.intensityPercent,
             )
-            val testEffort = current.testEffort?.record(current.playback.position, playback, elapsed)
+            val testEffort = current.testEffort?.record(
+                current.playback.position,
+                playback,
+                elapsed,
+                isMet = if (isHeld) isErgRidden else isPacedMet == true,
+            )
             current.copy(playback = playback, loadState = loadState, outcome = outcome, testEffort = testEffort)
         }
         trainer.apply(next.load)
         return next.isFinished
-    }
-
-    /** Null without a power reading. */
-    private fun isTargetMet(playback: WorkoutPlayback, powerWatts: Int?): Boolean? {
-        val target = playback.targetWatts(ftpWatts) ?: return null
-        return powerWatts?.let { it >= target * MET_TARGET_SHARE }
-    }
-
-    private companion object {
-        /** Leaves room for the swings of power paced by hand. */
-        const val MET_TARGET_SHARE = 0.85
     }
 }

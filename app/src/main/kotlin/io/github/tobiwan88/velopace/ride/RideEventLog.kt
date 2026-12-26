@@ -14,6 +14,7 @@ import io.github.tobiwan88.velopace.domain.RideEventType.STEP_STARTED
 import io.github.tobiwan88.velopace.domain.RideEventType.STRAP_BACK
 import io.github.tobiwan88.velopace.domain.RideEventType.STRAP_LOST
 import io.github.tobiwan88.velopace.domain.RideEventType.TARGET_POWER_UNAVAILABLE
+import io.github.tobiwan88.velopace.domain.RideEventType.TEST_EFFORT_ENDED
 import io.github.tobiwan88.velopace.domain.RideEventType.TRAINER_BACK
 import io.github.tobiwan88.velopace.domain.RideEventType.TRAINER_LOST
 import io.github.tobiwan88.velopace.domain.RideState
@@ -118,6 +119,9 @@ class RideEventLog(private val now: () -> Long = System::currentTimeMillis) {
             if (was.playback.intensityPercent != playback.intensityPercent) {
                 add(event(INTENSITY_CHANGED).copy(intensityPercent = playback.intensityPercent))
             }
+        }
+        if (was?.testEffort?.isOver != true && isNow.testEffort?.isOver == true) {
+            add(event(TEST_EFFORT_ENDED))
         }
         if (was?.playback?.stepIndex != playback.stepIndex) {
             val target = playback.step.target as? StepTarget.FtpPercent

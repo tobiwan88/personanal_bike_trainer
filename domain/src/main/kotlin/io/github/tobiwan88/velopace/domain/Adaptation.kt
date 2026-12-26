@@ -36,4 +36,6 @@ data class RideRecord(
     val isImported: Boolean = false,
     /** Null for anything but a workout ridden in this app. */
     val outcome: WorkoutOutcome? = null,
+    /** The best efforts up to where the effort of an FTP test ended, which alone speak for the test. */
+    val testBestWatts: Map<Duration, Int> = bestWatts,
 )

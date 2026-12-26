@@ -41,5 +41,6 @@ fun SessionRoute(
             back = back,
         ),
         endsIntensityPercent = session.estimatedFtpWatts?.let { training?.intensityEndedByFtp(it) },
+        uncompletedTest = session.uncompletedTest,
     )
 }

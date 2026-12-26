@@ -149,7 +149,9 @@ interface SessionDao {
 
     @Query(
         "SELECT id, title, started_at_ms, effort, ftp_test, imported, riding_ms, start_intensity_percent, " +
-            "hard_planned_ms, hard_ridden_ms, hard_erg_off_ms, intensity_drop_percent, ftp_test_completed FROM sessions " +
+            "hard_planned_ms, hard_ridden_ms, hard_erg_off_ms, intensity_drop_percent, ftp_test_completed, " +
+            "(SELECT MIN(recorded_at_ms) FROM ride_events WHERE session_id = id AND type = 'TEST_EFFORT_ENDED') " +
+            "AS test_ended_at_ms FROM sessions " +
             "JOIN ride_stats ON ride_stats.session_id = id " +
             "LEFT JOIN workout_outcomes ON workout_outcomes.session_id = id " +
             "WHERE started_at_ms >= :sinceMs AND simulated = 0",

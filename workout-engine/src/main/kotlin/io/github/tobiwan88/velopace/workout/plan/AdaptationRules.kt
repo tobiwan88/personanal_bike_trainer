@@ -236,8 +236,8 @@ object AdaptationRules {
 
     private fun tests(records: List<RideRecord>): List<FtpBasis.Test> = records.mapNotNull { ride ->
         val test: FtpTest = ride.ftpTest ?: return@mapNotNull null
-        val estimate = test.estimateWatts(ride.bestWatts) ?: return@mapNotNull null
-        FtpBasis.Test(test, ride.bestWatts.getValue(test.window), estimate, ride)
+        val estimate = test.estimateWatts(ride.testBestWatts) ?: return@mapNotNull null
+        FtpBasis.Test(test, ride.testBestWatts.getValue(test.window), estimate, ride)
     }
 
     /**

@@ -19,6 +19,8 @@ enum class RideEventType {
     /** No longer recorded. Kept so that rides stored with it can still be read. */
     ROAD_GRADE_AVAILABLE,
     NOT_ENDED_CLEANLY,
+    /** The rider stopped an FTP test after riding enough of it, so what follows says nothing about the test. */
+    TEST_EFFORT_ENDED,
     ;
 
     val isAboutHeartRate: Boolean get() = this == STRAP_LOST || this == STRAP_BACK

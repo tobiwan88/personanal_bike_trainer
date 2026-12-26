@@ -47,6 +47,7 @@ data class RecordRow(
     @ColumnInfo("hard_ridden_ms") val hardRiddenMs: Long?,
     @ColumnInfo("hard_erg_off_ms") val hardErgOffMs: Long?,
     @ColumnInfo("intensity_drop_percent") val intensityDropPercent: Int?,
+    @ColumnInfo("test_ended_at_ms") val testEndedAtMs: Long?,
 )
 
 data class RideEffortRow(@ColumnInfo("session_id") val sessionId: Long, val seconds: Int, val watts: Int)

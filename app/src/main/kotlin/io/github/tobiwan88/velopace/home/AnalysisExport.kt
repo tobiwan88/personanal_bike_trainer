@@ -49,6 +49,7 @@ import org.json.JSONObject
  *   by ERG or, on a trainer that cannot, met by the rider
  * - `effort`: the rider's rating from 1 to 10, or null
  * - `ftpTest`: `ramp`, `twenty_minutes` or null
+ * - `ftpTestCompleted`: whether the test was ridden as an estimate needs it, or null if the ride was no test
  * - `imported`, `simulated`: read from a file, or ridden on the simulated trainer
  * - `appVersion`: of the app that recorded the ride, null for imported rides and older ones, which have
  *   no events either
@@ -139,6 +140,7 @@ private fun describe(
         .putOrNull("workoutOutcome", outcome?.let(::describe))
         .putOrNull("effort", ride.effort)
         .putOrNull("ftpTest", ride.ftpTest?.let { FtpTest.valueOf(it).name.lowercase() })
+        .putOrNull("ftpTestCompleted", ride.ftpTest?.let { ride.ftpTestCompleted })
         .put("imported", ride.imported)
         .put("simulated", ride.simulated)
         .putOrNull("appVersion", ride.appVersion)
