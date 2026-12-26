@@ -4,10 +4,6 @@ import io.github.tobiwan88.velopace.domain.InputException
 import io.github.tobiwan88.velopace.domain.Problem
 import io.github.tobiwan88.velopace.domain.Route
 import io.github.tobiwan88.velopace.domain.RoutePoint
-import org.xml.sax.Attributes
-import org.xml.sax.InputSource
-import org.xml.sax.SAXException
-import org.xml.sax.helpers.DefaultHandler
 import java.io.InputStream
 import java.io.StringReader
 import javax.xml.parsers.SAXParserFactory
@@ -16,6 +12,10 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import org.xml.sax.Attributes
+import org.xml.sax.InputSource
+import org.xml.sax.SAXException
+import org.xml.sax.helpers.DefaultHandler
 
 object GpxParser {
     fun parse(input: InputStream, fallbackName: String): Route {

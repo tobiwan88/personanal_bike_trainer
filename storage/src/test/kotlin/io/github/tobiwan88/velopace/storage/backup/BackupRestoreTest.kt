@@ -253,9 +253,12 @@ class BackupRestoreTest {
     fun `a backup that cannot be closed is reported and not restored`() = runBlocking {
         val uri = Uri.parse("content://documents/unclosable")
         val bytes = backupWithFtp(250).readBytes()
-        shadowOf(context.contentResolver).registerInputStream(uri, object : FilterInputStream(bytes.inputStream()) {
-            override fun close() = throw IOException("provider gone")
-        })
+        shadowOf(context.contentResolver).registerInputStream(
+            uri,
+            object : FilterInputStream(bytes.inputStream()) {
+                override fun close() = throw IOException("provider gone")
+            },
+        )
         saveFtp(300)
 
         assertFailsWith<IOException> { DatabaseBackup(context, database).stageRestoreFrom(uri) }

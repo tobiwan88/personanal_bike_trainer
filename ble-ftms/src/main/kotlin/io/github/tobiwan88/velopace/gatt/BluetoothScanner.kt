@@ -9,11 +9,11 @@ import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.ParcelUuid
 import io.github.tobiwan88.velopace.domain.Problem
+import java.util.UUID
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.runningFold
-import java.util.UUID
 
 data class BluetoothPeripheral(val address: String, val name: String)
 

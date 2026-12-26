@@ -1,6 +1,7 @@
 package io.github.tobiwan88.velopace.ui.screenshot
 
 import androidx.compose.runtime.Composable
+import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.detail.FolderChoice
 import io.github.tobiwan88.velopace.ui.detail.RidePreparationActions
 import io.github.tobiwan88.velopace.ui.detail.RoutePreparationScreen
@@ -14,7 +15,6 @@ import io.github.tobiwan88.velopace.ui.home.WorkoutListScreen
 import io.github.tobiwan88.velopace.workout.plan.WorkoutCatalogue
 import io.github.tobiwan88.velopace.workout.plan.WorkoutKind
 import io.github.tobiwan88.velopace.workout.toBlocks
-import io.github.tobiwan88.velopace.ui.R
 import kotlin.test.Test
 
 open class WorkoutScreenshotTest : ScreenshotTest() {

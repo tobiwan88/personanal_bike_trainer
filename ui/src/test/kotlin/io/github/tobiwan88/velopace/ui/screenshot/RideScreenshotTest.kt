@@ -16,6 +16,7 @@ import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.TrainerLoad
 import io.github.tobiwan88.velopace.domain.TrainerTelemetry
 import io.github.tobiwan88.velopace.route.RouteRideState
+import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.chart.MapBackdrop
 import io.github.tobiwan88.velopace.ui.ride.FreeRideActions
 import io.github.tobiwan88.velopace.ui.ride.FreeRideScreen
@@ -23,21 +24,20 @@ import io.github.tobiwan88.velopace.ui.ride.RideActions
 import io.github.tobiwan88.velopace.ui.ride.RouteRideScreen
 import io.github.tobiwan88.velopace.ui.ride.WorkoutActions
 import io.github.tobiwan88.velopace.ui.ride.WorkoutRideScreen
+import io.github.tobiwan88.velopace.ui.theme.NumberStyle
 import io.github.tobiwan88.velopace.workout.ComfortNotice
 import io.github.tobiwan88.velopace.workout.FreeRideMode
 import io.github.tobiwan88.velopace.workout.FreeRideState
 import io.github.tobiwan88.velopace.workout.LoadState
 import io.github.tobiwan88.velopace.workout.WorkoutPlayback
 import io.github.tobiwan88.velopace.workout.WorkoutRideState
-import io.github.tobiwan88.velopace.ui.R
-import io.github.tobiwan88.velopace.ui.theme.NumberStyle
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import org.robolectric.annotation.Config
 
 open class RideScreenshotTest : ScreenshotTest() {
     private val riding = TrainerTelemetry(powerWatts = 273, cadenceRpm = 92.0, heartRateBpm = 167)
@@ -208,17 +208,20 @@ open class RideScreenshotTest : ScreenshotTest() {
     }
 
     @Config(qualifiers = SMALL_PHONE)
-    @Test fun highHeartRateSmall() = capture("ride-heart-rate-small") {
+    @Test
+    fun highHeartRateSmall() = capture("ride-heart-rate-small") {
         WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.HIGH_HEART_RATE)
     }
 
     @Config(qualifiers = SMALL_LANDSCAPE)
-    @Test fun highHeartRateSmallLandscape() = capture("ride-heart-rate-small-landscape") {
+    @Test
+    fun highHeartRateSmallLandscape() = capture("ride-heart-rate-small-landscape") {
         WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.HIGH_HEART_RATE)
     }
 
     @Config(qualifiers = MEDIUM_PHONE)
-    @Test fun highHeartRateMedium() = capture("ride-heart-rate-medium") {
+    @Test
+    fun highHeartRateMedium() = capture("ride-heart-rate-medium") {
         WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.HIGH_HEART_RATE)
     }
 

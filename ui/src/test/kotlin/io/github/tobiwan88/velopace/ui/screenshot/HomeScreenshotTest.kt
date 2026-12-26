@@ -7,17 +7,18 @@ import io.github.tobiwan88.velopace.domain.Comeback
 import io.github.tobiwan88.velopace.domain.Condition
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.HealthData
-import io.github.tobiwan88.velopace.domain.RestingHeartRate
-import io.github.tobiwan88.velopace.domain.TimeSpan
-import io.github.tobiwan88.velopace.domain.RideStats
 import io.github.tobiwan88.velopace.domain.PastRide
-import io.github.tobiwan88.velopace.domain.RideSample
+import io.github.tobiwan88.velopace.domain.RestingHeartRate
 import io.github.tobiwan88.velopace.domain.RideRecord
+import io.github.tobiwan88.velopace.domain.RideSample
+import io.github.tobiwan88.velopace.domain.RideStats
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.StepTarget.FtpPercent
+import io.github.tobiwan88.velopace.domain.TimeSpan
 import io.github.tobiwan88.velopace.domain.TrainingPlan
 import io.github.tobiwan88.velopace.domain.Workout
 import io.github.tobiwan88.velopace.domain.WorkoutOutcome
+import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.home.HomeActions
 import io.github.tobiwan88.velopace.ui.home.HomeContent
 import io.github.tobiwan88.velopace.ui.home.HomeScreen
@@ -29,8 +30,6 @@ import io.github.tobiwan88.velopace.workout.WorkoutPlayback
 import io.github.tobiwan88.velopace.workout.plan.AdaptationInput
 import io.github.tobiwan88.velopace.workout.plan.AdaptationRules
 import io.github.tobiwan88.velopace.workout.plan.TrainingAdvisor
-import io.github.tobiwan88.velopace.ui.R
-import org.robolectric.annotation.Config
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertNotNull
@@ -38,6 +37,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import org.robolectric.annotation.Config
 
 open class HomeScreenshotTest : ScreenshotTest() {
     @Test fun home() = capture("home") {

@@ -10,14 +10,14 @@ import io.github.tobiwan88.velopace.device.DevicePreferences
 import io.github.tobiwan88.velopace.device.NearbyDeviceSearch
 import io.github.tobiwan88.velopace.domain.Condition
 import io.github.tobiwan88.velopace.domain.FtpTest
+import io.github.tobiwan88.velopace.domain.HealthData
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.TrainingPlan
 import io.github.tobiwan88.velopace.garmin.Garmin
-import io.github.tobiwan88.velopace.personalKey
-import io.github.tobiwan88.velopace.domain.HealthData
 import io.github.tobiwan88.velopace.health.HealthConnect
 import io.github.tobiwan88.velopace.health.HealthHints
 import io.github.tobiwan88.velopace.map.forgetMapTiles
+import io.github.tobiwan88.velopace.personalKey
 import io.github.tobiwan88.velopace.profile.RiderProfile
 import io.github.tobiwan88.velopace.ride.RideStarter
 import io.github.tobiwan88.velopace.storage.backup.DatabaseBackup
@@ -83,8 +83,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val backup = DatabaseBackup(application, database)
     private val importer = FileImporter(application, database)
     val sources = listOf(
-        SourceImport(application, importer, viewModelScope, "Garmin", R.string.garmin_title,
-            R.string.source_terms, R.string.privacy_garmin, ::personalKey, { Garmin(it()) }),
+        SourceImport(
+            application, importer, viewModelScope, "Garmin", R.string.garmin_title,
+            R.string.source_terms, R.string.privacy_garmin, ::personalKey, { Garmin(it()) },
+        ),
     )
     private val health = HealthHints(HealthConnect.of(application), viewModelScope)
     private val workoutSaver = WorkoutSaver(database.workouts(), ::launchReporting)

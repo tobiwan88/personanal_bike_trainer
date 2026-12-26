@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextClearance
 import io.github.tobiwan88.velopace.domain.HealthAccess
 import io.github.tobiwan88.velopace.domain.RiderSettings
+import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.home.AboutScreen
 import io.github.tobiwan88.velopace.ui.home.DevicePickerActions
 import io.github.tobiwan88.velopace.ui.home.DevicePickerScreen
@@ -18,12 +19,11 @@ import io.github.tobiwan88.velopace.ui.home.OnboardingActions
 import io.github.tobiwan88.velopace.ui.home.OnboardingScreen
 import io.github.tobiwan88.velopace.ui.home.SessionEntry
 import io.github.tobiwan88.velopace.ui.home.SettingsActions
-import io.github.tobiwan88.velopace.ui.home.SourceSetting
 import io.github.tobiwan88.velopace.ui.home.SettingsScreen
-import io.github.tobiwan88.velopace.ui.R
-import org.robolectric.annotation.Config
+import io.github.tobiwan88.velopace.ui.home.SourceSetting
 import java.time.LocalDate
 import kotlin.test.Test
+import org.robolectric.annotation.Config
 
 open class SettingsScreenshotTest : ScreenshotTest() {
     @Test fun settingsTopoMap() = capture(

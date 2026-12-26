@@ -2,10 +2,6 @@ package io.github.tobiwan88.velopace.garmin
 
 import com.sun.net.httpserver.HttpServer
 import io.github.tobiwan88.velopace.domain.*
-import kotlinx.coroutines.runBlocking
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
 import java.net.InetSocketAddress
 import java.time.Instant
@@ -14,6 +10,10 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.test.*
 import kotlin.time.Duration.Companion.hours
+import kotlinx.coroutines.runBlocking
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

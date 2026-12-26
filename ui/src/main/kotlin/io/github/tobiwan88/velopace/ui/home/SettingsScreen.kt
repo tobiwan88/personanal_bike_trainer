@@ -90,7 +90,10 @@ fun SettingsScreen(
             scroll = if (page == null) menuScroll else rememberScrollState(),
         ) {
             when (page) {
-                null -> Menu(sources) { target, index -> page = target; selected = index }
+                null -> Menu(sources) { target, index ->
+                    page = target
+                    selected = index
+                }
                 SettingsPage.RIDER -> RiderPage(draft)
                 SettingsPage.TRAINING -> TrainingPage(draft, intensity.comebackPercent, actions.endComeback)
                 SettingsPage.RIDE -> RidePage(draft)
@@ -113,6 +116,8 @@ private fun Menu(sources: List<SourceSetting>, open: (SettingsPage, Int) -> Unit
             sources.forEachIndexed { index, source ->
                 EntryRow(stringResource(source.title), detail, { open(page, index) }, page.icon)
             }
-        } else EntryRow(stringResource(page.title), detail, { open(page, 0) }, page.icon)
+        } else {
+            EntryRow(stringResource(page.title), detail, { open(page, 0) }, page.icon)
+        }
     }
 }

@@ -69,9 +69,11 @@ import org.robolectric.annotation.Config
 class RideControlsTest {
     /** As with animations switched off in the system settings, which must not shorten a hold. */
     @get:Rule
-    val compose = createComposeRule(effectContext = object : MotionDurationScale {
-        override val scaleFactor = 0f
-    })
+    val compose = createComposeRule(
+        effectContext = object : MotionDurationScale {
+            override val scaleFactor = 0f
+        },
+    )
 
     private val used = mutableListOf<String>()
 

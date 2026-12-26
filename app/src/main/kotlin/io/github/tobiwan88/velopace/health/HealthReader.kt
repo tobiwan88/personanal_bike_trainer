@@ -8,9 +8,9 @@ import androidx.health.connect.client.records.SleepSessionRecord
 import io.github.tobiwan88.velopace.domain.Activity
 import io.github.tobiwan88.velopace.domain.HealthAccess
 import io.github.tobiwan88.velopace.domain.HealthData
-import io.github.tobiwan88.velopace.domain.restingRate
 import io.github.tobiwan88.velopace.domain.RestingHeartRate
 import io.github.tobiwan88.velopace.domain.TimeSpan
+import io.github.tobiwan88.velopace.domain.restingRate
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime

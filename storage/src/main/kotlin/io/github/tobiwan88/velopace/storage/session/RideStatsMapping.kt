@@ -1,13 +1,13 @@
 package io.github.tobiwan88.velopace.storage.session
 
 import io.github.tobiwan88.velopace.domain.RideStats
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Computes the stats of every finished ride that has none yet: just ended, imported, restored,

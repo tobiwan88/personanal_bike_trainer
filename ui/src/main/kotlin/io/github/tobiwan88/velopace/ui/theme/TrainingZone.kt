@@ -10,7 +10,8 @@ enum class TrainingZone(val color: Color, @StringRes val label: Int) {
     ENDURANCE(Color(0xFF4A90D9), R.string.zone_endurance),
     TEMPO(Color(0xFF1FA37A), R.string.zone_tempo),
     THRESHOLD(Color(0xFFC48C10), R.string.zone_threshold),
-    VO2MAX(Color(0xFFE0484F), R.string.zone_vo2max);
+    VO2MAX(Color(0xFFE0484F), R.string.zone_vo2max),
+    ;
 
     companion object {
         fun ofFtpPercent(percent: Double) = when {

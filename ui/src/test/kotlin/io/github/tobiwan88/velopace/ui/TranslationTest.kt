@@ -9,13 +9,13 @@ import io.github.tobiwan88.velopace.ui.home.toDecimalOrNull
 import io.github.tobiwan88.velopace.ui.home.toInput
 import io.github.tobiwan88.velopace.workout.FreeRide
 import io.github.tobiwan88.velopace.workout.plan.WorkoutCatalogue
+import java.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.io.IOException
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "de-rDE")

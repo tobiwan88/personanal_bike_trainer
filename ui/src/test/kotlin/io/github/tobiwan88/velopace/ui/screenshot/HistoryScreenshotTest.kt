@@ -1,22 +1,22 @@
 package io.github.tobiwan88.velopace.ui.screenshot
 
 import io.github.tobiwan88.velopace.domain.FtpChange
-import io.github.tobiwan88.velopace.domain.RideStats
 import io.github.tobiwan88.velopace.domain.RideSample
+import io.github.tobiwan88.velopace.domain.RideStats
 import io.github.tobiwan88.velopace.domain.StepTarget.FtpPercent
 import io.github.tobiwan88.velopace.domain.TrainingWeek
+import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.detail.SessionActions
 import io.github.tobiwan88.velopace.ui.detail.SessionScreen
 import io.github.tobiwan88.velopace.ui.progress.ProgressContent
 import io.github.tobiwan88.velopace.ui.progress.ProgressScreen
 import io.github.tobiwan88.velopace.workout.WorkoutPlayback
-import io.github.tobiwan88.velopace.ui.R
-import org.robolectric.annotation.Config
 import java.time.LocalDate
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import org.robolectric.annotation.Config
 
 open class HistoryScreenshotTest : ScreenshotTest() {
     @Test fun progress() = capture("progress") { ProgressScreen(progressContent) {} }

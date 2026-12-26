@@ -28,21 +28,21 @@ import io.github.tobiwan88.velopace.domain.Workout
 import io.github.tobiwan88.velopace.domain.WorkoutStep
 import io.github.tobiwan88.velopace.ui.chart.MapBackdrop
 import io.github.tobiwan88.velopace.ui.theme.VeloPaceTheme
-import org.junit.Rule
-import org.junit.runner.RunWith
-import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
-import org.junit.rules.ExternalResource
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.time.LocalDate
 import kotlin.math.sin
 import kotlin.test.assertNotNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import org.junit.Rule
+import org.junit.rules.ExternalResource
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 /** Renders screens with realistic data into build/screenshots. */
 @RunWith(RobolectricTestRunner::class)

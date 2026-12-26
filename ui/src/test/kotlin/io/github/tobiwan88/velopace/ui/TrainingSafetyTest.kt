@@ -24,13 +24,13 @@ import io.github.tobiwan88.velopace.ui.home.Today
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
 import io.github.tobiwan88.velopace.ui.home.WorkoutListActions
 import io.github.tobiwan88.velopace.ui.home.WorkoutListScreen
+import io.github.tobiwan88.velopace.ui.plan.TrainingPlanActions
 import io.github.tobiwan88.velopace.ui.plan.TrainingPlanContent
 import io.github.tobiwan88.velopace.ui.plan.TrainingPlanScreen
-import io.github.tobiwan88.velopace.ui.plan.TrainingPlanActions
 import io.github.tobiwan88.velopace.ui.theme.VeloPaceTheme
 import io.github.tobiwan88.velopace.workout.plan.Proposal
-import io.github.tobiwan88.velopace.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.velopace.workout.plan.Reason
+import io.github.tobiwan88.velopace.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.velopace.workout.plan.WorkoutCatalogue
 import java.time.LocalDate
 import kotlin.test.assertEquals

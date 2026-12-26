@@ -19,13 +19,13 @@ import io.github.tobiwan88.velopace.storage.workout.add
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.workout.file.ErgParser
 import io.github.tobiwan88.velopace.workout.file.ZwoParser
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
 import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 sealed interface Imported {
     /** A workout or route, shown by [destination] ready to ride. */

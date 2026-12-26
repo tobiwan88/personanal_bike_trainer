@@ -5,14 +5,14 @@ import io.github.tobiwan88.velopace.domain.Problem
 import io.github.tobiwan88.velopace.domain.StepTarget
 import io.github.tobiwan88.velopace.domain.Workout
 import io.github.tobiwan88.velopace.domain.WorkoutStep
-import org.xml.sax.Attributes
-import org.xml.sax.InputSource
-import org.xml.sax.SAXException
-import org.xml.sax.helpers.DefaultHandler
 import java.io.InputStream
 import java.io.StringReader
 import javax.xml.parsers.SAXParserFactory
 import kotlin.time.Duration.Companion.seconds
+import org.xml.sax.Attributes
+import org.xml.sax.InputSource
+import org.xml.sax.SAXException
+import org.xml.sax.helpers.DefaultHandler
 
 object ZwoParser {
     fun parse(input: InputStream, fallbackName: String): Workout {

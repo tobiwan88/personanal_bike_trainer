@@ -18,8 +18,10 @@ internal class SourceKey(context: Context, private val alias: String) {
 
     fun save(value: String) {
         val generator = KeyGenerator.getInstance("AES", "AndroidKeyStore")
-        generator.init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-            .setBlockModes("GCM").setEncryptionPaddings("NoPadding").build())
+        generator.init(
+            KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes("GCM").setEncryptionPaddings("NoPadding").build(),
+        )
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, generator.generateKey())
         file.writeBytes(cipher.iv + cipher.doFinal(value.encodeToByteArray()))

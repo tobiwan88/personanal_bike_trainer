@@ -103,7 +103,11 @@ internal fun HoldButton(
             .onKeyEvent {
                 if (it.key !in ConfirmKeys) return@onKeyEvent false
                 // A held key repeats its press.
-                if (it.type == KeyEventType.KeyUp) release() else if (holding == null) press()
+                if (it.type == KeyEventType.KeyUp) {
+                    release()
+                } else if (holding == null) {
+                    press()
+                }
                 true
             }
             .focusable()

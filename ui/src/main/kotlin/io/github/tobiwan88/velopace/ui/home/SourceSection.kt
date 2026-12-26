@@ -36,21 +36,29 @@ internal fun SourceSection(source: SourceSetting, fetch: () -> Unit) {
         source.expiry?.takeIf { it <= LocalDate.now().plusDays(7) }?.let {
             Text(stringResource(R.string.source_due, it.toString()))
         }
-        PrimaryButton(stringResource(if (source.busy) R.string.source_busy else R.string.source_fetch),
-            Modifier.fillMaxWidth(), !source.busy, fetch)
+        PrimaryButton(
+            stringResource(if (source.busy) R.string.source_busy else R.string.source_fetch),
+            Modifier.fillMaxWidth(), !source.busy, fetch,
+        )
         if (!source.busy) OutlineButton(stringResource(R.string.source_off), Modifier.fillMaxWidth(), source.disable)
     } else {
         var key by remember { mutableStateOf(source.initial()) }
         var date by remember { mutableStateOf("") }
         val expiry = runCatching { LocalDate.parse(date) }.getOrNull()
-        OutlinedTextField(key, { key = it.trim() }, Modifier.fillMaxWidth(), singleLine = true,
+        OutlinedTextField(
+            key, { key = it.trim() }, Modifier.fillMaxWidth(), singleLine = true,
             label = { Text(stringResource(R.string.source_key)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            visualTransformation = PasswordVisualTransformation())
-        OutlinedTextField(date, { date = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(R.string.source_date)) }, isError = date.isNotEmpty() && expiry == null)
-        PrimaryButton(stringResource(R.string.source_on), Modifier.fillMaxWidth(),
-            !source.busy && key.isNotEmpty() && key.all { it.code in 33..126 } && (date.isEmpty() || expiry != null)) {
+            visualTransformation = PasswordVisualTransformation(),
+        )
+        OutlinedTextField(
+            date, { date = it }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.source_date)) }, isError = date.isNotEmpty() && expiry == null,
+        )
+        PrimaryButton(
+            stringResource(R.string.source_on), Modifier.fillMaxWidth(),
+            !source.busy && key.isNotEmpty() && key.all { it.code in 33..126 } && (date.isEmpty() || expiry != null),
+        ) {
             source.enable(key, expiry)
         }
     }

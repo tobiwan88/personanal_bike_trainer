@@ -5,17 +5,17 @@ import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.PastRide
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.TrainingPlan
+import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
+import io.github.tobiwan88.velopace.ui.plan.TrainingPlanActions
 import io.github.tobiwan88.velopace.ui.plan.TrainingPlanContent
 import io.github.tobiwan88.velopace.ui.plan.TrainingPlanScreen
-import io.github.tobiwan88.velopace.ui.plan.TrainingPlanActions
 import io.github.tobiwan88.velopace.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.velopace.workout.plan.WorkoutCatalogue
-import io.github.tobiwan88.velopace.ui.R
-import org.robolectric.RuntimeEnvironment
-import org.robolectric.annotation.Config
 import java.time.LocalDate
 import kotlin.test.Test
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 open class TrainingPlanScreenshotTest : ScreenshotTest() {
     @Test fun planPreview() = capture("plan-preview") { Plan(null, planStart, emptyList()) }

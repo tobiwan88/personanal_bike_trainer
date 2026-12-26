@@ -9,10 +9,9 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.os.PowerManager
-import io.github.tobiwan88.velopace.VeloPaceApplication
 import io.github.tobiwan88.velopace.MainActivity
 import io.github.tobiwan88.velopace.R
-import io.github.tobiwan88.velopace.ui.R as UiR
+import io.github.tobiwan88.velopace.VeloPaceApplication
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +23,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import io.github.tobiwan88.velopace.ui.R as UiR
 
 /** Keeps the process alive during a ride and offers its controls as a notification. */
 class RideService : Service() {

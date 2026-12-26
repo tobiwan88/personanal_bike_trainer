@@ -22,6 +22,7 @@ class SimulatedFtmsTransport(
     private val hasSimulationMode: Boolean = true,
 ) : FtmsTransport {
     @Volatile var isReachable = true
+
     @Volatile var sendsTelemetry = true
 
     private val mutableLoad = MutableStateFlow<TrainerLoad>(TrainerLoad.Free)

@@ -5,15 +5,15 @@ import io.github.tobiwan88.velopace.domain.*
 import io.github.tobiwan88.velopace.fit.FitException
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.home.SourceSetting
+import java.io.IOException
+import java.text.DateFormat
+import java.time.LocalDate
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
-import java.io.IOException
-import java.time.LocalDate
-import java.text.DateFormat
 
 class SourceImport(
     private val context: Context,

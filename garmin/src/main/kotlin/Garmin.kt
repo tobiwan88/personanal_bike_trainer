@@ -1,11 +1,9 @@
 package io.github.tobiwan88.velopace.garmin
 
 import io.github.tobiwan88.velopace.domain.*
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.ByteArrayOutputStream
-import java.io.InputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDate
@@ -15,6 +13,8 @@ import java.time.format.DateTimeParseException
 import java.util.zip.ZipInputStream
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import org.json.JSONArray
+import org.json.JSONObject
 
 class Garmin internal constructor(
     private val key: String,
@@ -73,8 +73,10 @@ class Garmin internal constructor(
             .optInt("sleepTimeSeconds").takeIf { it in 7200..86400 }?.seconds
 
     override fun restingHeartRate(today: LocalDate): RestingHeartRate? {
-        val days = JSONObject(get("/usersummary-service/v2/dailysummaries?startDate=${today.minusDays(29)}&endDate=$today")
-            .decodeToString()).getJSONArray("data")
+        val days = JSONObject(
+            get("/usersummary-service/v2/dailysummaries?startDate=${today.minusDays(29)}&endDate=$today")
+                .decodeToString(),
+        ).getJSONArray("data")
         val rates = mutableMapOf<LocalDate, Int>()
         for (index in 0 until days.length()) {
             val day = days.getJSONObject(index)

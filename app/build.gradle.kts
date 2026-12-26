@@ -1,5 +1,5 @@
-import java.util.Properties
 import com.android.build.api.variant.FilterConfiguration
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)

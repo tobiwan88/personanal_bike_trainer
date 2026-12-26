@@ -6,3 +6,21 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.room) apply false
 }
+
+val ktlint: Configuration by configurations.creating
+
+dependencies {
+    ktlint(libs.ktlint.cli) {
+        attributes { attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL)) }
+    }
+}
+
+/** The rules are in .editorconfig. */
+fun ktlintTask(name: String, vararg options: String) = tasks.register<JavaExec>(name) {
+    classpath = ktlint
+    mainClass = "com.pinterest.ktlint.Main"
+    args(*options, "**/*.kt", "**/*.kts", "!**/build/**")
+}
+
+ktlintTask("ktlintCheck")
+ktlintTask("ktlintFormat", "--format")
