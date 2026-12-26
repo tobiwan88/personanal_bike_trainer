@@ -2,6 +2,8 @@
 
 Android app that rides workouts and GPX routes on a Bluetooth (FTMS) smart trainer. Local-first: no account, no tracking; the online map, its topo view, Health Connect hints and Garmin Connect imports are opt-in.
 
+<img src="docs/demo.gif" width="360" alt="VeloPace demo with made-up data: home with today's suggestion, workout list, workout ride with interval countdown, route ride with map line, free ride, training plan, progress and settings">
+
 ## Build
 
 Needs JDK 21 and the Android SDK.
