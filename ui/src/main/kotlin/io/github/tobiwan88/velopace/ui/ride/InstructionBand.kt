@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.tobiwan88.velopace.ui.component.DigitFigure
 import io.github.tobiwan88.velopace.ui.component.Figure
 import io.github.tobiwan88.velopace.ui.component.digitFigureHeight
@@ -57,12 +59,16 @@ internal fun InstructionBand(instruction: Instruction, largestDigits: Dp, vertic
                 BandFigure(instruction.right, digitSize, Alignment.End)
             }
             is Instruction.Notice -> Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-                Text(instruction.title, color = Color.Black, style = MaterialTheme.typography.displayMedium, maxLines = 1)
+                val style = MaterialTheme.typography.displayMedium
+                val sizes = TextAutoSize.StepBased(SmallestTitle, style.fontSize)
+                Text(instruction.title, color = Color.Black, style = style, maxLines = 1, autoSize = sizes)
                 Text(instruction.detail, color = Color.Black, style = MaterialTheme.typography.titleLarge)
             }
         }
     }
 }
+
+private val SmallestTitle = 24.sp
 
 @Composable
 private fun BandFigure(figure: Figure, digitSize: Dp, alignment: Alignment.Horizontal) =

@@ -19,20 +19,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.tobiwan88.velopace.ui.R
 
 internal val ButtonShape = RoundedCornerShape(4.dp)
 internal val TouchHeight = 64.dp
+/** Strong enough to find a control on black at arm's length. */
+internal val ControlStroke = 2.dp
 
 /** Narrow, so that labels stay on one line when buttons share a row. */
-private val LabelPadding = PaddingValues(horizontal = 8.dp)
+private val LabelPadding = PaddingValues(horizontal = 4.dp)
 private val SmallestLabel = 14.sp
 
 /** On one line, smaller where the word would not fit: translations are longer. */
 @Composable
-private fun ButtonLabel(label: String) {
+internal fun ButtonLabel(label: String) {
     val style = MaterialTheme.typography.titleLarge
     val sizes = TextAutoSize.StepBased(SmallestLabel, style.fontSize)
     Text(label, style = style, maxLines = 1, softWrap = false, autoSize = sizes)
@@ -60,14 +63,23 @@ internal fun QuietButton(label: String, modifier: Modifier = Modifier, onClick: 
 }
 
 @Composable
-internal fun OutlineButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun OutlineButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    Outlined(label, modifier, 1.dp, onClick)
+
+/** An [OutlineButton] to hit mid-effort. */
+@Composable
+internal fun ControlButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    Outlined(label, modifier, ControlStroke, onClick)
+
+@Composable
+private fun Outlined(label: String, modifier: Modifier, stroke: Dp, onClick: () -> Unit) {
     OutlinedButton(
         onClick,
         modifier.heightIn(min = TouchHeight),
         shape = ButtonShape,
         contentPadding = LabelPadding,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(stroke, MaterialTheme.colorScheme.outline),
     ) { ButtonLabel(label) }
 }
 

@@ -62,7 +62,11 @@
     <string name="pause">Pause</string>
     <string name="resume">Weiter</string>
     <string name="end_ride">Beenden</string>
-    <string name="hold_to_skip">Halten: Skip</string>
+    <string name="hold_to_skip">Halten zum Überspringen</string>
+    <string name="hold">Halten</string>
+    <string name="hold_to_pause">Zum Pausieren halten</string>
+    <string name="hold_to_finish">Halten: Ende</string>
+    <string name="finish_saves">Beenden speichert die Fahrt.</string>
     <string name="erg_off">ERG aus</string>
     <string name="erg_on">ERG an</string>
     <string name="target_erg_off">Ziel, ERG aus</string>

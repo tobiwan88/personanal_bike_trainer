@@ -52,11 +52,18 @@ abstract class ScreenshotTest {
     /** Added to each test's screen, and the folder its pictures go to. */
     protected open val language: String? = null
 
+    /** The system's font size, 1 being its default. */
+    protected open val fontScale = 1f
+
+    /** Checks what a picture alone would not tell. */
+    protected open fun inspect() {}
+
     /** Before the screen is created, or it would start in English. */
     @get:Rule(order = 0)
     val inLanguage = object : ExternalResource() {
         override fun before() {
             language?.let { RuntimeEnvironment.setQualifiers("+$it") }
+            RuntimeEnvironment.setFontScale(fontScale)
         }
     }
 
@@ -139,10 +146,12 @@ abstract class ScreenshotTest {
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
         }
         scrollTo?.let { compose.onNodeWithText(it).performScrollTo() }
-        val folder = listOfNotNull("build/screenshots", language?.substringBefore('-')).joinToString("/")
+        val size = fontScale.takeIf { it != 1f }?.let { "font-${(it * 100).toInt()}" }
+        val folder = listOfNotNull("build/screenshots", language?.substringBefore('-'), size).joinToString("/")
         val file = File("$folder/$name.png").apply { parentFile?.mkdirs() }
         val picture = if (dialog) drawDialog() else compose.onRoot().captureToImage().asAndroidBitmap()
         file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        inspect()
     }
 
     protected fun drawDialog(): Bitmap {

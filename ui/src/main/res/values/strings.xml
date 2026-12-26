@@ -80,6 +80,10 @@
     <string name="resume">Resume</string>
     <string name="end_ride">End ride</string>
     <string name="hold_to_skip">Hold to skip</string>
+    <string name="hold">Hold</string>
+    <string name="hold_to_pause">Hold to pause</string>
+    <string name="hold_to_finish">Hold to finish</string>
+    <string name="finish_saves">Finishing saves the ride.</string>
     <string name="erg_off">ERG off</string>
     <string name="erg_on">ERG on</string>
     <string name="target_erg_off">target, ERG off</string>

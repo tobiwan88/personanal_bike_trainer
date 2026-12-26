@@ -6,11 +6,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.velopace.domain.RideClock
@@ -46,8 +52,11 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w412dp-h892dp-port-xhdpi")
 class RideControlsTest {
+    /** As with animations switched off in the system settings, which must not shorten a hold. */
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createComposeRule(effectContext = object : MotionDurationScale {
+        override val scaleFactor = 0f
+    })
 
     private val used = mutableListOf<String>()
 
@@ -56,14 +65,92 @@ class RideControlsTest {
         showWorkout()
         tap("Lock")
 
-        listOf("Pause", "Hold to skip", "ERG off", "+5 %", "Lock").forEach(::tap)
+        listOf("Pause", "ERG on", "+5 %", "Lock", "Hold to pause").forEach(::tap)
+        compose.onNodeWithContentDescription("Hold to skip").assertExists().performTouchInput { click() }
         tap("Hold to unlock")
         assertEquals(emptyList(), used)
 
         hold("Hold to unlock")
-        listOf("Pause", "ERG off", "+5 %").forEach(::tap)
+        listOf("Pause", "ERG on", "+5 %").forEach(::tap)
 
         assertEquals(listOf("pause", "erg false", "intensity 5"), used)
+    }
+
+    @Test
+    fun `holding pauses a locked ride and unlocks it`() {
+        showWorkout()
+        tap("Lock")
+
+        hold("Hold to pause")
+
+        assertEquals(listOf("pause"), used)
+        compose.onNodeWithText("Hold to unlock").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a paused ride that is locked only offers to unlock`() {
+        showWorkout(riding.copy(isPaused = true))
+        tap("Lock")
+
+        compose.onNodeWithText("Hold to pause").assertDoesNotExist()
+        compose.onNodeWithText("Hold to unlock").assertExists()
+    }
+
+    @Test
+    fun `a ride is finished by holding, never by a tap`() {
+        showWorkout(riding.copy(isPaused = true))
+        compose.onNodeWithText("Finishing saves the ride.").assertExists()
+
+        tap("Hold to finish")
+        assertEquals(emptyList(), used)
+        hold("Hold to finish")
+
+        assertEquals(listOf("finish"), used)
+    }
+
+    @Test
+    fun `an accessibility service finishes a ride with its click`() {
+        showWorkout(riding.copy(isPaused = true))
+
+        compose.onNodeWithText("Hold to finish").performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(listOf("finish"), used)
+    }
+
+    @Test
+    fun `a ride nobody has pedalled is not said to be saved`() {
+        showWorkout(RideClock(Duration.ZERO, isPaused = true))
+
+        compose.onNodeWithText("Finishing saves the ride.").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the ERG switch turns off at once, but not on again with a double tap`() {
+        var isErgOn by mutableStateOf(true)
+        compose.setContent {
+            VeloPaceTheme {
+                WorkoutRideScreen(
+                    WorkoutRideState(WorkoutPlayback(steady, clock = riding), ftpWatts = 250, LoadState.PowerHold(225), isErgOn),
+                    TrainerLink.READY,
+                    TrainerTelemetry(),
+                    RideActions({}, {}, {}),
+                    WorkoutActions({}, {}, { isErgOn = it }),
+                )
+            }
+        }
+        compose.onNodeWithText("ERG on").assertIsOn()
+        compose.mainClock.autoAdvance = false
+
+        compose.onNodeWithText("ERG on").performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("ERG off").assertIsOff().performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("ERG off").assertIsOff()
+
+        compose.mainClock.advanceTimeBy(600)
+        compose.onNodeWithText("ERG off").performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("ERG on").assertIsOn()
     }
 
     @Test
@@ -139,18 +226,19 @@ class RideControlsTest {
         compose.onNodeWithText("2D").assertExists()
     }
 
-    private fun showWorkout() = compose.setContent {
-        val workout = Workout("steady", listOf(WorkoutStep(10.minutes, FtpPercent(90.0))))
+    private fun showWorkout(clock: RideClock = riding) = compose.setContent {
         VeloPaceTheme {
             WorkoutRideScreen(
-                WorkoutRideState(WorkoutPlayback(workout, clock = riding), ftpWatts = 250, LoadState.PowerHold(225)),
+                WorkoutRideState(WorkoutPlayback(steady, clock = clock), ftpWatts = 250, LoadState.PowerHold(225)),
                 TrainerLink.READY,
                 TrainerTelemetry(),
-                RideActions({ used += "pause" }, {}, {}),
+                RideActions({ used += "pause" }, {}, { used += "finish" }),
                 WorkoutActions({ used += "skip" }, { used += "intensity $it" }, { used += "erg $it" }),
             )
         }
     }
+
+    private val steady = Workout("steady", listOf(WorkoutStep(10.minutes, FtpPercent(90.0))))
 
     private fun tap(label: String) {
         compose.onNodeWithText(label).performTouchInput { click() }

@@ -59,6 +59,7 @@ fun RouteRideScreen(
         planWeight = 2f,
         plan = { area -> RouteView(ride, map, tilt, area) },
         note = trainerNote(capabilities),
+        pause = actions.pause.takeUnless { ride.clock.isPaused },
     ) { arrangement ->
         if (capabilities.roadGrade) {
             AdjustRow(

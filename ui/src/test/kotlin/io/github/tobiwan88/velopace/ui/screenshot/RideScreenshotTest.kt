@@ -1,6 +1,13 @@
 package io.github.tobiwan88.velopace.ui.screenshot
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.velopace.domain.RideClock
 import io.github.tobiwan88.velopace.domain.StepTarget.FreeRide
 import io.github.tobiwan88.velopace.domain.TrainerCapabilities
@@ -24,6 +31,7 @@ import io.github.tobiwan88.velopace.workout.WorkoutRideState
 import io.github.tobiwan88.velopace.ui.R
 import org.robolectric.annotation.Config
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -32,6 +40,32 @@ open class RideScreenshotTest : ScreenshotTest() {
     private val riding = TrainerTelemetry(powerWatts = 273, cadenceRpm = 92.0, heartRateBpm = 167)
 
     private val rideActions = RideActions({}, {}, {})
+
+    /** No label may be cut off and no control squeezed, whatever the language and font size. */
+    override fun inspect() {
+        // The map's own view switch is a small overlay, not a control of the ride.
+        val mapViews = listOf(text(R.string.view_tilted), "2D")
+        val roles = SemanticsMatcher("is a control") {
+            it.config.getOrNull(SemanticsProperties.Role) in listOf(Role.Button, Role.Switch) &&
+                it.config.getOrNull(SemanticsProperties.Text)?.none { text -> text.text in mapViews } != false
+        }
+        val smallest = with(compose.density) { 64.dp.roundToPx() }
+        val squeezed = compose.onAllNodes(roles).fetchSemanticsNodes().filter { it.size.height < smallest }
+        assertEquals(emptyList(), squeezed.map { "${it.config} ${it.size}" }, "controls under 64 dp")
+
+        val texts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+        val cut = texts.fetchSemanticsNodes().mapNotNull { node ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            layouts.firstOrNull()?.takeIf { it.isCut() }?.layoutInput?.text?.text
+        }
+        assertEquals(emptyList<String>(), cut, "cut off labels")
+    }
+
+    /** Not by didOverflowWidth: it compares with the width offered, not with the width taken. */
+    private fun TextLayoutResult.isCut() = didOverflowHeight ||
+        getLineEnd(lineCount - 1) < layoutInput.text.length ||
+        (0 until lineCount).any { isLineEllipsized(it) || getLineRight(it) - getLineLeft(it) > size.width + 1 }
 
     @Test fun workoutRide() = capture("ride-workout") { WorkoutRide(LoadState.PowerHold(275)) }
 
@@ -296,4 +330,22 @@ open class RideScreenshotTest : ScreenshotTest() {
 /** The same screens in German, where words are longer. */
 class GermanRideScreenshotTest : RideScreenshotTest() {
     override val language = GERMAN
+}
+
+class LargeTextRideScreenshotTest : RideScreenshotTest() {
+    override val fontScale = 1.3f
+}
+
+class HugeTextRideScreenshotTest : RideScreenshotTest() {
+    override val fontScale = 2f
+}
+
+class GermanLargeTextRideScreenshotTest : RideScreenshotTest() {
+    override val language = GERMAN
+    override val fontScale = 1.3f
+}
+
+class GermanHugeTextRideScreenshotTest : RideScreenshotTest() {
+    override val language = GERMAN
+    override val fontScale = 2f
 }

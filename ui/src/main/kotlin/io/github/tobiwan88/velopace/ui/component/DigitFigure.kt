@@ -71,13 +71,23 @@ internal fun DigitFigure(
 }
 
 /** The largest digits that fit [characters] into the given space, label included. */
+@Composable
 internal fun digitSizeFor(characters: Int, width: Dp, height: Dp = Dp.Infinity): Dp =
-    minOf((height - DigitLabelHeight) / DIGIT_HEIGHT, width / (characters * DIGIT_WIDTH))
+    minOf((height - digitLabelHeight()) / DIGIT_HEIGHT, width / (characters * DIGIT_WIDTH)).coerceAtLeast(SmallestDigits)
 
-internal fun digitFigureHeight(digitSize: Dp): Dp = digitSize * DIGIT_HEIGHT + DigitLabelHeight
+@Composable
+internal fun digitFigureHeight(digitSize: Dp): Dp = digitSize * DIGIT_HEIGHT + digitLabelHeight()
+
+/** Grows with the rider's font size, as the label does. */
+@Composable
+private fun digitLabelHeight(): Dp {
+    val line = MaterialTheme.typography.titleMedium.lineHeight
+    return with(LocalDensity.current) { line.toDp() } + LabelGap + LabelRoom
+}
 
 private const val DIGIT_WIDTH = 0.52f
 private const val DIGIT_HEIGHT = 0.72f
 private val LabelGap = 6.dp
 private val AlertMargin = 8.dp
-private val DigitLabelHeight = 32.dp
+private val LabelRoom = 3.dp
+private val SmallestDigits = 16.dp

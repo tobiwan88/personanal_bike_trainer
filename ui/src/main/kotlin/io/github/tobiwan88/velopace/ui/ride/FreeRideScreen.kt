@@ -1,15 +1,15 @@
 package io.github.tobiwan88.velopace.ui.ride
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.TrainerTelemetry
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.component.ChoiceRow
+import io.github.tobiwan88.velopace.ui.component.ControlStroke
 import io.github.tobiwan88.velopace.ui.component.Figure
 import io.github.tobiwan88.velopace.ui.component.TouchHeight
 import io.github.tobiwan88.velopace.ui.component.toClock
@@ -45,19 +45,20 @@ fun FreeRideScreen(
             cadenceFigure(telemetry).copy(isAlert = isSpinningUp),
             heartRateFigure(telemetry),
         ),
-        plan = { area ->
-            PlanLine(stringResource(R.string.free_ride), ride.clock.ridden.toClock())
-            Box(area, Alignment.BottomStart) {
-                if (!capabilities.targetPower || !capabilities.roadGrade) return@Box
-                val modes = listOf(
-                    FreeRideMode.GRADE to stringResource(R.string.grade),
-                    FreeRideMode.POWER to stringResource(R.string.fixed_watts),
-                )
-                ChoiceRow(modes, ride.mode, freeRideActions.select, TouchHeight)
-            }
-        },
+        plan = { PlanLine(stringResource(R.string.free_ride), ride.clock.ridden.toClock()) },
+        planWeight = 0.6f,
         note = trainerNote(capabilities),
+        pause = actions.pause.takeUnless { ride.clock.isPaused },
     ) { arrangement ->
+        // With the controls and not in the plan's flexible space, which would squeeze it on small phones.
+        if (capabilities.targetPower && capabilities.roadGrade) {
+            val modes = listOf(
+                FreeRideMode.GRADE to stringResource(R.string.grade),
+                FreeRideMode.POWER to stringResource(R.string.fixed_watts),
+            )
+            val border = BorderStroke(ControlStroke, MaterialTheme.colorScheme.outline)
+            ChoiceRow(modes, ride.mode, freeRideActions.select, TouchHeight, border)
+        }
         if (!capabilities.isDisplayOnly) {
             AdjustRow(
                 stringResource(if (isGrade) R.string.less_grade else R.string.less_watts),

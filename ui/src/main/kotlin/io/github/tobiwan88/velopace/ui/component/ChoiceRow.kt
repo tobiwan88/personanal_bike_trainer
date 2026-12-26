@@ -1,5 +1,6 @@
 package io.github.tobiwan88.velopace.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,7 +19,13 @@ import androidx.compose.ui.unit.dp
 
 /** One of a few [choices] as equally wide buttons. */
 @Composable
-internal fun <T> ChoiceRow(choices: List<Pair<T, String>>, selected: T?, select: (T) -> Unit, height: Dp = 48.dp) {
+internal fun <T> ChoiceRow(
+    choices: List<Pair<T, String>>,
+    selected: T?,
+    select: (T) -> Unit,
+    height: Dp = 48.dp,
+    unselectedBorder: BorderStroke? = null,
+) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         choices.forEach { (value, label) ->
             val isSelected = value == selected
@@ -27,6 +34,7 @@ internal fun <T> ChoiceRow(choices: List<Pair<T, String>>, selected: T?, select:
                 { select(value) },
                 Modifier.weight(1f).heightIn(min = height).semantics { this.selected = isSelected },
                 shape = ButtonShape,
+                border = unselectedBorder.takeUnless { isSelected },
                 contentPadding = PaddingValues(horizontal = 4.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isSelected) colors.primary else colors.surfaceContainer,

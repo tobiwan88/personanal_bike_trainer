@@ -1,20 +1,38 @@
 package io.github.tobiwan88.velopace.ui.ride
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.TrainerLoad
 import io.github.tobiwan88.velopace.domain.TrainerTelemetry
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.chart.WorkoutProfile
+import io.github.tobiwan88.velopace.ui.component.ButtonShape
+import io.github.tobiwan88.velopace.ui.component.ControlStroke
 import io.github.tobiwan88.velopace.ui.component.Figure
 import io.github.tobiwan88.velopace.ui.component.HoldButton
+import io.github.tobiwan88.velopace.ui.component.LineIcon
 import io.github.tobiwan88.velopace.ui.component.NO_VALUE
-import io.github.tobiwan88.velopace.ui.component.PrimaryButton
-import io.github.tobiwan88.velopace.ui.component.QuietButton
+import io.github.tobiwan88.velopace.ui.component.TouchHeight
+import io.github.tobiwan88.velopace.ui.component.WrappingRow
 import io.github.tobiwan88.velopace.ui.component.describe
 import io.github.tobiwan88.velopace.ui.component.toClock
 import io.github.tobiwan88.velopace.ui.theme.TrainingZone
@@ -58,13 +76,12 @@ fun WorkoutRideScreen(
             WorkoutProfile(playback.workout, chart, playback.position)
         },
         note = trainerNote(capabilities),
+        pause = actions.pause.takeUnless { playback.clock.isPaused },
     ) { arrangement ->
         val erg: @Composable RowScope.() -> Unit = {
-            if (capabilities.targetPower) ErgButton(ride.isErgOn, workoutActions.setErg)
+            if (capabilities.targetPower) ErgSwitch(ride.isErgOn, workoutActions.setErg)
         }
-        val lock: @Composable RowScope.() -> Unit = {
-            QuietButton(stringResource(R.string.lock), Modifier.weight(1f), arrangement.lock)
-        }
+        val lock: @Composable RowScope.() -> Unit = { LockButton(arrangement.lock) }
         AdjustRow(
             stringResource(R.string.less),
             stringResource(R.string.more),
@@ -83,22 +100,43 @@ fun WorkoutRideScreen(
             HaltedControls(playback.clock, actions) { if (arrangement.isLandscape) erg() }
         } else {
             ControlRow {
-                QuietButton(stringResource(R.string.pause), Modifier.weight(PRIMARY_WEIGHT), actions.pause)
+                PauseButton(actions.pause)
                 if (arrangement.isLandscape) erg()
-                HoldButton(stringResource(R.string.hold_to_skip), Modifier.weight(1f), workoutActions.skipStep)
+                SkipButton(workoutActions.skipStep)
             }
         }
     }
 }
 
+/** Says how ERG stands, and the switch beside it says that a tap changes that. */
 @Composable
-private fun RowScope.ErgButton(isOn: Boolean, setErg: (Boolean) -> Unit) {
-    if (isOn) {
-        QuietButton(stringResource(R.string.erg_off), Modifier.weight(1f)) { setErg(false) }
-    } else {
-        // Only switching back on is guarded: getting relief must never need a second try.
-        val isArmed = isPastDoubleTap()
-        PrimaryButton(stringResource(R.string.erg_on), Modifier.weight(1f)) { if (isArmed) setErg(true) }
+private fun RowScope.ErgSwitch(isOn: Boolean, setErg: (Boolean) -> Unit) {
+    // Only switching back on is guarded: getting relief must never need a second try.
+    val isArmed = key(isOn) { isPastDoubleTap() }
+    val colors = MaterialTheme.colorScheme
+    WrappingRow(
+        Modifier
+            .weight(1f)
+            .heightIn(min = TouchHeight)
+            .clip(ButtonShape)
+            .border(ControlStroke, colors.outline, ButtonShape)
+            .toggleable(isOn, role = Role.Switch) { if (!it || isArmed) setErg(it) }
+            .padding(4.dp),
+    ) {
+        Text(stringResource(if (isOn) R.string.erg_on else R.string.erg_off), style = MaterialTheme.typography.titleLarge)
+        val track = SwitchDefaults.colors(uncheckedTrackColor = colors.background)
+        Switch(checked = isOn, onCheckedChange = null, colors = track)
+    }
+}
+
+@Composable
+private fun RowScope.SkipButton(skip: () -> Unit) {
+    val description = stringResource(R.string.hold_to_skip)
+    HoldButton(Modifier.weight(1f).semantics { contentDescription = description }, skip) {
+        WrappingRow(Modifier.clearAndSetSemantics {}) {
+            LineIcon(R.drawable.ic_skip)
+            Text(stringResource(R.string.hold), style = MaterialTheme.typography.titleLarge)
+        }
     }
 }
 

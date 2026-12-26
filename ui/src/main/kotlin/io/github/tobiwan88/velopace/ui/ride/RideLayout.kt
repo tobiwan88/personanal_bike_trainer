@@ -1,19 +1,21 @@
 package io.github.tobiwan88.velopace.ui.ride
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -21,29 +23,22 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import io.github.tobiwan88.velopace.domain.RideClock
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.component.DigitFigure
 import io.github.tobiwan88.velopace.ui.component.Figure
-import io.github.tobiwan88.velopace.ui.component.HoldButton
-import io.github.tobiwan88.velopace.ui.component.OutlineButton
-import io.github.tobiwan88.velopace.ui.component.PrimaryButton
-import io.github.tobiwan88.velopace.ui.component.QuietButton
 import io.github.tobiwan88.velopace.ui.component.digitSizeFor
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 
 class RideArrangement(val isLandscape: Boolean, val lock: () -> Unit)
 
@@ -59,8 +54,9 @@ internal fun RideLayout(
     plan: @Composable ColumnScope.(chart: Modifier) -> Unit,
     planWeight: Float = 1.15f,
     note: String? = null,
+    pause: (() -> Unit)?,
     controls: @Composable ColumnScope.(RideArrangement) -> Unit,
-) = BoxWithConstraints(Modifier.fillMaxSize()) {
+) = FittingBox {
     val isLandscape = maxWidth > maxHeight
     val largestBandDigits = when {
         isLandscape -> 64.dp
@@ -87,12 +83,13 @@ internal fun RideLayout(
         }
     }
     val controlArea: @Composable () -> Unit = {
-        Box {
+        // Room for both hold buttons, also where the controls are a single row.
+        Box(if (isLocked && pause != null) Modifier.heightIn(min = LockCoverHeight) else Modifier) {
             Column(verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp)) {
                 note?.let { TrainerNote(it) }
                 controls(RideArrangement(isLandscape) { isLocked = true })
             }
-            if (isLocked) LockCover(Modifier.matchParentSize()) { isLocked = false }
+            if (isLocked) LockCover(Modifier.matchParentSize(), pause) { isLocked = false }
         }
     }
 
@@ -116,23 +113,28 @@ internal fun RideLayout(
     }
 }
 
+/**
+ * The ride screen does not scroll and its text is large to begin with, so the system's font size
+ * counts only as far as the numbers and controls still fit.
+ */
+@Composable
+private fun FittingBox(content: @Composable BoxWithConstraintsScope.() -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val density = LocalDensity.current
+    val largest = when {
+        maxHeight >= TALL_SCREEN -> 1.5f
+        maxHeight >= LOW_SCREEN -> 1.3f
+        else -> 1f
+    }
+    val used = if (density.fontScale > largest) Density(density.density, largest) else density
+    CompositionLocalProvider(LocalDensity provides used) { content() }
+}
+
+private val TALL_SCREEN = 800.dp
+private val LOW_SCREEN = 400.dp
+
 @Composable
 private fun TrainerNote(text: String) =
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-
-/** Hides the controls behind the one that has to be held to get them back. */
-@Composable
-private fun LockCover(modifier: Modifier, unlock: () -> Unit) = Box(modifier, Alignment.BottomCenter) {
-    // A sibling, not the parent: consuming the button's moves would cancel the hold.
-    Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background).blockTouches())
-    HoldButton(stringResource(R.string.hold_to_unlock), Modifier.fillMaxWidth(), unlock)
-}
-
-private fun Modifier.blockTouches() = pointerInput(Unit) {
-    awaitPointerEventScope {
-        while (true) awaitPointerEvent().changes.forEach { it.consume() }
-    }
-}
 
 /** Reserves room for [digits] so that the size stays the same while the value changes. */
 @Composable
@@ -146,73 +148,14 @@ private fun List<Figure>.digits() = maxOf(LIVE_DIGITS, maxOf { it.value.length }
 
 private const val LIVE_DIGITS = 3
 
-/** The line above the chart: what comes next and how much is left. */
+/** The line above the chart: what comes next, then how much is left, on its own line where both do not fit. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PlanLine(text: String, remaining: String) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-    Text(text, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge)
+internal fun PlanLine(text: String, remaining: String) = FlowRow(
+    Modifier.fillMaxWidth(),
+    Arrangement.SpaceBetween,
+) {
+    // Two lines, for a long route name of the rider's own.
+    Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge)
     Text(remaining, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleLarge)
 }
-
-@Composable
-internal fun ControlRow(content: @Composable RowScope.() -> Unit) = Row(
-    Modifier.fillMaxWidth(),
-    Arrangement.spacedBy(12.dp),
-    Alignment.CenterVertically,
-    content,
-)
-
-/** Less and more around the current value. */
-@Composable
-internal fun AdjustRow(
-    lessLabel: String,
-    moreLabel: String,
-    value: String,
-    label: String,
-    adjust: (direction: Int) -> Unit,
-    extra: @Composable RowScope.() -> Unit = {},
-) = ControlRow {
-    QuietButton(lessLabel, Modifier.weight(1f)) { adjust(-1) }
-    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.headlineSmall)
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-    }
-    QuietButton(moreLabel, Modifier.weight(1f)) { adjust(1) }
-    extra()
-}
-
-@Composable
-internal fun HaltedControls(clock: RideClock, actions: RideActions, extra: @Composable RowScope.() -> Unit = {}) {
-    val isArmed = isPastDoubleTap()
-    ControlRow {
-        if (clock.isPaused) {
-            PrimaryButton(stringResource(R.string.resume), Modifier.weight(PRIMARY_WEIGHT)) { if (isArmed) actions.resume() }
-        } else {
-            QuietButton(stringResource(R.string.pause), Modifier.weight(PRIMARY_WEIGHT), actions.pause)
-        }
-        extra()
-        OutlineButton(stringResource(R.string.end_ride), Modifier.weight(1f)) { if (isArmed) actions.end() }
-    }
-}
-
-/** For the controls of a ride without a plan. */
-@Composable
-internal fun PauseAndLock(pause: () -> Unit, lock: () -> Unit) = ControlRow {
-    QuietButton(stringResource(R.string.pause), Modifier.weight(PRIMARY_WEIGHT), pause)
-    QuietButton(stringResource(R.string.lock), Modifier.weight(1f), lock)
-}
-
-/** False at first: a wet double tap must not also hit the button that replaces the tapped one. */
-@Composable
-internal fun isPastDoubleTap(): Boolean {
-    var isPast by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(DOUBLE_TAP_GUARD)
-        isPast = true
-    }
-    return isPast
-}
-
-/** Shares of the control row, so that Pause and Resume stay in the same place. */
-internal const val PRIMARY_WEIGHT = 1.6f
-
-private val DOUBLE_TAP_GUARD = 500.milliseconds
