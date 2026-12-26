@@ -485,7 +485,7 @@
     <string name="analysis_older_rides">Ältere Fahrten zeigen</string>
     <string name="analysis_include_heart_rate">Herzfrequenz mitgeben</string>
     <string name="analysis_in_file">In der Datei</string>
-    <string name="analysis_in_file_rides">Je Fahrt: Datum, Art der Fahrt, Dauer, FTP, Kennzahlen, Workout-Ergebnis, deine Anstrengung, ob es ein FTP-Test, importiert oder simuliert war, und die App-Version.</string>
+    <string name="analysis_in_file_rides">Je Fahrt: Datum, Art der Fahrt, Dauer, FTP, Kennzahlen, Workout-Ergebnis, deine Anstrengung, ob es ein FTP-Test, importiert oder simuliert war, die App-Version der Aufzeichnung und was während der Fahrt geschah: abgebrochene und wiederhergestellte Verbindungen und warum, Pausen, Workout-Schritte mit ihren Zielen, übersprungene Schritte, ERG- und Intensitätsänderungen.</string>
     <string name="analysis_in_file_samples">Sekunde für Sekunde: Leistung, Zielleistung, Trittfrequenz, Herzfrequenz und Tempo.</string>
     <string name="analysis_in_file_samples_without_heart_rate">Sekunde für Sekunde: Leistung, Zielleistung, Trittfrequenz und Tempo. Keine Herzfrequenz.</string>
     <string name="analysis_not_in_file">Nicht in der Datei</string>

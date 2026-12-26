@@ -4,6 +4,8 @@ import android.net.Uri
 import io.github.tobiwan88.velopace.VeloPaceApplication
 import io.github.tobiwan88.velopace.device.DevicePreferences
 import io.github.tobiwan88.velopace.domain.Condition
+import io.github.tobiwan88.velopace.domain.RideEvent
+import io.github.tobiwan88.velopace.domain.RideEventType
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.Route
@@ -30,7 +32,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.runner.RunWith
@@ -101,6 +105,28 @@ class AnalysisExportTest {
         weightKg = 83.7,
     )
 
+    private fun happened(sessionId: Long, daysAgo: Long) = runBlocking {
+        fun at(second: Int) = startOf(daysAgo) + second * 1000
+        listOf(
+            RideEvent(
+                RideEventType.STEP_STARTED, at(0), Duration.ZERO,
+                step = 1, targetStartPercent = 95.0, targetEndPercent = 95.0, intensityPercent = 100,
+            ),
+            RideEvent(RideEventType.STRAP_LOST, at(12), 11.seconds, reason = "Link lost with status 8"),
+            RideEvent(RideEventType.STRAP_BACK, at(15), 14.seconds),
+            RideEvent(RideEventType.TRAINER_LOST, at(20), 19.seconds, reason = "Control was lost"),
+            RideEvent(RideEventType.NOT_ENDED_CLEANLY, at(40)),
+        ).forEach { sessions.record(sessionId, it) }
+    }
+
+    private fun Archive.events(ride: Int): List<Map<String, Any>> {
+        val events = rides[ride].getJSONArray("events")
+        return List(events.length()) { index ->
+            val event = events.getJSONObject(index)
+            event.keys().asSequence().associateWith(event::get)
+        }
+    }
+
     private fun withoutDistance(sample: RideSample) = sample.copy(distanceMeters = null, gradePercent = null)
 
     /** One ride of each kind, with everything around it that must stay on the phone. */
@@ -117,8 +143,10 @@ class AnalysisExportTest {
         val workout = Workout("Secret Workout Name", listOf(WorkoutStep(5.minutes, FtpPercent(95.0))))
         val workoutId = database.workouts().add(workout, startOf(9))
 
-        val workoutRide = ride(session(5, workout.name).copy(workoutId = workoutId, effort = 7), change = ::withoutDistance)
+        val recorded = session(5, workout.name).copy(workoutId = workoutId, effort = 7, appVersion = "1.2.3")
+        val workoutRide = ride(recorded, change = ::withoutDistance)
         sessions.saveOutcome(WorkoutOutcomeEntity(workoutRide, 95, 300_000, 280_000, 20_000, 5))
+        happened(workoutRide, 5)
         ride(session(4, route.name).copy(routeId = routeId))
         ride(session(3, FreeRide.TITLE).copy(simulated = true))
         ride(session(2, "FTP ramp test").copy(ftpTest = "RAMP"), change = ::withoutDistance)
@@ -147,11 +175,13 @@ class AnalysisExportTest {
 
         val archive = export(AnalysisSelection.LastWeeks(4))
 
-        assertEquals(setOf("schemaVersion", "heartRateIncluded", "rides"), archive.overview.keys().asSequence().toSet())
-        assertEquals(1, archive.overview.getInt("schemaVersion"))
+        val overview = setOf("schemaVersion", "appVersion", "heartRateIncluded", "rides")
+        assertEquals(overview, archive.overview.keys().asSequence().toSet())
+        assertEquals(2, archive.overview.getInt("schemaVersion"))
+        assertEquals("9.8.7", archive.overview.getString("appVersion"))
         val fields = setOf(
             "id", "date", "type", "durationSeconds", "ftpWatts", "keyFigures", "workoutOutcome", "effort",
-            "ftpTest", "imported", "simulated", "appVersion", "samples",
+            "ftpTest", "imported", "simulated", "appVersion", "events", "samples",
         )
         val figures = setOf(
             "averagePowerWatts", "weightedPowerWatts", "maxPowerWatts", "workKilojoules", "trainingLoad",
@@ -191,13 +221,39 @@ class AnalysisExportTest {
         assertEquals(39, workout.getInt("durationSeconds"))
         assertEquals(250, workout.getInt("ftpWatts"))
         assertEquals(7, workout.getInt("effort"))
-        assertEquals("9.8.7", workout.getString("appVersion"))
+        assertEquals("1.2.3", workout.getString("appVersion"))
+        assertTrue(rides[1].isNull("appVersion"))
+        assertEquals(0, rides[1].getJSONArray("events").length())
         assertEquals(280, workout.getJSONObject("workoutOutcome").getInt("hardRiddenSeconds"))
         assertEquals(210, workout.getJSONObject("keyFigures").getInt("averagePowerWatts"))
         assertTrue(rides[1].isNull("workoutOutcome"))
         assertTrue(rides[1].isNull("effort"))
         assertEquals("ramp", rides[3].getString("ftpTest"))
         assertTrue(rides[0].isNull("ftpTest"))
+    }
+
+    @Test
+    fun `events are placed in the ride and hold only what applies to them`() {
+        rideEverything()
+
+        val events = export(AnalysisSelection.LastWeeks(4)).events(ride = 0)
+
+        assertEquals(
+            listOf("step_started", "strap_lost", "strap_back", "trainer_lost", "not_ended_cleanly"),
+            events.map { it["type"] },
+        )
+        assertEquals(
+            setOf(
+                "second", "riddenSeconds", "type", "step", "targetStartPercent", "targetEndPercent",
+                "intensityPercent",
+            ),
+            events[0].keys,
+        )
+        assertEquals(setOf("second", "riddenSeconds", "type", "reason"), events[3].keys)
+        assertEquals("20", events[3]["second"].toString())
+        assertEquals("19", events[3]["riddenSeconds"].toString())
+        assertEquals("Control was lost", events[3]["reason"])
+        assertEquals(JSONObject.NULL, events[4]["riddenSeconds"])
     }
 
     @Test
@@ -217,6 +273,11 @@ class AnalysisExportTest {
         val written = archive.files.values.joinToString().replace("heartRateIncluded", "")
         assertFalse("157" in written)
         assertFalse(written.contains("heart", ignoreCase = true))
+        assertFalse(written.contains("strap", ignoreCase = true))
+        assertEquals(
+            listOf("step_started", "trainer_lost", "not_ended_cleanly"),
+            archive.events(ride = 0).map { it["type"] },
+        )
         assertEquals(
             "second,power_watts,target_power_watts,cadence_rpm,speed_kph\n1,210,220,88.3,31.5",
             archive.files.getValue("ride-1.csv").lineSequence().take(2).joinToString("\n"),

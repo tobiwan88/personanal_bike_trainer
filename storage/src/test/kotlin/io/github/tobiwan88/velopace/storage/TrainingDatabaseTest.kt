@@ -6,6 +6,8 @@ import io.github.tobiwan88.velopace.domain.Comeback
 import io.github.tobiwan88.velopace.domain.Condition
 import io.github.tobiwan88.velopace.domain.FtpChange
 import io.github.tobiwan88.velopace.domain.ProposalKind
+import io.github.tobiwan88.velopace.domain.RideEvent
+import io.github.tobiwan88.velopace.domain.RideEventType
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.Route
@@ -27,6 +29,8 @@ import io.github.tobiwan88.velopace.storage.session.AddedRide
 import io.github.tobiwan88.velopace.storage.session.observeBestWatts
 import io.github.tobiwan88.velopace.storage.session.observeRecords
 import io.github.tobiwan88.velopace.storage.session.profilePercents
+import io.github.tobiwan88.velopace.storage.session.record
+import io.github.tobiwan88.velopace.storage.session.recordedEvents
 import io.github.tobiwan88.velopace.storage.session.summarizeFinishedRides
 import io.github.tobiwan88.velopace.storage.session.toEntity
 import io.github.tobiwan88.velopace.storage.settings.CheckInEntity
@@ -89,6 +93,51 @@ class TrainingDatabaseTest {
         database.sessions().delete(sessionId)
 
         assertEquals(emptyList(), database.sessions().samples(sessionId))
+    }
+
+    @Test
+    fun `deleting a session deletes its events`() = runBlocking {
+        val sessionId = database.sessions().insert(session())
+        database.sessions().record(sessionId, RideEvent(RideEventType.PAUSED, recordedAtMs = 1_000))
+
+        database.sessions().delete(sessionId)
+
+        assertEquals(emptyList(), database.sessions().recordedEvents(sessionId))
+    }
+
+    @Test
+    fun `events come back as they were recorded, in their order`() = runBlocking {
+        val sessionId = database.sessions().insert(session())
+        val events = listOf(
+            RideEvent(
+                RideEventType.STEP_STARTED, 2_000, 1.seconds,
+                step = 2, targetStartPercent = 60.0, targetEndPercent = 75.0, intensityPercent = 95,
+            ),
+            RideEvent(RideEventType.TRAINER_LOST, 1_000, 1.seconds, reason = "Link lost with status 8"),
+        )
+
+        events.forEach { database.sessions().record(sessionId, it) }
+
+        assertEquals(events, database.sessions().recordedEvents(sessionId))
+    }
+
+    @Test
+    fun `a recovered ride notes that it was not ended cleanly`() = runBlocking {
+        val interrupted = database.sessions().insert(session())
+        val empty = database.sessions().insert(session())
+        val ended = database.sessions().insert(session().copy(endedAtMs = 1_000))
+        database.sessions().insert(sample(interrupted))
+
+        database.sessions().recoverOpenSessions()
+        database.sessions().recoverOpenSessions()
+
+        assertEquals(1_000, database.sessions().find(interrupted)?.endedAtMs)
+        assertEquals(
+            listOf(RideEvent(RideEventType.NOT_ENDED_CLEANLY, recordedAtMs = 1_000)),
+            database.sessions().recordedEvents(interrupted),
+        )
+        assertEquals(emptyList(), database.sessions().recordedEvents(ended))
+        assertNull(database.sessions().find(empty))
     }
 
     @Test

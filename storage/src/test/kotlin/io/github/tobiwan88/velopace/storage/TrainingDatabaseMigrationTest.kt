@@ -4,6 +4,8 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import io.github.tobiwan88.velopace.domain.Adaptation
 import io.github.tobiwan88.velopace.domain.FtpChange
+import io.github.tobiwan88.velopace.domain.RideEvent
+import io.github.tobiwan88.velopace.domain.RideEventType
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.StepTarget
 import io.github.tobiwan88.velopace.domain.TrainingGoal
@@ -15,6 +17,8 @@ import io.github.tobiwan88.velopace.storage.plan.observePlan
 import io.github.tobiwan88.velopace.storage.plan.savePlan
 import io.github.tobiwan88.velopace.storage.route.add
 import io.github.tobiwan88.velopace.storage.session.observeBestWatts
+import io.github.tobiwan88.velopace.storage.session.record
+import io.github.tobiwan88.velopace.storage.session.recordedEvents
 import io.github.tobiwan88.velopace.storage.session.summarizeFinishedRides
 import io.github.tobiwan88.velopace.storage.settings.RiderSettingsEntity
 import io.github.tobiwan88.velopace.storage.settings.observeFtpHistory
@@ -217,10 +221,32 @@ class TrainingDatabaseMigrationTest {
         assertEquals(false, settings?.topoMap)
     }
 
+    @Test
+    fun `a database from before the ride events keeps its rides without any`() = runBlocking {
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, topoMap = true), epochDay = 0)
+        val sessionId = database.sessions().insert(session().copy(endedAtMs = 599_000))
+        database.sessions().insert(sample(sessionId))
+        database.close()
+        downgrade(version = 13, VERSION_13_HASH)
+
+        database = TrainingDatabase.open(context)
+
+        assertNull(database.sessions().find(sessionId)?.appVersion)
+        assertEquals(1, database.sessions().samples(sessionId).size)
+        assertEquals(emptyList(), database.sessions().recordedEvents(sessionId))
+        assertEquals(true, database.riderSettings().observe().first()?.topoMap)
+
+        database.sessions().record(sessionId, RideEvent(RideEventType.PAUSED, recordedAtMs = 1_000))
+
+        assertEquals(1, database.sessions().recordedEvents(sessionId).size)
+    }
+
     private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.execSQL("ALTER TABLE rider_settings DROP COLUMN topo_map")
+            it.execSQL("DROP TABLE ride_events")
+            it.execSQL("ALTER TABLE sessions DROP COLUMN app_version")
+            if (version < 13) it.execSQL("ALTER TABLE rider_settings DROP COLUMN topo_map")
             if (version < 12) it.execSQL("ALTER TABLE workouts DROP COLUMN folder")
             if (version < 11) COMFORT_COLUMNS.forEach { column -> it.execSQL("ALTER TABLE rider_settings DROP COLUMN $column") }
             if (version < 10) it.execSQL("ALTER TABLE sessions DROP COLUMN simulated")
@@ -245,6 +271,7 @@ private const val VERSION_9_HASH = "2dfe531d8ea835aa17d87155f8159953"
 private const val VERSION_10_HASH = "3fe3251be341d2d6590736f8efb978dd"
 private const val VERSION_11_HASH = "bd712d6dc6911bdb13a970de825c76c2"
 private const val VERSION_12_HASH = "96b99abfd4e31e670c5f84c1f5107f6f"
+private const val VERSION_13_HASH = "4faf354bd820e9584f4bfdd79a421cf6"
 private val COMFORT_COLUMNS =
     listOf("drink_reminder_minutes", "fan_reminder", "reminder_sounds", "max_heart_rate", "birth_year")
 private val TABLES_SINCE_8 = listOf("workout_outcomes", "adaptation", "answered_proposals")

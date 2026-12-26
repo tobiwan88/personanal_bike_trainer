@@ -5,6 +5,7 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import io.github.tobiwan88.velopace.domain.RideEventType
 import io.github.tobiwan88.velopace.storage.route.RouteEntity
 import io.github.tobiwan88.velopace.storage.workout.WorkoutEntity
 
@@ -34,6 +35,8 @@ data class SessionEntity(
     @ColumnInfo(defaultValue = "0") val imported: Boolean = false,
     /** Ridden on the simulated trainer, so it is no training. */
     @ColumnInfo(defaultValue = "0") val simulated: Boolean = false,
+    /** Of the app that recorded the ride. Null for imported rides and those from before it was kept. */
+    @ColumnInfo("app_version") val appVersion: String? = null,
 )
 
 @Entity(
@@ -53,6 +56,27 @@ data class SampleEntity(
     @ColumnInfo("speed_kph") val speedKph: Double?,
     @ColumnInfo("distance_meters") val distanceMeters: Double?,
     @ColumnInfo("grade_percent") val gradePercent: Double?,
+)
+
+/** [RideEvent][io.github.tobiwan88.velopace.domain.RideEvent] of a ride, in the order it happened. */
+@Entity(
+    tableName = "ride_events",
+    foreignKeys = [
+        ForeignKey(SessionEntity::class, ["id"], ["session_id"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("session_id")],
+)
+data class RideEventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo("session_id") val sessionId: Long,
+    @ColumnInfo("recorded_at_ms") val recordedAtMs: Long,
+    @ColumnInfo("ridden_ms") val riddenMs: Long?,
+    val type: RideEventType,
+    val reason: String?,
+    val step: Int?,
+    @ColumnInfo("target_start_percent") val targetStartPercent: Double?,
+    @ColumnInfo("target_end_percent") val targetEndPercent: Double?,
+    @ColumnInfo("intensity_percent") val intensityPercent: Int?,
 )
 
 /** [RideStats][io.github.tobiwan88.velopace.domain.RideStats] of a finished ride, derived from its samples. */

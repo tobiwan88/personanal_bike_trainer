@@ -19,6 +19,7 @@ import io.github.tobiwan88.velopace.storage.route.RouteDao
 import io.github.tobiwan88.velopace.storage.route.RouteEntity
 import io.github.tobiwan88.velopace.storage.route.RoutePointEntity
 import io.github.tobiwan88.velopace.storage.session.BestEffortEntity
+import io.github.tobiwan88.velopace.storage.session.RideEventEntity
 import io.github.tobiwan88.velopace.storage.session.RideStatsEntity
 import io.github.tobiwan88.velopace.storage.session.SampleEntity
 import io.github.tobiwan88.velopace.storage.session.SessionDao
@@ -39,6 +40,7 @@ import io.github.tobiwan88.velopace.storage.workout.WorkoutStepEntity
     entities = [
         SessionEntity::class,
         SampleEntity::class,
+        RideEventEntity::class,
         WorkoutEntity::class,
         WorkoutStepEntity::class,
         RouteEntity::class,
@@ -66,6 +68,7 @@ import io.github.tobiwan88.velopace.storage.workout.WorkoutStepEntity
         AutoMigration(from = 10, to = 11),
         AutoMigration(from = 11, to = 12),
         AutoMigration(from = 12, to = 13),
+        AutoMigration(from = 13, to = 14),
     ],
 )
 abstract class TrainingDatabase : RoomDatabase() {
@@ -78,7 +81,7 @@ abstract class TrainingDatabase : RoomDatabase() {
     abstract fun adaptation(): AdaptationDao
 
     companion object {
-        const val SCHEMA_VERSION = 13
+        const val SCHEMA_VERSION = 14
         private const val FILE_NAME = "training.db"
 
         fun open(context: Context): TrainingDatabase {

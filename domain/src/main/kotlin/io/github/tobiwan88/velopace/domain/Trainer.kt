@@ -7,6 +7,9 @@ interface Trainer {
     val telemetry: StateFlow<TrainerTelemetry>
     val capabilities: StateFlow<TrainerCapabilities>
 
+    /** Why the link was last lost, as far as known. Never names a device. */
+    val lossReason: String? get() = null
+
     /** A load the trainer cannot set releases the resistance instead. */
     fun apply(load: TrainerLoad)
 

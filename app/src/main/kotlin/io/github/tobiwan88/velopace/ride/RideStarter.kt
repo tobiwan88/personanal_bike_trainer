@@ -1,6 +1,7 @@
 package io.github.tobiwan88.velopace.ride
 
 import android.content.Context
+import io.github.tobiwan88.velopace.BuildConfig
 import io.github.tobiwan88.velopace.device.DevicePreferences
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.Ride
@@ -66,6 +67,7 @@ class RideStarter(
                 weightKg = settings.weightKg,
                 ftpTest = ftpTest?.name,
                 simulated = trainerAddress == null,
+                appVersion = BuildConfig.VERSION_NAME,
             ),
         )
     }

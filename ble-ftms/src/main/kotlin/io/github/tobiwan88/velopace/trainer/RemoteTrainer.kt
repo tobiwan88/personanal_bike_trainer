@@ -36,6 +36,9 @@ class RemoteTrainer(
     private val mutableCapabilities = MutableStateFlow(TrainerCapabilities())
     override val capabilities: StateFlow<TrainerCapabilities> = mutableCapabilities.asStateFlow()
 
+    override var lossReason: String? = null
+        private set
+
     private val requestedLoad = MutableStateFlow<TrainerLoad>(TrainerLoad.Free)
 
     /** Counted here, as each connection gets a new session. */
@@ -66,8 +69,9 @@ class RemoteTrainer(
                         throw cancellation
                     }
                 }
-            } catch (_: IOException) {
+            } catch (loss: IOException) {
                 // Lost or unreachable: retried below.
+                lossReason = loss.message
             } finally {
                 mutableLink.value = TrainerLink.LOST
                 mutableTelemetry.value = TrainerTelemetry()

@@ -4,6 +4,8 @@ import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.database.SQLException
+import android.util.Log
 import io.github.tobiwan88.velopace.domain.Ride
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.RiderSettings
@@ -30,6 +32,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +42,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.transformWhile
@@ -103,7 +107,7 @@ class RideController(
 
     private val intervalSounds = IntervalSounds(context)
 
-    private var rideJob: Job = scope.launch { sessions.closeOpenSessions() }
+    private var rideJob: Job = scope.launch { sessions.recoverOpenSessions() }
 
     fun start(activeRide: ActiveRide, session: SessionEntity) {
         val previousJob = rideJob
@@ -133,6 +137,7 @@ class RideController(
     }
 
     private suspend fun rideAndRecord(activeRide: ActiveRide, sessionId: Long) = coroutineScope {
+        launch { recordEvents(activeRide, sessionId) }
         launch { activeRide.trainer.stayConnected() }
         launch { activeRide.strap?.stayConnected() }
         launch { recordEverySecond(activeRide, sessionId) }
@@ -158,6 +163,17 @@ class RideController(
             delay(1.seconds)
             // A finished ride stays on screen until its last beep has sounded.
             if (activeRide.isRiding) sessions.record(sessionId, activeRide.sample(System.currentTimeMillis()))
+        }
+    }
+
+    /** Buffered, so that a slow database never holds up the ride. A lost entry is no reason to end it either. */
+    private suspend fun recordEvents(activeRide: ActiveRide, sessionId: Long) {
+        activeRide.events().buffer(Channel.UNLIMITED).collect {
+            try {
+                sessions.record(sessionId, it)
+            } catch (e: SQLException) {
+                Log.w("RideController", "Ride event not recorded", e)
+            }
         }
     }
 

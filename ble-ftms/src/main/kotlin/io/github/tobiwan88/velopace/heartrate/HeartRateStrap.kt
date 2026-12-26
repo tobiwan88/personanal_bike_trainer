@@ -25,6 +25,13 @@ class HeartRateStrap(
     private val mutableHeartRate = MutableStateFlow<Int?>(null)
     val heartRateBpm: StateFlow<Int?> = mutableHeartRate.asStateFlow()
 
+    private val mutableIsConnected = MutableStateFlow(false)
+    val isConnected: StateFlow<Boolean> = mutableIsConnected.asStateFlow()
+
+    /** Why the connection was last lost, as far as known. Never names the device. */
+    var lossReason: String? = null
+        private set
+
     suspend fun stayConnected(): Nothing {
         var retryDelay: Duration? = null
         while (true) {
@@ -34,15 +41,18 @@ class HeartRateStrap(
                         ?: throw BluetoothException("Device does not measure heart rate")
                     val measurements = client.subscribe(measurement)
                     retryDelay = null
+                    mutableIsConnected.value = true
                     measurements.collectLatest {
                         mutableHeartRate.value = HeartRateMeasurement.parse(it)
                         delay(MEASUREMENT_SILENCE)
                         mutableHeartRate.value = null
                     }
                 }
-            } catch (_: IOException) {
+            } catch (loss: IOException) {
                 // Lost or unreachable: retried below.
+                lossReason = loss.message
             } finally {
+                mutableIsConnected.value = false
                 mutableHeartRate.value = null
             }
             retryDelay = backoff.after(retryDelay)

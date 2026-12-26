@@ -5,16 +5,21 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.SQLException
+import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteDiskIOException
 import android.database.sqlite.SQLiteFullException
-import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import io.github.tobiwan88.velopace.domain.Problem
+import io.github.tobiwan88.velopace.domain.RideEvent
+import io.github.tobiwan88.velopace.domain.RideEventType
 import io.github.tobiwan88.velopace.storage.TrainingDatabase
+import io.github.tobiwan88.velopace.storage.session.SessionEntity
+import io.github.tobiwan88.velopace.storage.session.record
+import io.github.tobiwan88.velopace.storage.session.recordedEvents
 import io.github.tobiwan88.velopace.storage.settings.RiderSettingsEntity
 import java.io.File
 import java.io.FilterInputStream
@@ -60,6 +65,24 @@ class BackupRestoreTest {
         reopen()
 
         assertEquals(250, ftp())
+    }
+
+    @Test
+    fun `rides come back with their events and app version`() = runBlocking {
+        saveFtp(250)
+        val sessionId = database.sessions().insert(
+            SessionEntity(title = "Ride", startedAtMs = 0, ftpWatts = 250, weightKg = 75.0, appVersion = "1.2.3"),
+        )
+        val event = RideEvent(RideEventType.PAUSED, recordedAtMs = 1_000, reason = "rider")
+        database.sessions().record(sessionId, event)
+        val backup = snapshot()
+        database.sessions().delete(sessionId)
+
+        stage(backup)
+        reopen()
+
+        assertEquals("1.2.3", database.sessions().find(sessionId)?.appVersion)
+        assertEquals(listOf(event), database.sessions().recordedEvents(sessionId))
     }
 
     @Test

@@ -20,6 +20,9 @@ interface SessionDao {
     @Insert
     suspend fun insert(samples: List<SampleEntity>)
 
+    @Insert
+    suspend fun insert(event: RideEventEntity)
+
     /**
      * A finished ride that shares more than half of the shorter one's time with the given span.
      * Nobody rides twice at once, so it is the same ride.
@@ -47,12 +50,27 @@ interface SessionDao {
         return AddedRide(sessionId, isNew = true)
     }
 
-    /** Ends every open session at its last sample; also recovers rides after the app was killed. */
+    /** Ends every open session at its last sample. */
     @Transaction
     suspend fun closeOpenSessions() {
         deleteOpenWithoutSamples()
         endOpenAtLastSample()
     }
+
+    /** Closes the rides the app was killed in, and notes that on each. */
+    @Transaction
+    suspend fun recoverOpenSessions() {
+        deleteOpenWithoutSamples()
+        noteOpenAsNotEndedCleanly()
+        endOpenAtLastSample()
+    }
+
+    @Query(
+        "INSERT INTO ride_events (session_id, recorded_at_ms, type) " +
+            "SELECT id, (SELECT MAX(recorded_at_ms) FROM samples WHERE session_id = sessions.id), 'NOT_ENDED_CLEANLY' " +
+            "FROM sessions WHERE ended_at_ms IS NULL",
+    )
+    suspend fun noteOpenAsNotEndedCleanly()
 
     @Query("DELETE FROM sessions WHERE ended_at_ms IS NULL AND NOT EXISTS (SELECT 1 FROM samples WHERE session_id = sessions.id)")
     suspend fun deleteOpenWithoutSamples()
@@ -151,6 +169,9 @@ interface SessionDao {
 
     @Query("SELECT * FROM samples WHERE session_id = :sessionId ORDER BY recorded_at_ms")
     suspend fun samples(sessionId: Long): List<SampleEntity>
+
+    @Query("SELECT * FROM ride_events WHERE session_id = :sessionId ORDER BY id")
+    suspend fun events(sessionId: Long): List<RideEventEntity>
 
     @Query("DELETE FROM sessions WHERE id = :sessionId")
     suspend fun delete(sessionId: Long)

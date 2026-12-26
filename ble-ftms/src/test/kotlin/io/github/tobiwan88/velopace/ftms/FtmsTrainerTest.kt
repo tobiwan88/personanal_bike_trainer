@@ -129,6 +129,7 @@ class FtmsTrainerTest {
 
         assertEquals(2, trainer.connections)
         assertEquals(TrainerLink.READY, ride.link.value)
+        assertEquals("The target power was refused", ride.lossReason)
     }
 
     @Test

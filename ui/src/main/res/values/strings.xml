@@ -516,7 +516,7 @@
     <string name="analysis_older_rides">Show older rides</string>
     <string name="analysis_include_heart_rate">Include heart rate</string>
     <string name="analysis_in_file">In the file</string>
-    <string name="analysis_in_file_rides">For each ride: date, kind of ride, duration, FTP, key figures, workout outcome, your effort rating, whether it was an FTP test, imported or simulated, and the app version.</string>
+    <string name="analysis_in_file_rides">For each ride: date, kind of ride, duration, FTP, key figures, workout outcome, your effort rating, whether it was an FTP test, imported or simulated, the app version that recorded it, and what happened while riding: lost and restored connections and why, pauses, workout steps and their targets, skips, ERG and intensity changes.</string>
     <string name="analysis_in_file_samples">Second by second: power, target power, cadence, heart rate and speed.</string>
     <string name="analysis_in_file_samples_without_heart_rate">Second by second: power, target power, cadence and speed. No heart rate.</string>
     <string name="analysis_not_in_file">Not in the file</string>

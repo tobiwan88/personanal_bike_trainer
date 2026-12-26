@@ -5,12 +5,14 @@ import android.net.Uri
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.InputException
 import io.github.tobiwan88.velopace.domain.Problem
+import io.github.tobiwan88.velopace.domain.RideEvent
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.RideSummary
 import io.github.tobiwan88.velopace.domain.isInLastWeeks
 import io.github.tobiwan88.velopace.storage.session.SessionDao
 import io.github.tobiwan88.velopace.storage.session.SessionEntity
 import io.github.tobiwan88.velopace.storage.session.WorkoutOutcomeEntity
+import io.github.tobiwan88.velopace.storage.session.recordedEvents
 import io.github.tobiwan88.velopace.storage.session.recordedSamples
 import io.github.tobiwan88.velopace.training.dayOf
 import io.github.tobiwan88.velopace.ui.home.AnalysisRequest
@@ -34,7 +36,8 @@ import org.json.JSONObject
  * The file may be handed to anyone, so only what is listed here goes in: never a place, distance, grade,
  * name, time of day, device or body data. Raise [SCHEMA_VERSION] when the meaning of a field changes.
  *
- * `rides.json`: `schemaVersion`, `heartRateIncluded` and `rides`, oldest first, each with
+ * `rides.json`: `schemaVersion`, `appVersion` of the app that wrote this file, `heartRateIncluded` and
+ * `rides`, oldest first, each with
  * - `id`: counts from 1 within this file
  * - `date`: ISO 8601, in the phone's time zone
  * - `type`: `workout`, `ftp_test`, `route`, `free_ride` or `imported`
@@ -46,7 +49,13 @@ import org.json.JSONObject
  * - `effort`: the rider's rating from 1 to 10, or null
  * - `ftpTest`: `ramp`, `twenty_minutes` or null
  * - `imported`, `simulated`: read from a file, or ridden on the simulated trainer
- * - `appVersion`: of the app that wrote this file
+ * - `appVersion`: of the app that recorded the ride, null for imported rides and older ones, which have
+ *   no events either
+ * - `events`: what happened, in order. Each has `second` as in the CSV, `riddenSeconds` (riding time, null
+ *   if unknown) and `type`, one of [RideEventType][io.github.tobiwan88.velopace.domain.RideEventType] in
+ *   lower case. Where it applies also `reason` (of a lost link the app's own error text, of a pause `rider`
+ *   or `link_lost`), `step` from 1, `targetStartPercent` and `targetEndPercent` of FTP (absent in a free
+ *   ride step) and `intensityPercent`. Without heart rate, what happened to the strap is left out.
  * - `samples`: name of the ride's CSV file
  *
  * The CSV has one row per recorded second. `second` counts from the start of the ride, so pauses leave
@@ -70,21 +79,24 @@ suspend fun exportAnalysis(
             val csvName = "ride-$id.csv"
             zip.add(csvName) { writeCsv(samples, ride.startedAtMs, request.includeHeartRate) }
             val outcome = sessions.outcome(ride.id)
+            val events = sessions.recordedEvents(ride.id)
+                .filter { request.includeHeartRate || !it.type.isAboutHeartRate }
             entries.put(
                 describe(id, ride, samples, outcome, request.includeHeartRate)
-                    .put("appVersion", appVersion)
+                    .put("events", JSONArray(events.map { describe(it, ride.startedAtMs) }))
                     .put("samples", csvName),
             )
         }
         val overview = JSONObject()
             .put("schemaVersion", SCHEMA_VERSION)
+            .put("appVersion", appVersion)
             .put("heartRateIncluded", request.includeHeartRate)
             .put("rides", entries)
         zip.add("rides.json") { write(overview.toString(2).toByteArray()) }
     }
 }
 
-private const val SCHEMA_VERSION = 1
+private const val SCHEMA_VERSION = 2
 
 private suspend fun SessionDao.chosen(selection: AnalysisSelection): List<SessionEntity> {
     val today = LocalDate.now()
@@ -128,7 +140,19 @@ private fun describe(
         .putOrNull("ftpTest", ride.ftpTest?.let { FtpTest.valueOf(it).name.lowercase() })
         .put("imported", ride.imported)
         .put("simulated", ride.simulated)
+        .putOrNull("appVersion", ride.appVersion)
 }
+
+/** Putting a null leaves the field out. */
+private fun describe(event: RideEvent, startedAtMs: Long) = JSONObject()
+    .put("second", (event.recordedAtMs - startedAtMs).milliseconds.inWholeSeconds)
+    .putOrNull("riddenSeconds", event.ridden?.inWholeSeconds)
+    .put("type", event.type.name.lowercase())
+    .put("reason", event.reason)
+    .put("step", event.step)
+    .put("targetStartPercent", event.targetStartPercent)
+    .put("targetEndPercent", event.targetEndPercent)
+    .put("intensityPercent", event.intensityPercent)
 
 private fun describe(outcome: WorkoutOutcomeEntity) = JSONObject()
     .put("startIntensityPercent", outcome.startIntensityPercent)
