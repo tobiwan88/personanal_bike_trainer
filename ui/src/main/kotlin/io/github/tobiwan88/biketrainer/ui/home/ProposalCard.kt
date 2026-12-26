@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.domain.FtpTest
@@ -21,6 +22,7 @@ import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.component.OutlineButton
 import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
+import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.workout.plan.AdaptationRules
 import io.github.tobiwan88.biketrainer.workout.plan.FtpBasis
 import io.github.tobiwan88.biketrainer.workout.plan.Proposal
@@ -43,7 +45,8 @@ internal fun ProposalCard(proposal: Proposal, intensityPercent: Int, accept: () 
         Text(proposal.title(), style = MaterialTheme.typography.titleLarge)
         when (proposal) {
             is Proposal.EaseBackIn -> {
-                Body(stringResource(R.string.ease_back_why, proposal.daysWithoutRide, proposal.percent))
+                val days = proposal.daysWithoutRide
+                Body(pluralStringResource(R.plurals.ease_back_why, days, days, proposal.percent))
                 Quiet(stringResource(R.string.ease_back_note))
             }
             is Proposal.Intensity -> IntensityReason(proposal)
@@ -153,7 +156,7 @@ private fun StepLimit(proposal: Proposal.Ftp, estimateWatts: Int) {
 @Composable
 private fun RideLine(ride: RideRecord, showSigns: Boolean) {
     Column {
-        Body(ride.title)
+        Body(workoutTitle(ride.title))
         val rating = ride.effort?.let { stringResource(R.string.rated, it) }
         val signs = if (showSigns) AdaptationRules.struggleSigns(ride).map { it.text(ride) } else listOfNotNull(rating)
         Quiet((listOf(ride.date()) + signs).joinToString(" · "))
@@ -172,7 +175,7 @@ private fun RideRecord.date(): String = day.format(DateTimeFormatter.ofLocalized
 
 @Composable
 private fun RideRecord.description(): String {
-    val name = if (isImported) stringResource(R.string.imported_ride, title) else title
+    val name = if (isImported) stringResource(R.string.imported_ride, title) else workoutTitle(title)
     return "${date()} · $name"
 }
 

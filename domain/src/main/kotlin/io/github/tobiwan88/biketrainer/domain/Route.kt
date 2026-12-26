@@ -2,8 +2,8 @@ package io.github.tobiwan88.biketrainer.domain
 
 data class Route(val name: String, val points: List<RoutePoint>) {
     init {
-        require(points.size >= 2) { "A route needs at least two points" }
-        require(points.zipWithNext().all { (a, b) -> a.distanceMeters < b.distanceMeters }) {
+        requireInput(points.size >= 2, Problem.ROUTE_TOO_SHORT) { "A route needs at least two points" }
+        requireInput(points.zipWithNext().all { (a, b) -> a.distanceMeters < b.distanceMeters }, Problem.ROUTE_UNORDERED) {
             "Route points must be ordered by strictly increasing distance"
         }
     }

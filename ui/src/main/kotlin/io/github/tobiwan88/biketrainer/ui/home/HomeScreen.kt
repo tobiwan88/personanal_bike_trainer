@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,6 +40,7 @@ import io.github.tobiwan88.biketrainer.ui.chart.RideProfile
 import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
 import io.github.tobiwan88.biketrainer.ui.component.PagePadding
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
+import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.workout.plan.Proposal
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind
 
@@ -98,7 +100,15 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
     ) {
         item {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.app_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                // Shrinks beside long button labels instead of breaking over two lines.
+                val titleStyle = MaterialTheme.typography.headlineMedium
+                Text(
+                    stringResource(R.string.app_title),
+                    Modifier.weight(1f),
+                    style = titleStyle,
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(maxFontSize = titleStyle.fontSize),
+                )
                 TextButton(actions.importFile) { Text(stringResource(R.string.import_file)) }
                 TextButton(actions.openSettings, Modifier.offset(x = 12.dp)) { Text(stringResource(R.string.settings)) }
             }
@@ -129,7 +139,7 @@ fun HomeScreen(content: HomeContent, actions: HomeActions) {
         if (content.sessions.isEmpty()) item { Quiet(stringResource(R.string.no_sessions)) }
         items(content.sessions, key = { it.id }) { session ->
             val detail = stringResource(R.string.session_size, session.startedAt, session.minutes)
-            EntryRow(session.title, detail, { actions.openSession(session.id) }) {
+            EntryRow(workoutTitle(session.title), detail, { actions.openSession(session.id) }) {
                 if (session.profile.isNotEmpty()) RideProfile(session.profile, ProfileSize)
             }
         }
@@ -175,7 +185,7 @@ internal val ProfileSize = Modifier.fillMaxWidth().height(40.dp)
 @Composable
 internal fun WorkoutRow(workout: Workout, onClick: () -> Unit) {
     val detail = stringResource(R.string.minutes, workout.duration.inWholeMinutes)
-    EntryRow(workout.name, detail, onClick) { WorkoutProfile(workout, ProfileSize) }
+    EntryRow(workoutTitle(workout.name), detail, onClick) { WorkoutProfile(workout, ProfileSize) }
 }
 
 /** A card for something that can be opened, with room [below] its name for a profile. */

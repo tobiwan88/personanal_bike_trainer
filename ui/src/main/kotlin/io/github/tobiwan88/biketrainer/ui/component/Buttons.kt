@@ -3,6 +3,7 @@ package io.github.tobiwan88.biketrainer.ui.component
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -19,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.tobiwan88.biketrainer.ui.R
 
 internal val ButtonShape = RoundedCornerShape(4.dp)
@@ -26,11 +28,20 @@ internal val TouchHeight = 64.dp
 
 /** Narrow, so that labels stay on one line when buttons share a row. */
 private val LabelPadding = PaddingValues(horizontal = 8.dp)
+private val SmallestLabel = 14.sp
+
+/** On one line, smaller where the word would not fit: translations are longer. */
+@Composable
+private fun ButtonLabel(label: String) {
+    val style = MaterialTheme.typography.titleLarge
+    val sizes = TextAutoSize.StepBased(SmallestLabel, style.fontSize)
+    Text(label, style = style, maxLines = 1, softWrap = false, autoSize = sizes)
+}
 
 @Composable
 internal fun PrimaryButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Button(onClick, modifier.heightIn(min = TouchHeight), enabled, shape = ButtonShape, contentPadding = LabelPadding) {
-        Text(label, style = MaterialTheme.typography.titleLarge)
+        ButtonLabel(label)
     }
 }
 
@@ -45,7 +56,7 @@ internal fun QuietButton(label: String, modifier: Modifier = Modifier, onClick: 
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
-    ) { Text(label, style = MaterialTheme.typography.titleLarge) }
+    ) { ButtonLabel(label) }
 }
 
 @Composable
@@ -57,7 +68,7 @@ internal fun OutlineButton(label: String, modifier: Modifier = Modifier, onClick
         contentPadding = LabelPadding,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) { Text(label, style = MaterialTheme.typography.titleLarge) }
+    ) { ButtonLabel(label) }
 }
 
 @Composable

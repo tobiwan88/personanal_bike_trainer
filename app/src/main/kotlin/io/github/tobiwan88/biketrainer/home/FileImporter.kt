@@ -3,9 +3,12 @@ package io.github.tobiwan88.biketrainer.home
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import io.github.tobiwan88.biketrainer.domain.InputException
+import io.github.tobiwan88.biketrainer.domain.Problem
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.Workout
+import io.github.tobiwan88.biketrainer.domain.requireInput
 import io.github.tobiwan88.biketrainer.fit.FitRide
 import io.github.tobiwan88.biketrainer.route.GpxParser
 import io.github.tobiwan88.biketrainer.storage.TrainingDatabase
@@ -14,13 +17,13 @@ import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
 import io.github.tobiwan88.biketrainer.storage.workout.add
 import io.github.tobiwan88.biketrainer.workout.file.ErgParser
 import io.github.tobiwan88.biketrainer.workout.file.ZwoParser
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
 import kotlin.time.Duration.Companion.days
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 sealed interface Imported {
     data class Plan(val destination: HomeDestination) : Imported
@@ -32,11 +35,11 @@ sealed interface Imported {
 /** Stores the workout, route or ride in a file the rider picked. */
 class FileImporter(private val context: Context, private val database: TrainingDatabase) {
     suspend fun import(document: Uri, settings: RiderSettings): Imported = withContext(Dispatchers.IO) {
-        val fileName = nameOf(document) ?: throw IOException("File has no name")
+        val fileName = nameOf(document) ?: throw InputException(Problem.FILE_WITHOUT_NAME, "File has no name")
         val isCompressedRide = fileName.endsWith(".fit.gz", ignoreCase = true)
         val type = if (isCompressedRide) "fit.gz" else fileName.substringAfterLast('.').lowercase()
         val name = fileName.dropLast(type.length + 1)
-        val input = context.contentResolver.openInputStream(document) ?: throw IOException("File cannot be read")
+        val input = context.contentResolver.openInputStream(document) ?: throw InputException(Problem.FILE_UNREADABLE, "File cannot be read")
         input.use {
             when (type) {
                 "fit" -> addRide(FitRide.parse(it.readRide()), name, settings)
@@ -44,7 +47,7 @@ class FileImporter(private val context: Context, private val database: TrainingD
                 "zwo" -> addWorkout(ZwoParser.parse(it, name))
                 "erg", "mrc" -> addWorkout(ErgParser.parse(it.bufferedReader().readText(), name, settings.ftpWatts))
                 "gpx" -> addRoute(GpxParser.parse(it, name))
-                else -> throw IllegalArgumentException("Unsupported file type: $fileName")
+                else -> throw InputException(Problem.FILE_TYPE_UNSUPPORTED, "Unsupported file type: $fileName", fileName)
             }
         }
     }
@@ -68,14 +71,14 @@ class FileImporter(private val context: Context, private val database: TrainingD
         while (true) {
             val count = read(chunk)
             if (count < 0) return ride.toByteArray()
-            require(ride.size() + count <= LARGEST_RIDE_FILE) { "The .fit file is too large" }
+            requireInput(ride.size() + count <= LARGEST_RIDE_FILE, Problem.FIT_TOO_LARGE) { "The .fit file is too large" }
             ride.write(chunk, 0, count)
         }
     }
 
     private suspend fun addRide(ride: FitRide, title: String, settings: RiderSettings): Imported {
         val latestEnd = System.currentTimeMillis() + 1.days.inWholeMilliseconds
-        require(ride.endedAtMs <= latestEnd) { "The ride lies in the future" }
+        requireInput(ride.endedAtMs <= latestEnd, Problem.RIDE_IN_FUTURE) { "The ride lies in the future" }
         val session = SessionEntity(
             title = title,
             startedAtMs = ride.startedAtMs,

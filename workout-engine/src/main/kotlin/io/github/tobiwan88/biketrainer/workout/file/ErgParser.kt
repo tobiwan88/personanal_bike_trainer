@@ -1,5 +1,7 @@
 package io.github.tobiwan88.biketrainer.workout.file
 
+import io.github.tobiwan88.biketrainer.domain.InputException
+import io.github.tobiwan88.biketrainer.domain.Problem
 import io.github.tobiwan88.biketrainer.domain.StepTarget
 import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
@@ -17,7 +19,9 @@ object ErgParser {
         val isWatts = header.any { it.uppercase().split(Regex("\\s+")) == listOf("MINUTES", "WATTS") }
 
         val points = lines.section("COURSE DATA").filter(String::isNotEmpty).map { line ->
-            val (minutes, power) = requireNotNull(DATA_ROW.matchEntire(line)) { "Invalid course data: $line" }.destructured
+            val row = DATA_ROW.matchEntire(line)
+                ?: throw InputException(Problem.ERG_DATA_INVALID, "Invalid course data: $line", line)
+            val (minutes, power) = row.destructured
             val value = power.toDouble()
             minutes.toDouble() to if (isWatts) value / ftpWatts * 100 else value
         }
@@ -30,7 +34,7 @@ object ErgParser {
 
     private fun List<String>.section(name: String): List<String> {
         val start = indexOfFirst { it.equals("[$name]", ignoreCase = true) }
-        require(start >= 0) { "Missing [$name]" }
+        if (start < 0) throw InputException(Problem.ERG_SECTION_MISSING, "Missing [$name]", name)
         return drop(start + 1).takeWhile { !it.startsWith("[") }
     }
 

@@ -1,7 +1,13 @@
 package io.github.tobiwan88.biketrainer.route
 
+import io.github.tobiwan88.biketrainer.domain.InputException
+import io.github.tobiwan88.biketrainer.domain.Problem
 import io.github.tobiwan88.biketrainer.domain.Route
 import io.github.tobiwan88.biketrainer.domain.RoutePoint
+import org.xml.sax.Attributes
+import org.xml.sax.InputSource
+import org.xml.sax.SAXException
+import org.xml.sax.helpers.DefaultHandler
 import java.io.InputStream
 import java.io.StringReader
 import javax.xml.parsers.SAXParserFactory
@@ -10,10 +16,6 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
-import org.xml.sax.Attributes
-import org.xml.sax.InputSource
-import org.xml.sax.SAXException
-import org.xml.sax.helpers.DefaultHandler
 
 object GpxParser {
     fun parse(input: InputStream, fallbackName: String): Route {
@@ -21,13 +23,14 @@ object GpxParser {
         try {
             SAXParserFactory.newInstance().apply { isNamespaceAware = true }.newSAXParser().parse(input, handler)
         } catch (e: SAXException) {
-            throw IllegalArgumentException("Not a valid .gpx file", e)
+            throw InputException(Problem.GPX_INVALID, "Not a valid .gpx file", cause = e)
         }
         return Route(handler.name ?: fallbackName, withDistances(handler.positions))
     }
 
     private fun withDistances(positions: List<GpxPosition>): List<RoutePoint> {
-        val firstElevation = requireNotNull(positions.firstNotNullOfOrNull { it.elevation }) { "The .gpx file has no elevation" }
+        val firstElevation = positions.firstNotNullOfOrNull { it.elevation }
+            ?: throw InputException(Problem.GPX_WITHOUT_ELEVATION, "The .gpx file has no elevation")
         val points = mutableListOf<RoutePoint>()
         for (position in positions) {
             val previous = points.lastOrNull()
@@ -89,7 +92,8 @@ private class GpxHandler : DefaultHandler() {
     override fun resolveEntity(publicId: String?, systemId: String?) = InputSource(StringReader(""))
 
     private fun Attributes.coordinate(name: String): Double =
-        requireNotNull(getValue(name)?.toDoubleOrNull()) { "Track point without a valid $name" }
+        getValue(name)?.toDoubleOrNull()
+            ?: throw InputException(Problem.GPX_POINT_INCOMPLETE, "Track point without a valid $name", name)
 
     private companion object {
         val POINT_ELEMENTS = setOf("trkpt", "rtept")

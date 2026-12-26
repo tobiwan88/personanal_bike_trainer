@@ -1,0 +1,27 @@
+Bike Trainer steuert deinen Smarttrainer über Bluetooth (FTMS): für strukturierte Workouts und Streckenfahrten. Alles bleibt auf deinem Handy: kein Konto, keine Werbung, kein Tracking.
+
+Trainieren
+• Vorschlag für heute mit Begründung, aus deinem Ziel, deinen letzten Fahrten und deinem Befinden
+• Trainingsplan über 4 bis 6 Wochen, nach einfachen Regeln aus deinem Ziel und deiner Zeit
+• Health Connect als freiwilliger Hinweis, aus, bis du es einschaltest: Fahrten draußen und anderer Sport, Schlaf und Ruhepuls können den heutigen Vorschlag nur leichter machen
+• Vorschläge aus deinen eigenen Fahrten: leichterer Einstieg nach einer Pause, eine neue FTP, leichtere oder härtere Workouts. Ohne deine Zustimmung ändert sich nichts
+• Workouts nach Ziel sortiert, auf deine FTP skaliert, und ein Editor für eigene
+• FTP-Tests
+• Freie Fahrt mit Steigung oder festen Watt
+• ERG aus, Pieptöne vor Intervallen, Bildschirmsperre, Hoch- und Querformat
+• Unterstützt Pulsgurte
+
+Strecken fahren
+• .gpx-Dateien importieren und die Anstiege spüren, mit einstellbarer Schwierigkeit
+• Online-Karte hinter der Strecke, aus, bis du sie einschaltest
+
+Im Blick behalten
+• Verlauf, Fahrzeit pro Woche, Bestleistungen und FTP-Verlauf
+• Fahrten aus .fit- und .fit.gz-Dateien importieren, eigene Fahrten als .fit exportieren
+• Workouts aus .zwo, .erg und .mrc importieren
+• Alles sichern und wiederherstellen
+
+Kein Trainer zur Hand? Mit dem simulierten Trainer probierst du die App aus.
+
+Datenschutz
+Die App funktioniert offline. Health Connect wird nur gelesen, wenn du es einschaltest, und nichts daraus wird gespeichert oder gesendet. Nur die freiwillige Karte nutzt das Netz: Ihr Server (openfreemap.org) sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt.

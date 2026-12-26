@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Bike Trainer</string>
+    <string name="app_name" translatable="false">Bike Trainer</string>
     <string name="ride_channel">Active ride</string>
     <string name="ride_running">Ride in progress</string>
     <string name="ride_paused">Ride paused</string>

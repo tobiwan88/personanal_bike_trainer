@@ -29,6 +29,7 @@ import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.chart.WorkoutProfile
 import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
 import io.github.tobiwan88.biketrainer.ui.component.PagePadding
+import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCategory
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -95,7 +96,7 @@ private fun CatalogueRow(entry: WorkoutEntry, onClick: () -> Unit) {
         entry.workout.hardMinutes().takeIf { it > 0 }?.let { stringResource(R.string.hard_minutes, it) },
         entry.kind?.takeIf { it.isStudied }?.let { stringResource(R.string.studied_format) },
     )
-    EntryRow(entry.workout.name, details.joinToString(" · "), onClick) {
+    EntryRow(workoutTitle(entry.workout.name), details.joinToString(" · "), onClick) {
         WorkoutProfile(entry.workout, ProfileSize)
     }
 }

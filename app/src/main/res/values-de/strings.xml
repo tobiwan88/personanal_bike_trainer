@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ride_channel">Laufende Fahrt</string>
+    <string name="ride_running">Fahrt läuft</string>
+    <string name="ride_paused">Fahrt pausiert</string>
+</resources>

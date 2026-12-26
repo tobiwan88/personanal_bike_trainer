@@ -14,7 +14,9 @@ import io.github.tobiwan88.biketrainer.domain.Condition
 import io.github.tobiwan88.biketrainer.domain.FtpChange
 import io.github.tobiwan88.biketrainer.domain.FtpTest
 import io.github.tobiwan88.biketrainer.domain.HealthData
+import io.github.tobiwan88.biketrainer.domain.InputException
 import io.github.tobiwan88.biketrainer.domain.PastRide
+import io.github.tobiwan88.biketrainer.domain.Problem
 import io.github.tobiwan88.biketrainer.domain.ProposalKind
 import io.github.tobiwan88.biketrainer.domain.Ride
 import io.github.tobiwan88.biketrainer.domain.RideRecord
@@ -59,6 +61,8 @@ import io.github.tobiwan88.biketrainer.storage.workout.add
 import io.github.tobiwan88.biketrainer.storage.workout.load
 import io.github.tobiwan88.biketrainer.storage.workout.update
 import io.github.tobiwan88.biketrainer.ui.R
+import io.github.tobiwan88.biketrainer.ui.component.explain
+import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.ui.home.DeviceSearch
 import io.github.tobiwan88.biketrainer.ui.home.HealthSetting
 import io.github.tobiwan88.biketrainer.ui.home.HomeContent
@@ -79,14 +83,6 @@ import io.github.tobiwan88.biketrainer.workout.plan.TrainingAdvisor
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCatalogue
 import io.github.tobiwan88.biketrainer.workout.toBlocks
 import io.github.tobiwan88.biketrainer.workout.toWorkout
-import java.io.IOException
-import java.text.DateFormat
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.util.Date
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -108,6 +104,14 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.text.DateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Date
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 /** Percent of their targets that workouts start with. [comeback] is set while easing back in after a break. */
 data class WorkoutIntensity(val today: Int = 100, val chosen: Int = 100, val comeback: Int? = null)
@@ -399,7 +403,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Built-in workouts are edited as a copy. */
     fun editWorkout(plan: HomeDestination.WorkoutPlan) {
-        val name = if (plan.id == null) app.getString(R.string.copy_name, plan.workout.name) else plan.workout.name
+        val name = if (plan.id == null) {
+            app.getString(R.string.copy_name, app.resources.workoutTitle(plan.workout.name))
+        } else {
+            plan.workout.name
+        }
         navigateTo(HomeDestination.Editor(plan.id, name, plan.workout.toBlocks(), plan))
     }
 
@@ -420,8 +428,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openSession(id: Long) = launchReporting {
         val session = database.sessions().find(id) ?: return@launchReporting
-        val format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-        val startedAt = format.format(Date(session.startedAtMs))
         val samples = database.sessions().recordedSamples(id)
         // The simulated trainer's power says nothing about the rider.
         val test = session.ftpTest?.takeUnless { session.simulated }
@@ -430,7 +436,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             HomeDestination.Session(
                 id,
                 session.title,
-                startedAt,
+                session.startedAtMs,
                 samples,
                 session.ftpWatts,
                 session.effort,
@@ -453,7 +459,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             RouteRide(it, plan.route, settings.weightKg, settings.gradeSettings())
         }
 
-    fun startFreeRide(settings: RiderSettings) = startRide(app.getString(R.string.free_ride), settings) {
+    fun startFreeRide(settings: RiderSettings) = startRide(FreeRide.TITLE, settings) {
         FreeRide(it, settings.weightKg, settings.ftpWatts, settings.gradeSettings())
     }
 
@@ -515,7 +521,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         withContext(Dispatchers.IO) {
             val isVirtualRoute = samples.any { it.distanceMeters != null }
             val file = FitActivity.encode(samples, session.ftpWatts, isVirtualRoute)
-            val output = app.contentResolver.openOutputStream(document, "wt") ?: throw IOException("File cannot be written")
+            val output = app.contentResolver.openOutputStream(document, "wt")
+                ?: throw InputException(Problem.FILE_UNWRITABLE, "File cannot be written")
             output.use { it.write(file) }
         }
     }
@@ -571,7 +578,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (!isPermitted) return flowOf(DeviceSearch.PermissionMissing)
         return scan()
             .map<_, DeviceSearch> { found -> DeviceSearch.Searching(found.map { NearbyDevice(it.address, it.name) }) }
-            .catch { emit(DeviceSearch.Failed(it.message ?: "Bluetooth search failed")) }
+            .catch { emit(DeviceSearch.Failed(app.resources.explain(it, R.string.problem_bluetooth))) }
     }
 
     private fun launchReporting(action: suspend () -> Unit): Job =
@@ -579,9 +586,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 action()
             } catch (e: IOException) {
-                messageQueue.send(e.message ?: "File access failed")
+                messageQueue.send(app.resources.explain(e, R.string.problem_file_access))
             } catch (e: IllegalArgumentException) {
-                messageQueue.send(e.message ?: "Invalid file")
+                messageQueue.send(app.resources.explain(e, R.string.problem_invalid_file))
             }
         }
 }

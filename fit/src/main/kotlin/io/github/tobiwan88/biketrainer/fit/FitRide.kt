@@ -1,5 +1,6 @@
 package io.github.tobiwan88.biketrainer.fit
 
+import io.github.tobiwan88.biketrainer.domain.Problem
 import io.github.tobiwan88.biketrainer.domain.RideSample
 
 /** A recorded ride read from a FIT activity file. [samples] are one second apart while riding. */
@@ -28,14 +29,14 @@ private class ActivityMessages {
     fun add(message: FitMessage) {
         when (message.globalNumber) {
             FILE_ID -> message[FILE_TYPE]?.let {
-                if (it != FILE_TYPE_ACTIVITY) throw FitException("The .fit file is not a recorded ride")
+                if (it != FILE_TYPE_ACTIVITY) throw FitException(Problem.FIT_NOT_AN_ACTIVITY, "The .fit file is not a recorded ride")
             }
             RECORD -> message.timestamp?.takeIf { it >= FIRST_ABSOLUTE_TIMESTAMP }?.let { add(it, message) }
             EVENT -> if (message[EVENT_TYPE_OF] == EVENT_TIMER && message[EVENT_ACTION] in TIMER_STOPS) {
                 message.timestamp?.let(::addTimerStop)
             }
             SESSION -> {
-                if (sessions.size == MAX_SESSIONS) throw FitException("The .fit file holds too many sessions")
+                if (sessions.size == MAX_SESSIONS) throw FitException(Problem.FIT_TOO_MANY_SESSIONS, "The .fit file holds too many sessions")
                 sessions += session(message)
             }
         }
@@ -43,13 +44,13 @@ private class ActivityMessages {
 
     private fun addTimerStop(timestamp: Long) {
         timerStops += timestamp
-        if (timerStops.size > MAX_TIMER_STOPS) throw FitException("The .fit file holds too many pauses")
+        if (timerStops.size > MAX_TIMER_STOPS) throw FitException(Problem.FIT_TOO_MANY_PAUSES, "The .fit file holds too many pauses")
     }
 
     /** Some devices split one second over several record messages. */
     private fun add(timestamp: Long, record: FitMessage) {
         val before = records[timestamp]
-        if (before == null && records.size == MAX_SECONDS) throw FitException("The .fit file is too long for one ride")
+        if (before == null && records.size == MAX_SECONDS) throw FitException(Problem.FIT_TOO_LONG, "The .fit file is too long for one ride")
         records[timestamp] = RideSample(
             recordedAtMs = (timestamp + FIT_EPOCH_UNIX_SECONDS) * 1000,
             powerWatts = record[POWER]?.toInt() ?: before?.powerWatts,
@@ -71,13 +72,13 @@ private class ActivityMessages {
 
     fun samples(): List<RideSample> {
         val rides = sessions.filter { it.isCycling }
-        if (sessions.isNotEmpty() && rides.isEmpty()) throw FitException("The .fit file is not a bike ride")
+        if (sessions.isNotEmpty() && rides.isEmpty()) throw FitException(Problem.FIT_NOT_A_BIKE_RIDE, "The .fit file is not a bike ride")
         // A multisport file also holds records of the other sports.
         if (rides.size < sessions.size) {
             records.keys.removeAll { timestamp -> rides.none { it.times?.contains(timestamp) == true } }
         }
-        if (records.size < 2) throw FitException("The .fit file holds no ride data")
-        if (records.lastKey() - records.firstKey() > MAX_SECONDS) throw FitException("The .fit file has impossible times")
+        if (records.size < 2) throw FitException(Problem.FIT_NO_DATA, "The .fit file holds no ride data")
+        if (records.lastKey() - records.firstKey() > MAX_SECONDS) throw FitException(Problem.FIT_IMPOSSIBLE_TIMES, "The .fit file has impossible times")
         return everySecond()
     }
 

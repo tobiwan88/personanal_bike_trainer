@@ -37,6 +37,7 @@ import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
 import io.github.tobiwan88.biketrainer.ui.component.describe
 import io.github.tobiwan88.biketrainer.ui.component.toClock
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
+import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.ui.home.Quiet
 import io.github.tobiwan88.biketrainer.ui.theme.NumberStyle
 import io.github.tobiwan88.biketrainer.ui.theme.TrainingZone
@@ -58,7 +59,7 @@ fun WorkoutPlanScreen(
     actions: PlanActions,
     intensityPercent: Int = 100,
 ) =
-    PlanPage(workout.name, trainerName, actions) {
+    PlanPage(workoutTitle(workout.name), trainerName, actions) {
         Quiet(stringResource(R.string.plan_summary, workout.duration.inWholeMinutes, ftpWatts))
         if (intensityPercent != 100) Quiet(stringResource(R.string.targets_at, intensityPercent))
         WorkoutProfile(workout, Modifier.fillMaxWidth().height(140.dp))

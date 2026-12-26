@@ -1,11 +1,11 @@
 package io.github.tobiwan88.biketrainer.ui.detail
 
-import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,18 +18,19 @@ import io.github.tobiwan88.biketrainer.ui.chart.ChartPoint
 import io.github.tobiwan88.biketrainer.ui.chart.HeartRateChart
 import io.github.tobiwan88.biketrainer.ui.chart.LabelledChart
 import io.github.tobiwan88.biketrainer.ui.chart.PowerChart
-import io.github.tobiwan88.biketrainer.ui.component.OutlineButton
 import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
 import io.github.tobiwan88.biketrainer.ui.component.DeleteButton
 import io.github.tobiwan88.biketrainer.ui.component.DigitFigure
 import io.github.tobiwan88.biketrainer.ui.component.Figure
 import io.github.tobiwan88.biketrainer.ui.component.FigureGrid
 import io.github.tobiwan88.biketrainer.ui.component.NO_VALUE
+import io.github.tobiwan88.biketrainer.ui.component.OutlineButton
 import io.github.tobiwan88.biketrainer.ui.component.Page
 import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
 import io.github.tobiwan88.biketrainer.ui.component.digitSizeFor
 import io.github.tobiwan88.biketrainer.ui.component.toClock
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
+import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.ui.home.Quiet
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -55,9 +56,9 @@ fun SessionScreen(
     /** Set if using the estimate takes workouts down from this to 100 % of their targets. */
     endsIntensityPercent: Int? = null,
 ) = Page(
-    title,
+    workoutTitle(title),
     actions.back,
-    topAction = { DeleteButton(stringResource(R.string.delete_question, title), actions.delete) },
+    topAction = { DeleteButton(stringResource(R.string.delete_question, workoutTitle(title)), actions.delete) },
     bottomAction = {
         actions.exportFit?.let { PrimaryButton(stringResource(R.string.export_fit), Modifier.fillMaxWidth(), onClick = it) }
     },

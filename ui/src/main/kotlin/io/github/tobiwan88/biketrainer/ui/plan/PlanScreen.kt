@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.domain.PastRide
@@ -31,6 +32,7 @@ import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
 import io.github.tobiwan88.biketrainer.ui.component.ConfirmButton
 import io.github.tobiwan88.biketrainer.ui.component.Page
 import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
+import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.ui.home.Quiet
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutEntry
 import io.github.tobiwan88.biketrainer.ui.home.WorkoutRow
@@ -106,7 +108,7 @@ fun PlanScreen(content: PlanContent, actions: PlanScreenActions) {
         }
         if (isOver) Text(stringResource(R.string.plan_over), style = MaterialTheme.typography.titleLarge)
         if (running == null) {
-            val choices = TrainingPlan.WEEKS.map { it to stringResource(R.string.weeks, it) }
+            val choices = TrainingPlan.WEEKS.map { it to pluralStringResource(R.plurals.weeks, it, it) }
             ChoiceRow(choices, chosenWeeks, { chosenWeeks = it })
         }
         Quiet(stringResource(R.string.plan_rules))
@@ -162,7 +164,7 @@ private fun PlannedRow(slot: PlanSlot, onClick: () -> Unit) {
         ) {
             Column(Modifier.weight(1f)) {
                 val color = MaterialTheme.colorScheme.run { if (slot.isDone) onSurfaceVariant else onSurface }
-                Text(slot.workout.name, color = color, style = MaterialTheme.typography.titleMedium)
+                Text(workoutTitle(slot.workout.name), color = color, style = MaterialTheme.typography.titleMedium)
                 val minutes = stringResource(R.string.minutes, slot.workout.duration.inWholeMinutes)
                 Quiet(if (slot.isDone) "$minutes · ${stringResource(R.string.done)}" else minutes)
             }

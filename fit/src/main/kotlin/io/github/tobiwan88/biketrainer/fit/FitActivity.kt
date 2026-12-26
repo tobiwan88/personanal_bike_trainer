@@ -1,6 +1,8 @@
 package io.github.tobiwan88.biketrainer.fit
 
+import io.github.tobiwan88.biketrainer.domain.Problem
 import io.github.tobiwan88.biketrainer.domain.RideSample
+import io.github.tobiwan88.biketrainer.domain.requireInput
 import io.github.tobiwan88.biketrainer.fit.FitType.ENUM
 import io.github.tobiwan88.biketrainer.fit.FitType.SINT16
 import io.github.tobiwan88.biketrainer.fit.FitType.UINT16
@@ -11,7 +13,7 @@ import kotlin.math.roundToLong
 
 object FitActivity {
     fun encode(samples: List<RideSample>, ftpWatts: Int, isVirtualRoute: Boolean): ByteArray {
-        require(samples.isNotEmpty()) { "A ride without samples cannot be exported" }
+        requireInput(samples.isNotEmpty(), Problem.NOTHING_TO_EXPORT) { "A ride without samples cannot be exported" }
         val records = samples.distinctBy { it.fitTimestamp }
         val start = records.first().fitTimestamp
         val end = records.last().fitTimestamp

@@ -1,16 +1,18 @@
 package io.github.tobiwan88.biketrainer.workout.file
 
+import io.github.tobiwan88.biketrainer.domain.InputException
+import io.github.tobiwan88.biketrainer.domain.Problem
 import io.github.tobiwan88.biketrainer.domain.StepTarget
 import io.github.tobiwan88.biketrainer.domain.Workout
 import io.github.tobiwan88.biketrainer.domain.WorkoutStep
-import java.io.InputStream
-import java.io.StringReader
-import javax.xml.parsers.SAXParserFactory
-import kotlin.time.Duration.Companion.seconds
 import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.SAXException
 import org.xml.sax.helpers.DefaultHandler
+import java.io.InputStream
+import java.io.StringReader
+import javax.xml.parsers.SAXParserFactory
+import kotlin.time.Duration.Companion.seconds
 
 object ZwoParser {
     fun parse(input: InputStream, fallbackName: String): Workout {
@@ -18,7 +20,7 @@ object ZwoParser {
         try {
             SAXParserFactory.newInstance().apply { isNamespaceAware = true }.newSAXParser().parse(input, handler)
         } catch (e: SAXException) {
-            throw IllegalArgumentException("Not a valid .zwo file", e)
+            throw InputException(Problem.ZWO_INVALID, "Not a valid .zwo file", cause = e)
         }
         return Workout(handler.name.trim().ifEmpty { fallbackName }, handler.steps)
     }
@@ -65,8 +67,8 @@ private class ZwoHandler : DefaultHandler() {
         }
         "FreeRide", "MaxEffort" -> listOf(step(attributes, "Duration", StepTarget.FreeRide))
         else -> {
-            require(attributes.getValue("Duration") == null || element.equals("textevent", ignoreCase = true)) {
-                "Unsupported workout step <$element>"
+            if (attributes.getValue("Duration") != null && !element.equals("textevent", ignoreCase = true)) {
+                throw InputException(Problem.ZWO_STEP_UNSUPPORTED, "Unsupported workout step <$element>", element)
             }
             emptyList()
         }
@@ -78,5 +80,6 @@ private class ZwoHandler : DefaultHandler() {
     private fun Attributes.percent(name: String) = number(name) * 100
 
     private fun Attributes.number(name: String): Double =
-        requireNotNull(getValue(name)?.toDoubleOrNull()) { "Workout step without a valid $name" }
+        getValue(name)?.toDoubleOrNull()
+            ?: throw InputException(Problem.ZWO_STEP_INCOMPLETE, "Workout step without a valid $name", name)
 }

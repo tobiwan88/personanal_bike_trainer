@@ -14,14 +14,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.domain.FtpTest
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.ui.R
+import io.github.tobiwan88.biketrainer.ui.component.MissingInput
 import io.github.tobiwan88.biketrainer.ui.component.OutlineButton
 import io.github.tobiwan88.biketrainer.ui.component.Page
 import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
+import io.github.tobiwan88.biketrainer.ui.component.explain
+import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.workout.plan.WorkoutCatalogue
 
 /** [finish] stores the rider's profile. With an FTP test it opens that test afterwards. */
@@ -41,6 +45,7 @@ private enum class SetupStep(val title: Int) {
 /** Asks on the first start for the rider's profile. Everything can be skipped and changed later. */
 @Composable
 fun OnboardingScreen(trainerName: String?, strapName: String?, actions: OnboardingActions) {
+    val resources = LocalResources.current
     var stepIndex by rememberSaveable { mutableIntStateOf(0) }
     val step = SetupStep.entries[stepIndex]
     val weight = rememberSaveable { mutableStateOf("") }
@@ -54,11 +59,11 @@ fun OnboardingScreen(trainerName: String?, strapName: String?, actions: Onboardi
     val weightKg = weight.value.toDecimalOrNull()?.takeIf { it in RiderSettings.WEIGHT_RANGE_KG }
     val carefulFtp = RiderSettings.carefulFtpWatts(weightKg ?: RiderSettings.DEFAULT_WEIGHT_KG)
     val rider = runCatching {
-        val kilograms = requireNotNull(weight.value.toDecimalOrNull()) { "Enter your weight" }
+        val kilograms = weight.value.toDecimalOrNull() ?: throw MissingInput(R.string.enter_weight)
         val watts = if (isFtpUnknown) {
             RiderSettings.carefulFtpWatts(kilograms)
         } else {
-            requireNotNull(ftp.value.toIntOrNull()) { "Enter your FTP or tick that you don’t know it" }
+            ftp.value.toIntOrNull() ?: throw MissingInput(R.string.enter_ftp_or_unknown)
         }
         RiderSettings(ftpWatts = watts, weightKg = kilograms)
     }
@@ -88,7 +93,9 @@ fun OnboardingScreen(trainerName: String?, strapName: String?, actions: Onboardi
             bottomAction = {
                 // Nothing typed yet is not a mistake worth pointing out.
                 val isUntouched = step == SetupStep.RIDER && weight.value.isEmpty() && ftp.value.isEmpty()
-                entered.exceptionOrNull()?.message?.takeUnless { isUntouched }?.let { Quiet(it) }
+                entered.exceptionOrNull()?.takeUnless { isUntouched }?.let {
+                    Quiet(resources.explain(it, R.string.enter_weight))
+                }
                 if (step == SetupStep.DEVICES) {
                     PrimaryButton(stringResource(R.string.get_started), Modifier.fillMaxWidth(), profile.isSuccess) {
                         profile.onSuccess { actions.finish(it, null) }
@@ -142,6 +149,6 @@ private fun FtpTestOffer(profile: RiderSettings, finish: (RiderSettings, FtpTest
     if (profile.needsMedicalClearance) return Quiet(stringResource(R.string.ftp_test_blocked))
     Text(stringResource(R.string.ftp_test_offer, profile.ftpWatts))
     FtpTest.entries.forEach { test ->
-        OutlineButton(WorkoutCatalogue.ftpTest(test).name, Modifier.fillMaxWidth()) { finish(profile, test) }
+        OutlineButton(workoutTitle(WorkoutCatalogue.ftpTest(test).name), Modifier.fillMaxWidth()) { finish(profile, test) }
     }
 }

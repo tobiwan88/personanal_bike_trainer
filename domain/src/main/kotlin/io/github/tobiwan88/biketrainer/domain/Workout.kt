@@ -4,7 +4,7 @@ import kotlin.time.Duration
 
 data class Workout(val name: String, val steps: List<WorkoutStep>) {
     init {
-        require(steps.isNotEmpty()) { "A workout needs at least one step" }
+        requireInput(steps.isNotEmpty(), Problem.WORKOUT_EMPTY) { "A workout needs at least one step" }
     }
 
     val stepEnds: List<Duration> = steps.runningFold(Duration.ZERO) { end, step -> end + step.duration }.drop(1)
@@ -13,7 +13,7 @@ data class Workout(val name: String, val steps: List<WorkoutStep>) {
 
 data class WorkoutStep(val duration: Duration, val target: StepTarget) {
     init {
-        require(duration.isPositive()) { "A workout step needs a positive duration" }
+        requireInput(duration.isPositive(), Problem.STEP_WITHOUT_DURATION) { "A workout step needs a positive duration" }
     }
 }
 

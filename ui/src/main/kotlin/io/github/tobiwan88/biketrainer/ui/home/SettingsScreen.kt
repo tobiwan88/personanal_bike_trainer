@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -30,9 +31,12 @@ import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.TrainingGoal
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
+import io.github.tobiwan88.biketrainer.ui.component.MissingInput
 import io.github.tobiwan88.biketrainer.ui.component.OutlineButton
 import io.github.tobiwan88.biketrainer.ui.component.Page
 import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
+import io.github.tobiwan88.biketrainer.ui.component.explain
+import java.text.DecimalFormatSymbols
 
 class SettingsActions(
     val save: (RiderSettings, intensityPercent: Int) -> Unit,
@@ -53,6 +57,7 @@ fun SettingsScreen(
     intensity: IntensitySetting = IntensitySetting(),
     health: HealthSetting = HealthSetting(),
 ) {
+    val resources = LocalResources.current
     val ftp = rememberSaveable { mutableStateOf(settings.ftpWatts.toString()) }
     val weight = rememberSaveable { mutableStateOf(settings.weightKg.toInput()) }
     val difficulty = rememberSaveable { mutableStateOf("${settings.trainerDifficultyPercent}") }
@@ -72,7 +77,7 @@ fun SettingsScreen(
         title = stringResource(R.string.settings),
         onBack = actions.back,
         bottomAction = {
-            edited.exceptionOrNull()?.message?.let { Quiet(it) }
+            edited.exceptionOrNull()?.let { Quiet(resources.explain(it, R.string.enter_ftp)) }
             PrimaryButton(stringResource(R.string.save), Modifier.fillMaxWidth(), edited.isSuccess) {
                 edited.onSuccess { actions.save(it, intensityPercent) }
             }
@@ -124,8 +129,8 @@ internal class TrainingInput(
     /** Throws if something typed is not usable. */
     fun applyTo(settings: RiderSettings) = settings.copy(
         goal = goal.value,
-        ridesPerWeek = requireNotNull(rides.value.toIntOrNull()) { "Enter your rides per week" },
-        minutesPerRide = requireNotNull(minutes.value.toIntOrNull()) { "Enter your minutes per ride" },
+        ridesPerWeek = rides.value.toIntOrNull() ?: throw MissingInput(R.string.enter_rides),
+        minutesPerRide = minutes.value.toIntOrNull() ?: throw MissingInput(R.string.enter_minutes),
         needsMedicalClearance = needsClearance.value,
     )
 }
@@ -163,19 +168,21 @@ internal fun CheckRow(label: Int, isChecked: Boolean, onChange: (Boolean) -> Uni
 private fun parseSettings(ftp: String, weight: String, difficulty: String, smoothing: String, maxGrade: String) =
     runCatching {
         RiderSettings(
-            ftpWatts = requireNotNull(ftp.toIntOrNull()) { "Enter your FTP" },
-            weightKg = requireNotNull(weight.toDecimalOrNull()) { "Enter your weight" },
-            trainerDifficultyPercent = requireNotNull(difficulty.toIntOrNull()) { "Enter the trainer difficulty" },
-            gradeSmoothingMeters = requireNotNull(smoothing.toDecimalOrNull()) { "Enter the grade smoothing" },
+            ftpWatts = ftp.toIntOrNull() ?: throw MissingInput(R.string.enter_ftp),
+            weightKg = weight.toDecimalOrNull() ?: throw MissingInput(R.string.enter_weight),
+            trainerDifficultyPercent = difficulty.toIntOrNull() ?: throw MissingInput(R.string.enter_difficulty),
+            gradeSmoothingMeters = smoothing.toDecimalOrNull() ?: throw MissingInput(R.string.enter_smoothing),
             maxGradePercent = maxGrade.ifBlank { null }?.let {
-                requireNotNull(it.toDecimalOrNull()) { "Enter a valid maximum grade" }
+                it.toDecimalOrNull() ?: throw MissingInput(R.string.enter_max_grade)
             },
         )
     }
 
 internal fun String.toDecimalOrNull() = replace(',', '.').toDoubleOrNull()
 
-internal fun Double.toInput() = toString().removeSuffix(".0")
+/** Written with the decimal separator of the rider's language, without grouping. */
+internal fun Double.toInput() =
+    toString().removeSuffix(".0").replace('.', DecimalFormatSymbols.getInstance().decimalSeparator)
 
 @Composable
 internal fun NumberField(label: Int, hint: Int, value: MutableState<String>) = OutlinedTextField(

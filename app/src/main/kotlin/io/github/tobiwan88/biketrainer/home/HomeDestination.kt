@@ -35,7 +35,7 @@ sealed interface HomeDestination {
     data class Session(
         val id: Long,
         val title: String,
-        val startedAt: String,
+        val startedAtMs: Long,
         val samples: List<RideSample>,
         val ftpWatts: Int,
         val effort: Int?,

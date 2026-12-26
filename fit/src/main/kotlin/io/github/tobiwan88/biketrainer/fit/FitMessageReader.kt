@@ -1,8 +1,10 @@
 package io.github.tobiwan88.biketrainer.fit
 
+import io.github.tobiwan88.biketrainer.domain.Explained
+import io.github.tobiwan88.biketrainer.domain.Problem
 import java.io.IOException
 
-class FitException(message: String) : IOException(message)
+class FitException(override val problem: Problem, message: String) : IOException(message), Explained
 
 /** One data message with its numeric fields; fields without a valid value are absent. */
 internal class FitMessage(val globalNumber: Int, private val fields: Map<Int, Long>, val timestamp: Long?) {
@@ -37,14 +39,14 @@ internal class FitMessageReader(private val bytes: ByteArray) {
     }
 
     private fun readHeader(start: Int) {
-        if (!isFitHeader(start)) throw FitException("Not a .fit file")
+        if (!isFitHeader(start)) throw FitException(Problem.FIT_NOT_FIT, "Not a .fit file")
         val headerSize = byteAt(start)
         val dataSize = littleEndian(start + 4, 4)
         val dataEnd = start + headerSize + dataSize
         // A device that lost power leaves the size at zero or never writes the rest.
-        if (dataSize == 0L || dataEnd + CRC_SIZE > bytes.size) throw FitException("The .fit file is cut off")
+        if (dataSize == 0L || dataEnd + CRC_SIZE > bytes.size) throw FitException(Problem.FIT_CUT_OFF, "The .fit file is cut off")
         end = dataEnd.toInt()
-        if (fitCrc(bytes, start, end).toLong() != littleEndian(end, CRC_SIZE)) throw FitException("The .fit file is damaged")
+        if (fitCrc(bytes, start, end).toLong() != littleEndian(end, CRC_SIZE)) throw FitException(Problem.FIT_DAMAGED, "The .fit file is damaged")
         position = start + headerSize
         definitions.fill(null)
         lastTimestamp = null
@@ -78,7 +80,7 @@ internal class FitMessageReader(private val bytes: ByteArray) {
     }
 
     private fun readData(localType: Int, timeOffset: Int?): FitMessage {
-        val definition = definitions[localType] ?: throw FitException("The .fit file is damaged")
+        val definition = definitions[localType] ?: throw FitException(Problem.FIT_DAMAGED, "The .fit file is damaged")
         val values = mutableMapOf<Int, Long>()
         for (field in definition.fields) {
             val start = take(field.size)
@@ -106,7 +108,7 @@ internal class FitMessageReader(private val bytes: ByteArray) {
     }
 
     private fun take(count: Int): Int {
-        if (count > end - position) throw FitException("The .fit file is damaged")
+        if (count > end - position) throw FitException(Problem.FIT_DAMAGED, "The .fit file is damaged")
         return position.also { position += count }
     }
 

@@ -6,26 +6,26 @@
     <string name="delete_question">Delete “%1$s”?</string>
     <string name="none">None</string>
 
-    <string name="watts">%1$d W</string>
-    <string name="watts_range">%1$d–%2$d W</string>
-    <string name="percent">%1$d %%</string>
-    <string name="kilometers">%1$s km</string>
-    <string name="minutes">%1$d min</string>
-    <string name="times">%1$d×</string>
+    <string name="watts" translatable="false">%1$d W</string>
+    <string name="watts_range" translatable="false">%1$d–%2$d W</string>
+    <string name="percent" translatable="false">%1$d %%</string>
+    <string name="kilometers" translatable="false">%1$s km</string>
+    <string name="minutes" translatable="false">%1$d min</string>
+    <string name="times" translatable="false">%1$d×</string>
 
     <string name="zone_recovery">Recovery</string>
     <string name="zone_endurance">Endurance</string>
     <string name="zone_tempo">Tempo</string>
     <string name="zone_threshold">Threshold</string>
-    <string name="zone_vo2max">VO₂max</string>
+    <string name="zone_vo2max" translatable="false">VO₂max</string>
 
     <string name="your_power">watts</string>
     <string name="cadence">rpm</string>
     <string name="heart_rate">Heart rate</string>
-    <string name="bpm">bpm</string>
+    <string name="bpm" translatable="false">bpm</string>
     <string name="km_to_go">km to go</string>
     <string name="percent_grade" formatted="false">% grade</string>
-    <string name="speed">km/h</string>
+    <string name="speed" translatable="false">km/h</string>
     <string name="target_watts">target watts</string>
     <string name="no_target">no target</string>
     <string name="free">Free</string>
@@ -35,12 +35,12 @@
     <string name="fixed_watts">Fixed watts</string>
     <string name="grade_set">grade</string>
     <string name="target">target</string>
-    <string name="less_grade">−1 %</string>
-    <string name="more_grade">+1 %</string>
-    <string name="less_watts">−10 W</string>
-    <string name="more_watts">+10 W</string>
-    <string name="less_difficulty">−10 %</string>
-    <string name="more_difficulty">+10 %</string>
+    <string name="less_grade" translatable="false">−1 %</string>
+    <string name="more_grade" translatable="false">+1 %</string>
+    <string name="less_watts" translatable="false">−10 W</string>
+    <string name="more_watts" translatable="false">+10 W</string>
+    <string name="less_difficulty" translatable="false">−10 %</string>
+    <string name="more_difficulty" translatable="false">+10 %</string>
     <string name="difficulty_set">difficulty</string>
     <string name="route_map">Map of %1$s</string>
     <string name="map_attribution">OpenFreeMap © OpenMapTiles Data from OpenStreetMap</string>
@@ -73,10 +73,10 @@
     <string name="finishing">finishing</string>
     <string name="lock">Lock</string>
     <string name="hold_to_unlock">Hold to unlock</string>
-    <string name="less">−5 %</string>
-    <string name="more">+5 %</string>
+    <string name="less" translatable="false">−5 %</string>
+    <string name="more" translatable="false">+5 %</string>
 
-    <string name="app_title">Bike Trainer</string>
+    <string name="app_title" translatable="false">Bike Trainer</string>
     <string name="trainer">Trainer</string>
     <string name="simulated_trainer">Simulated trainer</string>
     <string name="workouts">Workouts</string>
@@ -91,20 +91,20 @@
     <string name="progress">Progress</string>
     <string name="progress_detail">Weekly time, best power and FTP</string>
     <string name="weekly_minutes">Riding time per week</string>
-    <string name="week_minutes">%1$s: %2$d min</string>
+    <string name="week_minutes" translatable="false">%1$s: %2$d min</string>
     <string name="most_minutes">most %1$d min</string>
     <string name="twelve_weeks">12 weeks</string>
     <string name="one_year">1 year</string>
     <string name="all_time">All</string>
     <string name="best_power">Best power</string>
     <string name="best_power_hint">Highest average watts from all your rides. Pauses count as zero.</string>
-    <string name="seconds">%1$d s</string>
+    <string name="seconds" translatable="false">%1$d s</string>
     <string name="ftp_history">FTP history</string>
-    <string name="ftp_difference">%1$+d W</string>
+    <string name="ftp_difference" translatable="false">%1$+d W</string>
 
     <string name="start">Start</string>
     <string name="rides_on">Rides on: %1$s</string>
-    <string name="distance_km">km</string>
+    <string name="distance_km" translatable="false">km</string>
     <string name="ascent_m">m up</string>
     <string name="difficulty">of the slope felt</string>
     <string name="elevation">Elevation</string>
@@ -115,7 +115,7 @@
     <string name="riding_time">riding time</string>
     <string name="average_power">average watts</string>
     <string name="weighted_power">weighted watts</string>
-    <string name="work">kJ</string>
+    <string name="work" translatable="false">kJ</string>
     <string name="average_heart_rate">average bpm</string>
     <string name="average_cadence">average rpm</string>
     <string name="power">Power</string>
@@ -157,11 +157,11 @@
     <string name="riding">Riding</string>
     <string name="interval_sounds">Beep before each new interval, at media volume.</string>
     <string name="route_rides">Route rides</string>
-    <string name="trainer_difficulty">Trainer difficulty in %</string>
-    <string name="trainer_difficulty_hint">50 % makes a 10 % climb feel like 5 %.</string>
+    <string name="trainer_difficulty" formatted="false">Trainer difficulty in %</string>
+    <string name="trainer_difficulty_hint" formatted="false">50 % makes a 10 % climb feel like 5 %.</string>
     <string name="grade_smoothing">Grade smoothing in m</string>
     <string name="grade_smoothing_hint">Evens out jumps in GPS elevation.</string>
-    <string name="max_grade">Steepest grade in %</string>
+    <string name="max_grade" formatted="false">Steepest grade in %</string>
     <string name="max_grade_hint">Leave empty for no limit.</string>
     <string name="online_map">Show an online map behind routes. The map server (openfreemap.org) then sees your IP address, your app and Android version and which area your route is in.</string>
     <string name="save">Save</string>
@@ -171,7 +171,7 @@
     <string name="restore_existing">Restore an existing backup</string>
     <string name="restore_hint">Restoring replaces everything in the app and restarts it.</string>
 
-    <string name="health_connect">Health Connect</string>
+    <string name="health_connect" translatable="false">Health Connect</string>
     <string name="health_use">Use Health Connect as a hint</string>
     <string name="health_detail">Reads exercise, sleep and resting heart rate while the app is open. It can make today’s suggestion easier, never harder. Nothing is written, stored or sent.</string>
     <string name="health_rules">Rules of thumb, not medical advice: an hour or more of exercise, other than walks and yoga, counts like a hard ride. Under 6 hours of sleep, or a resting heart rate 7 bpm above your usual, means nothing hard. Rides of 30 minutes or more count as easy rides of your week.</string>
@@ -201,7 +201,7 @@
     <string name="map_data">Map data</string>
     <string name="map_data_detail">Maps come from OpenFreeMap, built with OpenMapTiles from OpenStreetMap data, which is available under the Open Database License (ODbL).</string>
     <string name="licences">Licences</string>
-    <string name="licence_app">Bike Trainer</string>
+    <string name="licence_app" translatable="false">Bike Trainer</string>
     <string name="licence_libraries">Android and Java libraries</string>
     <string name="licence_maplibre">MapLibre map library</string>
     <string name="licence_font">Roboto Condensed font</string>
@@ -220,7 +220,7 @@
     <string name="kind_sweet_spot">Sweet spot</string>
     <string name="kind_threshold">Threshold</string>
     <string name="kind_long_intervals">Long intervals</string>
-    <string name="kind_vo2_max">VO₂max</string>
+    <string name="kind_vo2_max" translatable="false">VO₂max</string>
     <string name="kind_short_intervals">Short intervals</string>
     <string name="reason_ill">No training while ill. With fever or chest symptoms, see a doctor before riding again.</string>
     <string name="reason_already_ridden">You already rode today.</string>
@@ -258,12 +258,12 @@
     <string name="my_workouts">My workouts</string>
     <string name="hard_minutes">%1$d min hard</string>
     <string name="studied_format">studied format</string>
-    <string name="power_off_target">%1$s  %2$+d</string>
+    <string name="power_off_target" translatable="false">%1$s  %2$+d</string>
     <string name="climb_left">%1$s m up · %2$s</string>
     <string name="ascent_left">%1$s m up</string>
     <string name="percent_of_ftp" formatted="false">% of FTP</string>
     <string name="training_load">training load</string>
-    <string name="plan_summary">%1$d min · FTP %2$d W</string>
+    <string name="plan_summary" translatable="false">%1$d min · FTP %2$d W</string>
     <string name="new_workout">New</string>
     <string name="edit">Edit</string>
     <string name="copy_and_edit">Copy and edit</string>
@@ -299,7 +299,10 @@
     <string name="plan_over">Your plan is finished.</string>
     <string name="plan_week_of">Plan week %1$d of %2$d</string>
     <string name="week_number">Week %1$d</string>
-    <string name="weeks">%1$d weeks</string>
+    <plurals name="weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
     <string name="this_week_mark">this week</string>
     <string name="easier_mark">easier</string>
     <string name="easier_week">Easier week, a rule of thumb.</string>
@@ -316,7 +319,10 @@
     <string name="remove_plan_question">Remove the finished plan? Your rides stay.</string>
 
     <string name="ease_back_title">Start easier after your break?</string>
-    <string name="ease_back_why">No ride for %1$d days. Workout targets would start at %2$d %%, then rise by 5 %% each week from your first ride back.</string>
+    <plurals name="ease_back_why">
+        <item quantity="one">No ride for %1$d day. Workout targets would start at %2$d %%, then rise by 5 %% each week from your first ride back.</item>
+        <item quantity="other">No ride for %1$d days. Workout targets would start at %2$d %%, then rise by 5 %% each week from your first ride back.</item>
+    </plurals>
     <string name="ease_back_note">A rule of thumb. If you rode elsewhere, import those rides.</string>
     <string name="easier_title">Make workouts easier?</string>
     <string name="easier_why">Your recent hard workouts include these struggles:</string>
@@ -333,7 +339,7 @@
     <string name="twenty_minute_test">20 minute test</string>
     <string name="test_why">%1$s on %2$s: best %3$d min %4$d W × %5$s = %6$d W.</string>
     <string name="efforts_why">Your best power of the last 6 weeks:</string>
-    <string name="effort_line">%1$d min: %2$d W</string>
+    <string name="effort_line" translatable="false">%1$d min: %2$d W</string>
     <string name="from_twenty_minutes">95 %% of the best 20 minutes is %1$d W.</string>
     <string name="from_critical_power">These efforts give a critical power of %1$d W, with %2$s kJ above it.</string>
     <string name="estimate_note">An estimate by rule of thumb, not a measurement.</string>
@@ -353,4 +359,71 @@
     <string name="workout_intensity_hint">Not for FTP tests. You can still adjust it while riding.</string>
     <string name="easing_back">Easing back in after a break: %1$d %% for now.</string>
     <string name="end_easing_back">Stop easing back in</string>
+
+    <string name="workout_short_recovery">Short recovery spin</string>
+    <string name="workout_recovery">Recovery spin</string>
+    <string name="workout_endurance">Endurance %1$s</string>
+    <string name="workout_rolling_endurance">Rolling endurance</string>
+    <string name="workout_sweet_spot">Sweet spot %1$s</string>
+    <string name="workout_threshold">Threshold %1$s</string>
+    <string name="workout_over_unders">Over-unders %1$s</string>
+    <string name="workout_long_intervals">Long intervals %1$s</string>
+    <string name="workout_short_intervals">30/15 × %1$s sets</string>
+    <string name="workout_ramp_test">FTP ramp test</string>
+    <string name="workout_twenty_minute_test">FTP 20 minute test</string>
+
+    <string name="enter_ftp">Enter your FTP</string>
+    <string name="enter_ftp_or_unknown">Enter your FTP or tick that you don’t know it</string>
+    <string name="enter_weight">Enter your weight</string>
+    <string name="enter_difficulty">Enter the trainer difficulty</string>
+    <string name="enter_smoothing">Enter the grade smoothing</string>
+    <string name="enter_max_grade">Enter a valid maximum grade</string>
+    <string name="enter_rides">Enter your rides per week</string>
+    <string name="enter_minutes">Enter your minutes per ride</string>
+
+    <string name="problem_ftp_range">FTP must be between 50 and 600 W</string>
+    <string name="problem_weight_range">Weight must be between 30 and 250 kg</string>
+    <string name="problem_difficulty_range" formatted="false">Trainer difficulty must be between 0 and 100 %</string>
+    <string name="problem_smoothing_range">Grade smoothing must be between 1 and 500 m</string>
+    <string name="problem_max_grade_range" formatted="false">Maximum grade must be between 0 and 40 %</string>
+    <string name="problem_rides_range">Rides per week must be between 1 and 7</string>
+    <string name="problem_minutes_range">Minutes per ride must be between 20 and 180</string>
+
+    <string name="problem_file_access">File access failed</string>
+    <string name="problem_invalid_file">Invalid file</string>
+    <string name="problem_file_without_name">File has no name</string>
+    <string name="problem_file_unreadable">File cannot be read</string>
+    <string name="problem_file_unwritable">File cannot be written</string>
+    <string name="problem_file_type">Unsupported file type: %1$s</string>
+    <string name="problem_fit_not_fit">Not a .fit file</string>
+    <string name="problem_fit_cut_off">The .fit file is cut off</string>
+    <string name="problem_fit_damaged">The .fit file is damaged</string>
+    <string name="problem_fit_too_large">The .fit file is too large</string>
+    <string name="problem_fit_not_activity">The .fit file is not a recorded ride</string>
+    <string name="problem_fit_not_bike">The .fit file is not a bike ride</string>
+    <string name="problem_fit_no_data">The .fit file holds no ride data</string>
+    <string name="problem_fit_sessions">The .fit file holds too many sessions</string>
+    <string name="problem_fit_pauses">The .fit file holds too many pauses</string>
+    <string name="problem_fit_too_long">The .fit file is too long for one ride</string>
+    <string name="problem_fit_times">The .fit file has impossible times</string>
+    <string name="problem_ride_in_future">The ride lies in the future</string>
+    <string name="problem_nothing_to_export">A ride without samples cannot be exported</string>
+    <string name="problem_gpx_invalid">Not a valid .gpx file</string>
+    <string name="problem_gpx_elevation">The .gpx file has no elevation</string>
+    <string name="problem_gpx_point">Track point without a valid %1$s</string>
+    <string name="problem_route_short">A route needs at least two points</string>
+    <string name="problem_route_unordered">The route’s points are out of order</string>
+    <string name="problem_zwo_invalid">Not a valid .zwo file</string>
+    <string name="problem_zwo_step_unsupported">Unsupported workout step &lt;%1$s&gt;</string>
+    <string name="problem_zwo_step_incomplete">Workout step without a valid %1$s</string>
+    <string name="problem_erg_data">Invalid course data: %1$s</string>
+    <string name="problem_erg_section">Missing [%1$s]</string>
+    <string name="problem_workout_empty">A workout needs at least one step</string>
+    <string name="problem_step_duration">A workout step needs a positive duration</string>
+    <string name="problem_backup_damaged">Backup is damaged</string>
+    <string name="problem_backup_unsupported">Backup schema %1$d is not supported</string>
+    <string name="problem_backup_foreign">File is not a Bike Trainer backup</string>
+    <string name="problem_bluetooth_off">Bluetooth is turned off</string>
+    <string name="problem_bluetooth_scan">Scan failed with code %1$d</string>
+    <string name="problem_bluetooth">Bluetooth search failed</string>
 </resources>

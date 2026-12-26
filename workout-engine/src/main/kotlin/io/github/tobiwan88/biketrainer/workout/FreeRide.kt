@@ -100,6 +100,9 @@ class FreeRide(
     }
 
     companion object {
+        /** Stored as the ride's title, like the names of built-in workouts, and translated when shown. */
+        const val TITLE = "Free ride"
+
         val GRADE_RANGE_PERCENT = -10..20
         val WATT_RANGE = 50..1000
         const val WATT_STEP = 10

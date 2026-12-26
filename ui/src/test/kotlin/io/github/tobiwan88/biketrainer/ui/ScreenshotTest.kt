@@ -96,6 +96,8 @@ import io.github.tobiwan88.biketrainer.workout.plan.WorkoutKind
 import io.github.tobiwan88.biketrainer.workout.toBlocks
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.junit.rules.ExternalResource
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -114,9 +116,23 @@ import kotlin.time.Duration.Companion.seconds
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = PORTRAIT)
-class ScreenshotTest {
-    @get:Rule
+open class ScreenshotTest {
+    /** Added to each test's screen, and the folder its pictures go to. */
+    protected open val language: String? = null
+
+    /** Before the screen is created, or it would start in English. */
+    @get:Rule(order = 0)
+    val inLanguage = object : ExternalResource() {
+        override fun before() {
+            language?.let { RuntimeEnvironment.setQualifiers("+$it") }
+        }
+    }
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
+
+    private fun text(id: Int, vararg arguments: Any) =
+        RuntimeEnvironment.getApplication().getString(id, *arguments)
 
     private val intervals = Workout(
         "4 × 4 min VO₂max",
@@ -173,7 +189,7 @@ class ScreenshotTest {
 
     @Test fun countdownNotice() = capture("ride-next-step") { WorkoutRide(LoadState.PowerHold(275), position = 21.minutes - 9.seconds) }
 
-    @Test fun locked() = capture("ride-locked", tap = "Lock") { WorkoutRide(LoadState.PowerHold(275)) }
+    @Test fun locked() = capture("ride-locked", tap = text(R.string.lock)) { WorkoutRide(LoadState.PowerHold(275)) }
 
     @Test
     @Config(qualifiers = SMALL_PHONE)
@@ -199,7 +215,7 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = LANDSCAPE)
-    fun lockedLandscape() = capture("ride-locked-landscape", tap = "Lock") { WorkoutRide(LoadState.PowerHold(275)) }
+    fun lockedLandscape() = capture("ride-locked-landscape", tap = text(R.string.lock)) { WorkoutRide(LoadState.PowerHold(275)) }
 
     @Test
     @Config(qualifiers = SMALL_LANDSCAPE)
@@ -237,7 +253,7 @@ class ScreenshotTest {
     @Config(qualifiers = SMALL_LANDSCAPE)
     fun routeRidePausedSmallLandscape() = capture("ride-route-paused-small-landscape") { RouteRide(map = fakeMap, isPaused = true) }
 
-    @Test fun routeRideLocked() = capture("ride-route-locked", tap = "Lock") { RouteRide() }
+    @Test fun routeRideLocked() = capture("ride-route-locked", tap = text(R.string.lock)) { RouteRide() }
 
     @Test fun freeRideGrade() = capture("ride-free-grade") { FreeRide(free.copy(chosenGradePercent = 5)) }
 
@@ -382,11 +398,11 @@ class ScreenshotTest {
         HomeWithProposal(struggles, Adaptation(intensityPercent = 90))
     }
 
-    @Test fun proposalRaiseFtpAboveTargets() = capture("proposal-ftp-raise-105", scrollTo = "Use 231 W") {
+    @Test fun proposalRaiseFtpAboveTargets() = capture("proposal-ftp-raise-105", scrollTo = text(R.string.use_ftp, 231)) {
         HomeWithProposal(listOf(record(3, "Morning ride", 20.minutes to 251)), Adaptation(intensityPercent = 105))
     }
 
-    @Test fun proposalEasierComeback() = capture("proposal-easier-comeback", scrollTo = "Start at 90 %") {
+    @Test fun proposalEasierComeback() = capture("proposal-easier-comeback", scrollTo = text(R.string.start_percent, 90)) {
         HomeWithProposal(struggles, Adaptation(comeback = Comeback(proposalToday.minusDays(8), 95)))
     }
 
@@ -402,7 +418,7 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = SMALL_PHONE)
-    fun proposalEasierSmallPhone() = capture("proposal-easier-small", scrollTo = "Use 95 %") {
+    fun proposalEasierSmallPhone() = capture("proposal-easier-small", scrollTo = text(R.string.use_percent, 95)) {
         HomeWithProposal(struggles)
     }
 
@@ -411,7 +427,7 @@ class ScreenshotTest {
         WorkoutPlanScreen(intervals, ftpWatts = 250, trainerName = "DIRETO XR 0412", actions, intensityPercent = 95)
     }
 
-    @Test fun settingsEasingBack() = capture("settings-easing-back", scrollTo = "Stop easing back in") {
+    @Test fun settingsEasingBack() = capture("settings-easing-back", scrollTo = text(R.string.end_easing_back)) {
         SettingsScreen(
             RiderSettings(ftpWatts = 250, weightKg = 75.0),
             SettingsActions({ _, _ -> }, {}, {}, {}),
@@ -434,11 +450,11 @@ class ScreenshotTest {
 
     @Test fun homePlan() = capture("home-plan") { HomeWithPlan(startedPlan(5), planStart.plusDays(9)) }
 
-    @Test fun homePlanEasierWeek() = capture("home-plan-easier", scrollTo = "Training plan") {
+    @Test fun homePlanEasierWeek() = capture("home-plan-easier", scrollTo = text(R.string.training_plan)) {
         HomeWithPlan(startedPlan(4), planStart.plusDays(22))
     }
 
-    @Test fun homePlanFinished() = capture("home-plan-finished", scrollTo = "Your plan is finished.") {
+    @Test fun homePlanFinished() = capture("home-plan-finished", scrollTo = text(R.string.plan_over)) {
         HomeWithPlan(startedPlan(4), planStart.plusDays(29))
     }
 
@@ -476,7 +492,7 @@ class ScreenshotTest {
         HomeWithHealth(HealthData(listOf(outsideRide(0, 80))))
     }
 
-    private fun settingsWithHealth(name: String, health: HealthSetting) = capture(name, scrollTo = "Restore backup") {
+    private fun settingsWithHealth(name: String, health: HealthSetting) = capture(name, scrollTo = text(R.string.restore_backup)) {
         SettingsScreen(
             RiderSettings(ftpWatts = 250, weightKg = 75.0),
             SettingsActions({ _, _ -> }, {}, {}, {}),
@@ -496,19 +512,19 @@ class ScreenshotTest {
 
     @Test fun planPreview() = capture("plan-preview") { Plan(null, planStart, emptyList()) }
 
-    @Test fun planPreviewWeeks() = capture("plan-preview-weeks", tap = "4 weeks", scrollTo = "Week 4") {
+    @Test fun planPreviewWeeks() = capture("plan-preview-weeks", tap = weeks(4), scrollTo = text(R.string.week_number, 4)) {
         Plan(null, planStart, emptyList())
     }
 
     @Test fun planRunning() = capture("plan-running") { Plan(startedPlan(5), planStart.plusDays(9)) }
 
-    @Test fun planRunningWeeks() = capture("plan-running-weeks", scrollTo = "Week 5") {
+    @Test fun planRunningWeeks() = capture("plan-running-weeks", scrollTo = text(R.string.week_number, 5)) {
         Plan(startedPlan(5), planStart.plusDays(9))
     }
 
     @Test fun planFinished() = capture("plan-finished") { Plan(startedPlan(4), planStart.plusDays(29)) }
 
-    @Test fun planRestart() = capture("plan-restart", tap = "Restart from today") {
+    @Test fun planRestart() = capture("plan-restart", tap = text(R.string.restart_plan)) {
         Plan(startedPlan(5), planStart.plusDays(9))
     }
 
@@ -562,9 +578,9 @@ class ScreenshotTest {
 
     @Test fun progress() = capture("progress") { ProgressScreen(progressContent) {} }
 
-    @Test fun progressYear() = capture("progress-year", tap = "1 year") { ProgressScreen(progressContent) {} }
+    @Test fun progressYear() = capture("progress-year", tap = text(R.string.one_year)) { ProgressScreen(progressContent) {} }
 
-    @Test fun progressFtp() = capture("progress-ftp", tap = "All", scrollTo = "215 W") { ProgressScreen(progressContent) {} }
+    @Test fun progressFtp() = capture("progress-ftp", tap = text(R.string.all_time), scrollTo = "215 W") { ProgressScreen(progressContent) {} }
 
     @Test
     @Config(qualifiers = SMALL_PHONE)
@@ -626,7 +642,7 @@ class ScreenshotTest {
         RoutePlanScreen(route, trainerDifficultyPercent = 50, trainerName = null, PlanActions({}, {}, {}), fakeMap)
     }
 
-    @Test fun settingsRouteRides() = capture("settings-route-rides", scrollTo = "Export backup") {
+    @Test fun settingsRouteRides() = capture("settings-route-rides", scrollTo = text(R.string.export_backup)) {
         SettingsScreen(RiderSettings(ftpWatts = 250, weightKg = 75.0), SettingsActions({ _, _ -> }, {}, {}, {}))
     }
 
@@ -663,9 +679,9 @@ class ScreenshotTest {
 
     @Test fun trainerPicker() = capture("trainer-picker") {
         DevicePickerScreen(
-            title = "Choose your trainer",
-            hint = "Searching. Turn the pedals to wake the trainer, and close other training apps.",
-            withoutDevice = "Simulated trainer",
+            title = text(R.string.choose_trainer),
+            hint = text(R.string.search_trainer_hint),
+            withoutDevice = text(R.string.simulated_trainer),
             search = DeviceSearch.Searching(listOf(NearbyDevice("C4:12:9A:03:77:1E", "DIRETO XR 0412"))),
             actions = DevicePickerActions({}, {}, {}),
         )
@@ -678,41 +694,44 @@ class ScreenshotTest {
     fun onboardingSmallPhone() = capture("onboarding-rider-small") { Onboarding() }
 
     @Test fun onboardingFtpUnknown() = capture("onboarding-ftp-unknown", before = {
-        type("Weight in kg", "72")
-        tick("I don’t know my FTP")
+        type(R.string.weight_kg, "72")
+        tick(R.string.ftp_unknown)
     }) { Onboarding() }
 
     @Test fun onboardingTraining() = capture("onboarding-training", before = {
-        type("Weight in kg", "72")
-        type("Functional threshold power (FTP) in watts", "230")
-        tap("Next")
+        type(R.string.weight_kg, "72")
+        type(R.string.ftp_watts, "230")
+        tap(R.string.next)
     }) { Onboarding() }
 
     @Test fun onboardingDevices() = capture("onboarding-devices", before = {
-        type("Weight in kg", "72")
-        tick("I don’t know my FTP")
-        tap("Next")
-        tap("Next")
+        type(R.string.weight_kg, "72")
+        tick(R.string.ftp_unknown)
+        tap(R.string.next)
+        tap(R.string.next)
     }) { Onboarding() }
 
     @Test
     @Config(qualifiers = SMALL_PHONE)
     fun onboardingDevicesSmallPhone() = capture("onboarding-devices-small", before = {
-        type("Weight in kg", "72")
-        tick("I don’t know my FTP")
-        tap("Next")
-        tap("Next")
+        type(R.string.weight_kg, "72")
+        tick(R.string.ftp_unknown)
+        tap(R.string.next)
+        tap(R.string.next)
     }) { Onboarding() }
 
     @Composable
     private fun Onboarding() = OnboardingScreen(null, null, OnboardingActions({}, {}, {}, { _, _ -> }))
 
-    private fun type(label: String, text: String) = compose.onNodeWithText(label).performTextInput(text)
+    private fun weeks(count: Int) =
+        RuntimeEnvironment.getApplication().resources.getQuantityString(R.plurals.weeks, count, count)
 
-    private fun tap(label: String) = compose.onNodeWithText(label).performClick()
+    private fun type(label: Int, typed: String) = compose.onNodeWithText(text(label)).performTextInput(typed)
+
+    private fun tap(label: Int) = compose.onNodeWithText(text(label)).performClick()
 
     /** Scrolls first: a tap on something below the fold is lost. */
-    private fun tick(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
+    private fun tick(label: Int) = compose.onNodeWithText(text(label)).performScrollTo().performClick()
 
     @Test fun about() = capture("about") { AboutScreen {} }
 
@@ -793,11 +812,17 @@ class ScreenshotTest {
         before()
         tap?.let { compose.onNodeWithText(it).performClick() }
         scrollTo?.let { compose.onNodeWithText(it).performScrollTo() }
-        val file = File("build/screenshots/$name.png").apply { parentFile?.mkdirs() }
+        val folder = listOfNotNull("build/screenshots", language?.substringBefore('-')).joinToString("/")
+        val file = File("$folder/$name.png").apply { parentFile?.mkdirs() }
         file.outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
+}
+
+/** The same screens in German, where words are longer. */
+class GermanScreenshotTest : ScreenshotTest() {
+    override val language = "de-rDE"
 }
 
 private const val PORTRAIT = "w412dp-h892dp-port-xhdpi"

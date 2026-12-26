@@ -19,13 +19,13 @@ data class RiderSettings(
     val onlineMap: Boolean = false,
 ) {
     init {
-        require(ftpWatts in FTP_RANGE_WATTS) { "FTP must be between 50 and 600 W" }
-        require(weightKg in WEIGHT_RANGE_KG) { "Weight must be between 30 and 250 kg" }
-        require(trainerDifficultyPercent in 0..100) { "Trainer difficulty must be between 0 and 100 %" }
-        require(gradeSmoothingMeters in 1.0..500.0) { "Grade smoothing must be between 1 and 500 m" }
-        require(maxGradePercent == null || maxGradePercent in 0.0..40.0) { "Maximum grade must be between 0 and 40 %" }
-        require(ridesPerWeek in RIDES_PER_WEEK_RANGE) { "Rides per week must be between 1 and 7" }
-        require(minutesPerRide in MINUTES_PER_RIDE_RANGE) { "Minutes per ride must be between 20 and 180" }
+        requireInput(ftpWatts in FTP_RANGE_WATTS, Problem.FTP_OUT_OF_RANGE) { "FTP must be between 50 and 600 W" }
+        requireInput(weightKg in WEIGHT_RANGE_KG, Problem.WEIGHT_OUT_OF_RANGE) { "Weight must be between 30 and 250 kg" }
+        requireInput(trainerDifficultyPercent in 0..100, Problem.DIFFICULTY_OUT_OF_RANGE) { "Trainer difficulty must be between 0 and 100 %" }
+        requireInput(gradeSmoothingMeters in 1.0..500.0, Problem.SMOOTHING_OUT_OF_RANGE) { "Grade smoothing must be between 1 and 500 m" }
+        requireInput(maxGradePercent == null || maxGradePercent in 0.0..40.0, Problem.MAX_GRADE_OUT_OF_RANGE) { "Maximum grade must be between 0 and 40 %" }
+        requireInput(ridesPerWeek in RIDES_PER_WEEK_RANGE, Problem.RIDES_PER_WEEK_OUT_OF_RANGE) { "Rides per week must be between 1 and 7" }
+        requireInput(minutesPerRide in MINUTES_PER_RIDE_RANGE, Problem.MINUTES_PER_RIDE_OUT_OF_RANGE) { "Minutes per ride must be between 20 and 180" }
     }
 
     companion object {

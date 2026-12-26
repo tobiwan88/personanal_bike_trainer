@@ -3,6 +3,8 @@ package io.github.tobiwan88.biketrainer.storage.backup
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
+import io.github.tobiwan88.biketrainer.domain.Explained
+import io.github.tobiwan88.biketrainer.domain.Problem
 import io.github.tobiwan88.biketrainer.storage.TrainingDatabase
 import java.io.File
 import java.io.IOException
@@ -11,7 +13,11 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
-class InvalidBackupException(message: String, cause: Throwable? = null) : IOException(message, cause)
+class InvalidBackupException(
+    override val problem: Problem,
+    message: String,
+    cause: Throwable? = null,
+) : IOException(message, cause), Explained
 
 /** Holds a validated backup until the next app start, when no connection to the live database exists. */
 internal class StagedRestore(context: Context) {
@@ -39,14 +45,17 @@ internal class StagedRestore(context: Context) {
     private fun validate(file: File) {
         try {
             SQLiteDatabase.openDatabase(file, SQLiteDatabase.OpenParams.Builder().build()).use { database ->
-                if (!database.isDatabaseIntegrityOk) throw InvalidBackupException("Backup is damaged")
+                if (!database.isDatabaseIntegrityOk) throw InvalidBackupException(Problem.BACKUP_DAMAGED, "Backup is damaged")
                 if (database.version !in 1..TrainingDatabase.SCHEMA_VERSION) {
-                    throw InvalidBackupException("Backup schema ${database.version} is not supported")
+                    throw InvalidBackupException(
+                        Problem.BACKUP_UNSUPPORTED,
+                        "Backup schema ${database.version} is not supported",
+                    )
                 }
                 database.rawQuery("SELECT ftp_watts FROM rider_settings", null).use { it.count }
             }
         } catch (e: SQLiteException) {
-            throw InvalidBackupException("File is not a Bike Trainer backup", e)
+            throw InvalidBackupException(Problem.BACKUP_FOREIGN, "File is not a Bike Trainer backup", e)
         }
     }
 

@@ -19,6 +19,7 @@ import io.github.tobiwan88.biketrainer.domain.HealthData
 import io.github.tobiwan88.biketrainer.domain.TrainingPlan
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
+import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.workout.plan.Advice
 import io.github.tobiwan88.biketrainer.workout.plan.PlanSlot
 import io.github.tobiwan88.biketrainer.workout.plan.Proposal
@@ -87,7 +88,7 @@ internal fun LazyListScope.today(today: Today, actions: HomeActions) {
                     SlotRow(stringResource(slot.kind.label), slot)
                 } else {
                     val entry = WorkoutEntry(null, slot.workout, kind = slot.kind)
-                    SlotRow(slot.workout.name, slot, Modifier.clickable { actions.openWorkout(entry) })
+                    SlotRow(workoutTitle(slot.workout.name), slot, Modifier.clickable { actions.openWorkout(entry) })
                 }
             }
         }

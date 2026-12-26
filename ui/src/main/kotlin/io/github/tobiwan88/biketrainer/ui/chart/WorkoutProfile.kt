@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.domain.StepTarget
 import io.github.tobiwan88.biketrainer.domain.Workout
+import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.ui.theme.TrainingZone
 import kotlin.time.Duration
 
@@ -18,7 +19,8 @@ import kotlin.time.Duration
 @Composable
 internal fun WorkoutProfile(workout: Workout, modifier: Modifier = Modifier, position: Duration? = null) {
     val markerColor = MaterialTheme.colorScheme.onBackground
-    Canvas(modifier.semantics { contentDescription = workout.name }) {
+    val description = workoutTitle(workout.name)
+    Canvas(modifier.semantics { contentDescription = description }) {
         val highest = maxOf(FULL_HEIGHT_FTP_PERCENT, workout.steps.maxOf { it.target.highestPercent() })
         workout.steps.forEachIndexed { index, step ->
             val end = workout.stepEnds[index]

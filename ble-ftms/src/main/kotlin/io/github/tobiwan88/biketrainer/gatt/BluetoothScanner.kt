@@ -8,11 +8,12 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.ParcelUuid
-import java.util.UUID
+import io.github.tobiwan88.biketrainer.domain.Problem
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.runningFold
+import java.util.UUID
 
 data class BluetoothPeripheral(val address: String, val name: String)
 
@@ -29,7 +30,7 @@ class BluetoothScanner(private val context: Context) {
     @SuppressLint("MissingPermission")
     private fun advertisements(service: UUID): Flow<BluetoothPeripheral> = callbackFlow {
         val scanner = context.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner
-            ?: throw BluetoothException("Bluetooth is turned off")
+            ?: throw BluetoothException("Bluetooth is turned off", Problem.BLUETOOTH_OFF)
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 val name = result.scanRecord?.deviceName ?: result.device.name ?: result.device.address
@@ -37,7 +38,7 @@ class BluetoothScanner(private val context: Context) {
             }
 
             override fun onScanFailed(errorCode: Int) {
-                close(BluetoothException("Scan failed with code $errorCode"))
+                close(BluetoothException("Scan failed with code $errorCode", Problem.BLUETOOTH_SCAN_FAILED, errorCode))
             }
         }
         val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build()

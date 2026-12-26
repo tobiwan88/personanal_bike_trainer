@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -24,6 +25,7 @@ import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.health.HealthConnect
 import io.github.tobiwan88.biketrainer.map.mapBackdrop
 import io.github.tobiwan88.biketrainer.ui.R
+import io.github.tobiwan88.biketrainer.ui.component.workoutTitle
 import io.github.tobiwan88.biketrainer.ui.detail.PlanActions
 import io.github.tobiwan88.biketrainer.ui.detail.RoutePlanScreen
 import io.github.tobiwan88.biketrainer.ui.detail.SessionActions
@@ -49,8 +51,10 @@ import io.github.tobiwan88.biketrainer.ui.home.WorkoutListScreen
 import io.github.tobiwan88.biketrainer.ui.plan.PlanScreen
 import io.github.tobiwan88.biketrainer.ui.plan.PlanScreenActions
 import io.github.tobiwan88.biketrainer.ui.progress.ProgressScreen
-import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import java.text.DateFormat
+import java.time.LocalDate
+import java.util.Date
 
 @Composable
 fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
@@ -198,9 +202,13 @@ private fun SessionRoute(viewModel: HomeViewModel, session: HomeDestination.Sess
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val ftpWatts = (settings as? SettingsState.Loaded)?.settings?.ftpWatts
     val estimate = session.estimatedFtpWatts
+    // Formatted here, so that a change of language shows at once.
+    val startedAt = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+        .format(Date(session.startedAtMs))
+    val resources = LocalResources.current
     SessionScreen(
         session.title,
-        session.startedAt,
+        startedAt,
         session.samples,
         session.ftpWatts,
         session.effort,
@@ -209,7 +217,7 @@ private fun SessionRoute(viewModel: HomeViewModel, session: HomeDestination.Sess
         SessionActions(
             rate = { viewModel.rate(session, it) },
             useFtp = viewModel::useFtp,
-            exportFit = { fitPicker.launch("${session.title}.fit") }.takeUnless { session.isImported },
+            exportFit = { fitPicker.launch("${resources.workoutTitle(session.title)}.fit") }.takeUnless { session.isImported },
             delete = { viewModel.deleteSession(session.id) },
             back = back,
         ),

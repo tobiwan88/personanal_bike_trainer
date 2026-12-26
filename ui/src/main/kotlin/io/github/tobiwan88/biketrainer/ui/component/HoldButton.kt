@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
@@ -67,7 +68,7 @@ internal fun HoldButton(label: String, modifier: Modifier = Modifier, onHeld: ()
             }
             .padding(horizontal = 8.dp),
         Alignment.Center,
-    ) { Text(label, style = MaterialTheme.typography.titleMedium) }
+    ) { Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium) }
 }
 
 private const val HOLD_MILLIS = 1000
