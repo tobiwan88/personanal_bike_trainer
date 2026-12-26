@@ -85,12 +85,24 @@ object AdaptationRules {
         return (comeback.percent + weeks * COMEBACK_STEP).coerceAtMost(100)
     }
 
+    fun accept(adaptation: Adaptation, proposal: Proposal.EaseBackIn, today: LocalDate): Adaptation =
+        adaptation.copy(comeback = Comeback(today, proposal.percent))
+
     fun accept(adaptation: Adaptation, proposal: Proposal.Intensity, today: LocalDate): Adaptation =
         if (proposal.restartsComeback) {
             adaptation.copy(comeback = Comeback(today, proposal.toPercent))
         } else {
             adaptation.copy(intensityPercent = proposal.toPercent, intensitySince = today)
         }
+
+    /** The kinds of proposal that accepting [proposal] counts as answered. */
+    fun answeredByAccepting(proposal: Proposal): List<ProposalKind> = when (proposal) {
+        // The comeback itself keeps it from being proposed again.
+        is Proposal.EaseBackIn -> emptyList()
+        is Proposal.Intensity -> listOf(proposal.kind)
+        // The rides behind it must not move the new FTP again right away.
+        is Proposal.Ftp -> listOf(ProposalKind.EASIER, ProposalKind.LOWER_FTP, ProposalKind.RAISE_FTP)
+    }
 
     /** A higher FTP raises every target already, so workouts no longer start above 100 % on top of that. */
     fun afterFtpChange(adaptation: Adaptation, fromWatts: Int, toWatts: Int, today: LocalDate): Adaptation =

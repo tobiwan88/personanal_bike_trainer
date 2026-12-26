@@ -64,7 +64,7 @@ class BackupRestoreTest {
 
     @Test
     fun `a restored backup never turns a network map on`() = runBlocking {
-        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 250, weightKg = 75.0, onlineMap = true, topoMap = true))
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 250, weightKg = 75.0, onlineMap = true, topoMap = true), epochDay = 0)
         val backup = snapshot()
 
         stage(backup)
@@ -312,7 +312,7 @@ class BackupRestoreTest {
     }
 
     private suspend fun saveFtp(watts: Int) =
-        database.riderSettings().save(RiderSettingsEntity(ftpWatts = watts, weightKg = 75.0))
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = watts, weightKg = 75.0), epochDay = 0)
 
     private suspend fun ftp(): Int? = database.riderSettings().observe().first()?.ftpWatts
 

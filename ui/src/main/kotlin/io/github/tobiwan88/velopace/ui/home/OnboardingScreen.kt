@@ -74,8 +74,10 @@ fun OnboardingScreen(trainerName: String?, strapName: String?, actions: Onboardi
         ftpWatts = ftp.value.toIntOrNull()?.takeIf { !isFtpUnknown && it in RiderSettings.FTP_RANGE_WATTS } ?: carefulFtp,
         weightKg = weightKg ?: RiderSettings.DEFAULT_WEIGHT_KG,
         goal = training.goal.value,
-        ridesPerWeek = training.rides.value.toIntOrNull()?.takeIf { it in RiderSettings.RIDES_PER_WEEK_RANGE } ?: 3,
-        minutesPerRide = training.minutes.value.toIntOrNull()?.takeIf { it in RiderSettings.MINUTES_PER_RIDE_RANGE } ?: 45,
+        ridesPerWeek = training.rides.value.toIntOrNull()?.takeIf { it in RiderSettings.RIDES_PER_WEEK_RANGE }
+            ?: RiderSettings.DEFAULT_RIDES_PER_WEEK,
+        minutesPerRide = training.minutes.value.toIntOrNull()?.takeIf { it in RiderSettings.MINUTES_PER_RIDE_RANGE }
+            ?: RiderSettings.DEFAULT_MINUTES_PER_RIDE,
         needsMedicalClearance = training.needsClearance.value,
     )
 

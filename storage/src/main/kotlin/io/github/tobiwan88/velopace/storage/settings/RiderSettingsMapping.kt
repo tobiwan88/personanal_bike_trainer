@@ -7,29 +7,9 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-fun RiderSettingsDao.observeSettings(): Flow<RiderSettings?> = observe().map { row ->
-    row?.let {
-        RiderSettings(
-            ftpWatts = it.ftpWatts,
-            weightKg = it.weightKg,
-            trainerDifficultyPercent = it.trainerDifficultyPercent,
-            gradeSmoothingMeters = it.gradeSmoothingMeters,
-            maxGradePercent = it.maxGradePercent,
-            goal = TrainingGoal.valueOf(it.goal),
-            ridesPerWeek = it.ridesPerWeek,
-            minutesPerRide = it.minutesPerRide,
-            needsMedicalClearance = it.needsMedicalClearance,
-            intervalSounds = it.intervalSounds,
-            onlineMap = it.onlineMap,
-            topoMap = it.topoMap,
-            drinkReminderMinutes = it.drinkReminderMinutes,
-            fanReminder = it.fanReminder,
-            reminderSounds = it.reminderSounds,
-            maxHeartRateBpm = it.maxHeartRateBpm,
-            birthYear = it.birthYear,
-        )
-    }
-}
+fun RiderSettingsDao.observeSettings(): Flow<RiderSettings?> = observe().map { it?.toSettings() }
+
+suspend fun RiderSettingsDao.settings(): RiderSettings? = current()?.toSettings()
 
 fun RiderSettingsDao.observeFtpHistory(): Flow<List<FtpChange>> = observeFtpChanges().map { rows ->
     rows.map { FtpChange(LocalDate.ofEpochDay(it.epochDay), it.ftpWatts) }
@@ -56,4 +36,24 @@ suspend fun RiderSettingsDao.saveSettings(settings: RiderSettings, day: LocalDat
         birthYear = settings.birthYear,
     ),
     day.toEpochDay(),
+)
+
+private fun RiderSettingsEntity.toSettings() = RiderSettings(
+    ftpWatts = ftpWatts,
+    weightKg = weightKg,
+    trainerDifficultyPercent = trainerDifficultyPercent,
+    gradeSmoothingMeters = gradeSmoothingMeters,
+    maxGradePercent = maxGradePercent,
+    goal = TrainingGoal.valueOf(goal),
+    ridesPerWeek = ridesPerWeek,
+    minutesPerRide = minutesPerRide,
+    needsMedicalClearance = needsMedicalClearance,
+    intervalSounds = intervalSounds,
+    onlineMap = onlineMap,
+    topoMap = topoMap,
+    drinkReminderMinutes = drinkReminderMinutes,
+    fanReminder = fanReminder,
+    reminderSounds = reminderSounds,
+    maxHeartRateBpm = maxHeartRateBpm,
+    birthYear = birthYear,
 )

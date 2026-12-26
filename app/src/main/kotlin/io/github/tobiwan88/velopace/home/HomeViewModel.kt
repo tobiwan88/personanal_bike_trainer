@@ -9,7 +9,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tobiwan88.velopace.VeloPaceApplication
 import io.github.tobiwan88.velopace.domain.Adaptation
-import io.github.tobiwan88.velopace.domain.Comeback
 import io.github.tobiwan88.velopace.domain.Condition
 import io.github.tobiwan88.velopace.domain.FtpChange
 import io.github.tobiwan88.velopace.domain.FtpTest
@@ -17,7 +16,6 @@ import io.github.tobiwan88.velopace.domain.HealthData
 import io.github.tobiwan88.velopace.domain.InputException
 import io.github.tobiwan88.velopace.domain.PastRide
 import io.github.tobiwan88.velopace.domain.Problem
-import io.github.tobiwan88.velopace.domain.ProposalKind
 import io.github.tobiwan88.velopace.domain.Ride
 import io.github.tobiwan88.velopace.domain.RideRecord
 import io.github.tobiwan88.velopace.domain.RiderSettings
@@ -34,13 +32,12 @@ import io.github.tobiwan88.velopace.gatt.BluetoothScanner
 import io.github.tobiwan88.velopace.health.HealthConnect
 import io.github.tobiwan88.velopace.heartrate.HeartRateStrap
 import io.github.tobiwan88.velopace.map.forgetMapTiles
+import io.github.tobiwan88.velopace.profile.RiderProfile
 import io.github.tobiwan88.velopace.ride.ActiveRide
 import io.github.tobiwan88.velopace.route.GradeSettings
 import io.github.tobiwan88.velopace.route.RouteRide
 import io.github.tobiwan88.velopace.simulator.SimulatedFtmsTransport
-import io.github.tobiwan88.velopace.storage.adaptation.answer
 import io.github.tobiwan88.velopace.storage.adaptation.observeAdaptation
-import io.github.tobiwan88.velopace.storage.adaptation.saveAdaptation
 import io.github.tobiwan88.velopace.storage.backup.DatabaseBackup
 import io.github.tobiwan88.velopace.storage.plan.observePlan
 import io.github.tobiwan88.velopace.storage.plan.savePlan
@@ -56,7 +53,6 @@ import io.github.tobiwan88.velopace.storage.session.recordedSamples
 import io.github.tobiwan88.velopace.storage.settings.CheckInEntity
 import io.github.tobiwan88.velopace.storage.settings.observeFtpHistory
 import io.github.tobiwan88.velopace.storage.settings.observeSettings
-import io.github.tobiwan88.velopace.storage.settings.saveSettings
 import io.github.tobiwan88.velopace.storage.workout.add
 import io.github.tobiwan88.velopace.storage.workout.load
 import io.github.tobiwan88.velopace.storage.workout.update
@@ -132,6 +128,7 @@ private data class Evidence(
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as VeloPaceApplication
     private val database = app.database
+    private val profile = RiderProfile(database)
     private val rides = app.rideController
     private val devices = DevicePreferences(application)
     private val scanner = BluetoothScanner(application)
@@ -325,18 +322,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (old != null && (old.onlineMap && !settings.onlineMap || old.topoMap && !settings.topoMap)) {
             forgetMapTiles(app)
         }
-        database.riderSettings().saveSettings(settings)
-        val adaptation = currentAdaptation()
-        if (intensityPercent != adaptation.intensityPercent) {
-            val chosen = adaptation.copy(intensityPercent = intensityPercent, intensitySince = LocalDate.now())
-            database.adaptation().saveAdaptation(chosen)
-        }
+        profile.edit(settings, intensityPercent)
         navigateTo(HomeDestination.Overview)
     }
 
     /** Onboarding may lead straight to an FTP test, which the rider still has to start. */
     fun finishOnboarding(settings: RiderSettings, ftpTest: FtpTest?) = launchReporting {
-        database.riderSettings().saveSettings(settings)
+        profile.create(settings)
         navigateTo(
             ftpTest?.let { HomeDestination.WorkoutPlan(null, WorkoutCatalogue.ftpTest(it), it) }
                 ?: HomeDestination.Overview,
@@ -363,45 +355,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         navigateTo(session.copy(effort = effort))
     }
 
-    fun acceptProposal(proposal: Proposal) = launchReporting {
-        val today = LocalDate.now()
-        val adaptation = currentAdaptation()
-        when (proposal) {
-            is Proposal.EaseBackIn ->
-                database.adaptation().saveAdaptation(adaptation.copy(comeback = Comeback(today, proposal.percent)))
-            is Proposal.Intensity -> {
-                database.adaptation().saveAdaptation(AdaptationRules.accept(adaptation, proposal, today))
-                database.adaptation().answer(proposal.kind, today)
-            }
-            is Proposal.Ftp -> {
-                changeFtp(proposal.toWatts)
-                // The rides behind it must not move the new FTP again right away.
-                listOf(ProposalKind.EASIER, ProposalKind.LOWER_FTP, ProposalKind.RAISE_FTP)
-                    .forEach { database.adaptation().answer(it, today) }
-            }
-        }
-    }
+    fun acceptProposal(proposal: Proposal) = launchReporting { profile.accept(proposal) }
 
-    fun declineProposal(proposal: Proposal) = launchReporting {
-        database.adaptation().answer(proposal.kind, LocalDate.now())
-    }
+    fun declineProposal(proposal: Proposal) = launchReporting { profile.decline(proposal) }
 
-    fun endComeback() = launchReporting {
-        database.adaptation().saveAdaptation(currentAdaptation().copy(comeback = null))
-        database.adaptation().answer(ProposalKind.EASE_BACK_IN, LocalDate.now())
-    }
+    fun endComeback() = launchReporting { profile.endComeback() }
 
     fun useFtp(ftpWatts: Int) = launchReporting {
-        changeFtp(ftpWatts)
+        profile.useFtp(ftpWatts)
         navigateTo(HomeDestination.Overview)
-    }
-
-    private suspend fun changeFtp(ftpWatts: Int) {
-        val settings = currentSettings() ?: return
-        database.riderSettings().saveSettings(settings.copy(ftpWatts = ftpWatts))
-        val adaptation = currentAdaptation()
-        val changed = AdaptationRules.afterFtpChange(adaptation, settings.ftpWatts, ftpWatts, LocalDate.now())
-        if (changed != adaptation) database.adaptation().saveAdaptation(changed)
     }
 
     fun newWorkout() = navigateTo(HomeDestination.Editor(null, "", emptyList(), HomeDestination.Workouts))
@@ -553,8 +515,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val stride = points.size / OUTLINE_POINTS + 1
         Route(row.name, points.filterIndexed { index, _ -> index % stride == 0 || index == points.lastIndex })
     }
-
-    private suspend fun currentAdaptation(): Adaptation = database.adaptation().observeAdaptation().first()
 
     private suspend fun currentSettings(): RiderSettings? = database.riderSettings().observeSettings().first()
 

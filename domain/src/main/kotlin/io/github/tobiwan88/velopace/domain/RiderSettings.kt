@@ -8,9 +8,9 @@ data class RiderSettings(
     val trainerDifficultyPercent: Int = 50,
     val gradeSmoothingMeters: Double = 40.0,
     val maxGradePercent: Double? = null,
-    val goal: TrainingGoal = TrainingGoal.FTP,
-    val ridesPerWeek: Int = 3,
-    val minutesPerRide: Int = 45,
+    val goal: TrainingGoal = DEFAULT_GOAL,
+    val ridesPerWeek: Int = DEFAULT_RIDES_PER_WEEK,
+    val minutesPerRide: Int = DEFAULT_MINUTES_PER_RIDE,
     /** Known heart, metabolic or kidney disease, or symptoms: no hard workouts are suggested. */
     val needsMedicalClearance: Boolean = false,
     /** Beeps count down to each new step of a workout. */
@@ -55,6 +55,9 @@ data class RiderSettings(
 
         /** Assumed for a rider who skips the question. */
         const val DEFAULT_WEIGHT_KG = 75.0
+        val DEFAULT_GOAL = TrainingGoal.FTP
+        const val DEFAULT_RIDES_PER_WEEK = 3
+        const val DEFAULT_MINUTES_PER_RIDE = 45
 
         /** For a rider who does not know their FTP: twice the weight, low on purpose. */
         fun carefulFtpWatts(weightKg: Double): Int = (weightKg * 2).roundToInt().coerceIn(FTP_RANGE_WATTS)

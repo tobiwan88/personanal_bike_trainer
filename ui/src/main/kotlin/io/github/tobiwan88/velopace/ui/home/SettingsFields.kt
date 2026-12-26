@@ -45,9 +45,9 @@ internal class TrainingInput(
 
 @Composable
 internal fun rememberTrainingInput(settings: RiderSettings?) = TrainingInput(
-    rememberSaveable { mutableStateOf(settings?.goal ?: TrainingGoal.FTP) },
-    rememberSaveable { mutableStateOf("${settings?.ridesPerWeek ?: 3}") },
-    rememberSaveable { mutableStateOf("${settings?.minutesPerRide ?: 45}") },
+    rememberSaveable { mutableStateOf(settings?.goal ?: RiderSettings.DEFAULT_GOAL) },
+    rememberSaveable { mutableStateOf("${settings?.ridesPerWeek ?: RiderSettings.DEFAULT_RIDES_PER_WEEK}") },
+    rememberSaveable { mutableStateOf("${settings?.minutesPerRide ?: RiderSettings.DEFAULT_MINUTES_PER_RIDE}") },
     rememberSaveable { mutableStateOf(settings?.needsMedicalClearance ?: false) },
 )
 

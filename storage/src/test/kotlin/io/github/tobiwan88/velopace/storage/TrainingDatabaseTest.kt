@@ -193,7 +193,7 @@ class TrainingDatabaseTest {
 
     @Test
     fun `a database from before the sound setting keeps its data and beeps`() = runBlocking {
-        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, intervalSounds = false))
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, intervalSounds = false), epochDay = 0)
         database.close()
         downgrade(version = 2, VERSION_2_HASH, *SETTINGS_SINCE_2, "sessions" to "imported")
 
@@ -206,7 +206,7 @@ class TrainingDatabaseTest {
 
     @Test
     fun `a database from before the online map keeps its data and stays offline`() = runBlocking {
-        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, intervalSounds = false))
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, intervalSounds = false), epochDay = 0)
         database.close()
         downgrade(version = 3, VERSION_3_HASH, "rider_settings" to "online_map", "sessions" to "imported")
 
@@ -282,7 +282,7 @@ class TrainingDatabaseTest {
         database.sessions().insert(session().copy(startedAtMs = at(1), ftpWatts = 200))
         database.sessions().insert(session().copy(startedAtMs = at(2), ftpWatts = 300, imported = true))
         database.sessions().insert(session().copy(startedAtMs = at(7), ftpWatts = 215))
-        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 225, weightKg = 75.0))
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 225, weightKg = 75.0), epochDay = 0)
         database.close()
         downgrade(version = 5, VERSION_5_HASH)
 
@@ -459,7 +459,7 @@ class TrainingDatabaseTest {
 
     @Test
     fun `a database from before the comfort cues keeps its data and reminds without a heart rate notice`() = runBlocking {
-        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, intervalSounds = false))
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, intervalSounds = false), epochDay = 0)
         database.close()
         downgrade(version = 10, VERSION_10_HASH)
 
@@ -484,7 +484,7 @@ class TrainingDatabaseTest {
 
     @Test
     fun `a database from before the topo view keeps the online map but asks no further server`() = runBlocking {
-        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, onlineMap = true))
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, onlineMap = true), epochDay = 0)
         database.close()
         downgrade(version = 12, VERSION_12_HASH)
 

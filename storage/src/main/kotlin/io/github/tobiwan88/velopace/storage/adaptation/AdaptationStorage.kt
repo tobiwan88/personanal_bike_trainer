@@ -40,6 +40,12 @@ interface AdaptationDao {
     @Query("SELECT * FROM answered_proposals")
     fun observeAnswers(): Flow<List<AnsweredProposalEntity>>
 
+    @Query("SELECT * FROM adaptation")
+    suspend fun state(): AdaptationEntity?
+
+    @Query("SELECT * FROM answered_proposals")
+    suspend fun answers(): List<AnsweredProposalEntity>
+
     @Upsert
     suspend fun save(state: AdaptationEntity)
 
@@ -47,11 +53,15 @@ interface AdaptationDao {
     suspend fun save(answer: AnsweredProposalEntity)
 }
 
-fun AdaptationDao.observeAdaptation(): Flow<Adaptation> = combine(observeState(), observeAnswers()) { row, answers ->
+fun AdaptationDao.observeAdaptation(): Flow<Adaptation> = combine(observeState(), observeAnswers(), ::toAdaptation)
+
+suspend fun AdaptationDao.adaptation(): Adaptation = toAdaptation(state(), answers())
+
+private fun toAdaptation(row: AdaptationEntity?, answers: List<AnsweredProposalEntity>): Adaptation {
     val comeback = row?.comebackDay?.let { day ->
         row.comebackPercent?.let { Comeback(LocalDate.ofEpochDay(day), it) }
     }
-    Adaptation(
+    return Adaptation(
         intensityPercent = row?.intensityPercent ?: 100,
         intensitySince = row?.intensitySinceDay?.let(LocalDate::ofEpochDay),
         comeback = comeback,
