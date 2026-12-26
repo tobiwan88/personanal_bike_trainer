@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git diff --cached --name-only --diff-filter=ACMR -z > "$tmp/paths"
+files=()
+while IFS= read -r -d '' path; do
+    case "$path" in
+        *.kt|*.kts) files+=("$path") ;;
+        *.xml)
+            if command -v xmllint >/dev/null; then
+                git show ":$path" | xmllint --nonet --noout - || { echo "Invalid XML: $path" >&2; exit 1; }
+            fi
+            ;;
+        *.sh|.githooks/pre-commit) git show ":$path" | bash -n ;;
+    esac
+done < "$tmp/paths"
+
+if (( ${#files[@]} )); then
+    git checkout-index --prefix="$tmp/" -- .editorconfig "${files[@]}"
+    for path in .editorconfig "${files[@]}"; do
+        if [[ -L "$tmp/$path" ]]; then
+            echo "Cannot format a staged symlink: $path" >&2
+            exit 1
+        fi
+    done
+    ./gradlew -q ktlintStaged -PstagedDir="$tmp" --no-configuration-cache
+    changed=0
+    for path in "${files[@]}"; do
+        if ! git show ":$path" | cmp -s - "$tmp/$path"; then
+            changed=1
+            if [[ -f "$path" && ! -L "$path" ]] && git show ":$path" | cmp -s - "$path"; then
+                cp "$tmp/$path" "$path"
+                echo "Formatted $path. Review and stage it again." >&2
+            else
+                echo "Format $path before committing. Unstaged edits left untouched." >&2
+            fi
+        fi
+    done
+    if (( changed )); then exit 1; fi
+fi
+git diff --cached --check

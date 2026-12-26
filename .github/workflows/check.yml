@@ -3,7 +3,15 @@ name: Check
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"
+
+concurrency:
+  group: check-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -12,18 +20,27 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' }}
     steps:
       - uses: actions/checkout@v4
+      - run: bash -n .githooks/pre-commit
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew ktlintCheck detektMain test lintDebug lintRelease :app:assembleDebug :app:assembleRelease
+      - name: Check Kotlin and run functional and ride layout tests
+        if: env.FULL != 'true'
+        run: ./gradlew ktlintCheck detektMain -x detektRelease test -Pquick
+        timeout-minutes: 20
+      - name: Check both variants, render screenshots and build APKs
+        if: env.FULL == 'true'
+        run: ./gradlew ktlintCheck detektMain test lintDebug lintRelease :app:assembleDebug :app:assembleRelease
         # A job timeout would cancel and skip the report upload.
         timeout-minutes: 25
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (failure() || env.FULL == 'true') }}
         with:
           name: reports
           path: |

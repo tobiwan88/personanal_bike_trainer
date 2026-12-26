@@ -37,3 +37,7 @@ fun ktlintTask(name: String, vararg options: String) = tasks.register<JavaExec>(
 
 ktlintTask("ktlintCheck")
 ktlintTask("ktlintFormat", "--format")
+
+providers.gradleProperty("stagedDir").orNull?.let { directory ->
+    ktlintTask("ktlintStaged", "--format").configure { workingDir(directory) }
+}

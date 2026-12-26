@@ -68,3 +68,12 @@ dependencies {
     testImplementation(libs.kotlin.test)
     testImplementation(libs.robolectric)
 }
+
+if (providers.gradleProperty("quick").isPresent) {
+    tasks.withType<Test>().configureEach {
+        systemProperty("velopace.skipPictures", "true")
+        listOf("History", "Home", "Settings", "TrainingPlan", "Workout").forEach {
+            filter.excludeTestsMatching("*${it}ScreenshotTest")
+        }
+    }
+}

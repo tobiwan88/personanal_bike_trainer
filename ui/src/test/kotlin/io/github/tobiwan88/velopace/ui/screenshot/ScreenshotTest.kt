@@ -146,6 +146,11 @@ abstract class ScreenshotTest {
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
         }
         scrollTo?.let { compose.onNodeWithText(it).performScrollTo() }
+        if (java.lang.Boolean.getBoolean("velopace.skipPictures")) {
+            compose.waitForIdle()
+            inspect()
+            return
+        }
         val size = fontScale.takeIf { it != 1f }?.let { "font-${(it * 100).toInt()}" }
         val folder = listOfNotNull("build/screenshots", language?.substringBefore('-'), size).joinToString("/")
         val file = File("$folder/$name.png").apply { parentFile?.mkdirs() }
