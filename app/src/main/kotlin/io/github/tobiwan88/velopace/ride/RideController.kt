@@ -107,12 +107,15 @@ class RideController(
 
     private val intervalSounds = IntervalSounds(context)
 
-    private var rideJob: Job = scope.launch { sessions.recoverOpenSessions() }
+    /** Of the rides the app was killed in. A job of its own, as starting or stopping a ride must not cancel it. */
+    private val recovery = scope.launch { sessions.recoverOpenSessions() }
+    private var rideJob: Job? = null
 
     fun start(activeRide: ActiveRide, session: SessionEntity) {
         val previousJob = rideJob
         rideJob = scope.launch {
-            previousJob.cancelAndJoin()
+            previousJob?.cancelAndJoin()
+            recovery.join()
             val sessionId = sessions.insert(session)
             mutableActive.value = activeRide
             startServiceIfPermitted()
@@ -129,7 +132,9 @@ class RideController(
         }
     }
 
-    fun stop() = rideJob.cancel()
+    fun stop() {
+        rideJob?.cancel()
+    }
 
     /** Of an FTP test whether it was completed, of any other workout how its hard parts went. */
     private suspend fun saveResult(ride: Ride, sessionId: Long) {
