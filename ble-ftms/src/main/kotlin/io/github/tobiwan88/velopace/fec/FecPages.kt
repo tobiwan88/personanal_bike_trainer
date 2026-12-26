@@ -19,6 +19,9 @@ internal object FecPages {
 
     private const val PASSED: Byte = 0
 
+    /** Failed, not supported, rejected. */
+    private val REFUSED = 1..3
+
     /** Also the value of a field left unused or unknown. */
     private const val RESERVED: Byte = 0xFF.toByte()
 
@@ -57,8 +60,23 @@ internal object FecPages {
     /** Asks the trainer to send [number] [times] over. */
     fun request(number: Byte, times: Int = 4) = page(REQUEST_PAGE, 5 to times, 6 to number.toInt(), 7 to 1)
 
-    /** Whether the command status page [status] says that [command] was the last one received and passed. */
-    fun isAccepted(status: ByteArray, command: ByteArray) = status[1] == command[0] && status[3] == PASSED
+    /**
+     * Whether the command status page [status] says that [command] was the last one received and passed.
+     * It repeats the command's data, which tells a release from an earlier command of the same page.
+     */
+    fun isAccepted(status: ByteArray, command: ByteArray): Boolean {
+        val data = when (command[0]) {
+            BASIC_RESISTANCE -> 7..7
+            TARGET_POWER -> 6..7
+            else -> 5..6 // the grade
+        }
+        return status[1] == command[0] && status[3] == PASSED && data.all { status[it] == command[it] }
+    }
+
+    fun isRefused(status: ByteArray, command: ByteArray) = status[1] == command[0] && status[3] in REFUSED
+
+    /** The trainer has nothing to tell. */
+    fun isUnknown(status: ByteArray) = status[1] == RESERVED || status[3] == RESERVED
 
     fun offeredBy(capabilities: ByteArray): Offered {
         val bits = capabilities[7].toInt()

@@ -3,6 +3,7 @@ package io.github.tobiwan88.velopace.ftms
 import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.TrainerLoad
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration
@@ -202,15 +203,102 @@ class FtmsTrainerTest {
     }
 
     @Test
-    fun `a grade beyond the supported inclination is limited to it`() = runTest {
-        trainer.inclinationRange = byteArrayOf(0x9C.toByte(), 0xFF.toByte(), 100, 0, 1, 0) // -10 % to 10 %
+    fun `a refused steep grade is not retried with a lower one`() = runTest {
         connect()
-        trainer.refuse(SIMULATION, INVALID_PARAMETER) { it != FLAT_ROAD && it != grade(10.0) }
+        trainer.refuse(SIMULATION, INVALID_PARAMETER) { it != FLAT_ROAD }
+        val asked = trainer.requests.size
 
         apply(TrainerLoad.RoadGrade(14.0))
 
-        assertEquals(grade(10.0), trainer.requests.last())
+        assertEquals(listOf(grade(14.0), FLAT_ROAD), trainer.requests.drop(asked))
+    }
+
+    @Test
+    fun `a failed read neither ends nor delays the connection`() = runTest {
+        trainer.failsReads = true
+        trainer.refuse(SIMULATION, NOT_SUPPORTED)
+
+        connect()
+
         assertEquals(1, trainer.connections)
+        // Without a known range.
+        assertEquals(power(25), trainer.requests.last())
+    }
+
+    @Test
+    fun `a flat road refused once is asked for again`() = runTest {
+        var isFirst = true
+        trainer.refuse(SIMULATION, FAILED) { isFirst.also { isFirst = false } }
+
+        connect()
+
+        assertEquals(1, trainer.connections)
+        assertEquals(TrainerCapabilities(), ride.capabilities.value)
+        assertEquals(FLAT_ROAD, trainer.requests.last())
+    }
+
+    @Test
+    fun `a trainer that keeps refusing simulation is ridden with target power until the next connection`() = runTest {
+        trainer.refuse(SIMULATION, FAILED)
+
+        val connection = connect()
+        assertEquals(1, trainer.connections)
+        assertEquals(TrainerCapabilities(roadGrade = false), ride.capabilities.value)
+        assertEquals(2, trainer.requests.count { it.first() == SIMULATION })
+        assertEquals(power(30), trainer.requests.last())
+
+        trainer.accept()
+        trainer.refuse(SET_TARGET_POWER, NOT_PERMITTED) { it == power(111) }
+        apply(TrainerLoad.TargetPower(111))
+        advanceTimeBy(3.seconds)
+        assertEquals(2, trainer.connections)
+        assertEquals(TrainerCapabilities(), ride.capabilities.value)
+
+        connection.cancelAndJoin()
+        assertEquals(FLAT_ROAD, trainer.requests.last())
+    }
+
+    @Test
+    fun `a target refused three times in a row stays released`() = runTest {
+        connect()
+        trainer.refuse(SET_TARGET_POWER, FAILED) { it == power(200) }
+
+        repeat(3) { rampInto(200) }
+        assertEquals(TrainerCapabilities(targetPower = false), ride.capabilities.value)
+        assertEquals(TrainerLink.READY, ride.link.value)
+        val connections = trainer.connections
+        val asked = trainer.requests.size
+
+        rampInto(200)
+
+        assertEquals(connections, trainer.connections)
+        assertEquals(emptyList(), trainer.requests.drop(asked).filter { it.first() == SET_TARGET_POWER })
+    }
+
+    @Test
+    fun `an accepted grade starts the count of refused targets again`() = runTest {
+        connect()
+        trainer.refuse(SET_TARGET_POWER, FAILED)
+
+        repeat(2) { rampInto(200) }
+        apply(TrainerLoad.RoadGrade(3.0))
+        repeat(2) { rampInto(200) }
+
+        assertEquals(TrainerCapabilities(), ride.capabilities.value)
+    }
+
+    @Test
+    fun `an accepted target as high as the refused one starts the count again`() = runTest {
+        connect()
+        var isRefusing = true
+        trainer.refuse(SET_TARGET_POWER, FAILED) { isRefusing }
+
+        repeat(2) { rampInto(200) }
+        isRefusing = false
+        apply(TrainerLoad.TargetPower(210))
+        isRefusing = true
+        repeat(2) { rampInto(200) }
+
         assertEquals(TrainerCapabilities(), ride.capabilities.value)
     }
 
@@ -250,6 +338,13 @@ class FtmsTrainerTest {
         return job
     }
 
+    /** As a ride does after each connection: up to the target in steps. */
+    private fun TestScope.rampInto(watts: Int) {
+        apply(TrainerLoad.TargetPower(watts - 50))
+        apply(TrainerLoad.TargetPower(watts))
+        advanceTimeBy(3.seconds)
+    }
+
     private fun TestScope.apply(load: TrainerLoad) {
         ride.apply(load)
         advanceTimeBy(100.milliseconds)
@@ -261,7 +356,7 @@ private class ScriptedTrainer : FtmsTransport {
     var connections = 0
     var garbled = false
     var readDuration = Duration.ZERO
-    var inclinationRange: ByteArray? = null
+    var failsReads = false
     private val refusals = mutableMapOf<Int, Pair<Int, (List<Int>) -> Boolean>>()
 
     fun refuse(opcode: Int, result: Int, only: (List<Int>) -> Boolean = { true }) {
@@ -286,10 +381,9 @@ private class ScriptedTrainer : FtmsTransport {
 
         override suspend fun readSupportedPowerRange(): ByteArray {
             delay(readDuration)
+            if (failsReads) throw IOException("Read failed")
             return byteArrayOf(30, 0, 0xD0.toByte(), 0x07, 1, 0)
         }
-
-        override suspend fun readSupportedInclinationRange() = inclinationRange
 
         override suspend fun requestControlPoint(request: ByteArray): ByteArray {
             val bytes = request.map { it.toInt() and 0xFF }

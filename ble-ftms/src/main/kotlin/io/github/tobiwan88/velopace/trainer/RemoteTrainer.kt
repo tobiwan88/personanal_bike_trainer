@@ -38,6 +38,13 @@ class RemoteTrainer(
 
     private val requestedLoad = MutableStateFlow<TrainerLoad>(TrainerLoad.Free)
 
+    /** Counted here, as each connection gets a new session. */
+    private var targetRefusals = 0
+    private var refusedWatts = 0
+
+    /** Asking on would only move the resistance up and down. */
+    private val isTargetGivenUp get() = targetRefusals >= MAX_TARGET_REFUSALS
+
     override fun apply(load: TrainerLoad) {
         if (link.value == TrainerLink.READY) requestedLoad.value = load
     }
@@ -50,7 +57,7 @@ class RemoteTrainer(
                 openSession().use { session ->
                     try {
                         session.takeControl()
-                        mutableCapabilities.value = session.capabilities
+                        publishCapabilities(session)
                         requestedLoad.value = TrainerLoad.Free
                         retryDelay = null
                         exchangeUntilLost(session)
@@ -83,9 +90,29 @@ class RemoteTrainer(
             }
         }
         requestedLoad.collect {
-            session.apply(it)
-            mutableCapabilities.value = session.capabilities
+            apply(session, it)
+            publishCapabilities(session)
         }
+    }
+
+    private suspend fun apply(session: TrainerSession, requested: TrainerLoad) {
+        val load = if (isTargetGivenUp && requested is TrainerLoad.TargetPower) TrainerLoad.Free else requested
+        try {
+            session.apply(load)
+        } catch (refusal: TargetRefusedException) {
+            targetRefusals++
+            if (load is TrainerLoad.TargetPower) refusedWatts = load.watts
+            throw refusal
+        }
+        // Lower targets are steps on the way up to the refused one, and a release is accepted anyway.
+        val isOtherCommand = load is TrainerLoad.RoadGrade ||
+            load is TrainerLoad.TargetPower && load.watts >= refusedWatts
+        if (isOtherCommand && !isTargetGivenUp) targetRefusals = 0
+    }
+
+    private fun publishCapabilities(session: TrainerSession) {
+        val offered = session.capabilities
+        mutableCapabilities.value = if (isTargetGivenUp) offered.copy(targetPower = false) else offered
     }
 
     private suspend fun releaseBeforeDisconnect(session: TrainerSession) {
@@ -109,6 +136,7 @@ class RemoteTrainer(
     private companion object {
         val CONNECT_TIMEOUT = 10.seconds
         val TELEMETRY_SILENCE = 4.seconds
+        const val MAX_TARGET_REFUSALS = 3
     }
 }
 

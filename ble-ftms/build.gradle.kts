@@ -19,4 +19,5 @@ dependencies {
     api(project(":domain"))
     testImplementation(libs.coroutines.test)
     testImplementation(libs.kotlin.test)
+    testImplementation(libs.robolectric)
 }

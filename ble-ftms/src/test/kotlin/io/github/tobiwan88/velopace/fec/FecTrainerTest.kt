@@ -194,9 +194,66 @@ class FecTrainerTest {
         apply(TrainerLoad.TargetPower(250))
         tacx.written.clear()
 
-        tacx.commandStatus = 1
+        tacx.nextStatuses += 1
         apply(TrainerLoad.Free)
         advanceTimeBy(5.seconds)
+
+        assertPages(List(2) { FecPages.trackResistance(0.0) }, tacx.commands)
+        assertEquals(TrainerLink.READY, trainer.link.value)
+    }
+
+    @Test
+    fun `a release refused twice is followed by the other kind, and the connection is dropped`() = runTest {
+        connect()
+        apply(TrainerLoad.TargetPower(250))
+        tacx.written.clear()
+
+        tacx.commandStatus = 2
+        apply(TrainerLoad.Free)
+        advanceTimeBy(600.milliseconds)
+
+        val release = FecPages.trackResistance(0.0)
+        assertPages(listOf(release, release, FecPages.basicResistanceOff()), tacx.commands)
+        assertEquals(TrainerLink.LOST, trainer.link.value)
+    }
+
+    @Test
+    fun `the status of an earlier grade does not confirm a lost release`() = runTest {
+        connect()
+        apply(TrainerLoad.RoadGrade(8.0))
+        tacx.written.clear()
+
+        tacx.losesNextRelease = true
+        apply(TrainerLoad.Free)
+        advanceTimeBy(5.seconds)
+
+        assertPages(List(2) { FecPages.trackResistance(0.0) }, tacx.commands)
+        assertEquals(TrainerLink.READY, trainer.link.value)
+    }
+
+    @Test
+    fun `an uninitialised command status is left alone`() = runTest {
+        tacx.commandStatus = 0xFF
+        connect()
+        apply(TrainerLoad.TargetPower(250))
+        tacx.written.clear()
+
+        apply(TrainerLoad.Free)
+        advanceTimeBy(10.seconds)
+
+        assertPages(listOf(FecPages.trackResistance(0.0)), tacx.commands)
+        assertEquals(TrainerLink.READY, trainer.link.value)
+    }
+
+    @Test
+    fun `a trainer that echoes something else is asked twice and kept`() = runTest {
+        tacx.echoesData = false
+        connect()
+        apply(TrainerLoad.TargetPower(250))
+        tacx.written.clear()
+
+        apply(TrainerLoad.Free)
+        advanceTimeBy(10.seconds)
 
         assertPages(List(2) { FecPages.trackResistance(0.0) }, tacx.commands)
         assertEquals(TrainerLink.READY, trainer.link.value)
@@ -256,6 +313,9 @@ private class FakeTacx {
     var watts = 150
     var isClosed = false
     var commandStatus: Int? = 0
+    /** Answered before [commandStatus] is. */
+    val nextStatuses = mutableListOf<Int>()
+    var echoesData = true
     var losesNextRelease = false
     val written = mutableListOf<ByteArray>()
 
@@ -264,7 +324,7 @@ private class FakeTacx {
     val lastCommand get() = commands.last()
     private var isAsked = false
     private var isAskedForStatus = false
-    private var lastReceived = 0xFF
+    private var lastReceived: ByteArray? = null
 
     fun connect(): FecConnection {
         if (!isReachable) throw IOException("Out of reach")
@@ -282,10 +342,12 @@ private class FakeTacx {
                     isAsked = false
                     emit(broadcast(bytes(0x36, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, offered)))
                 }
-                val status = commandStatus
-                if (isAskedForStatus && status != null) {
-                    isAskedForStatus = false
-                    emit(broadcast(bytes(0x47, lastReceived, 0x01, status, 0xFF, 0xFF, 0xFF, 0xFF)))
+                if (isAskedForStatus) {
+                    val status = nextStatuses.removeFirstOrNull() ?: commandStatus
+                    if (status != null) {
+                        isAskedForStatus = false
+                        emit(broadcast(commandStatusPage(status)))
+                    }
                 }
                 if (!sendsData) continue
                 emit(broadcast(bytes(0x10, 0x19, 0x04, 0x00, 0x10, 0x27, 0x8C, 0x24)))
@@ -300,13 +362,20 @@ private class FakeTacx {
             if (page[0] == 0x46.toByte()) {
                 if (page[6] == 0x47.toByte()) isAskedForStatus = true else isAsked = true
             } else if (page[0] in 0x30..0x33) {
-                if (losesNextRelease) losesNextRelease = false else lastReceived = page[0].toInt()
+                if (losesNextRelease) losesNextRelease = false else lastReceived = page
             }
         }
 
         override fun close() {
             isClosed = true
         }
+    }
+
+    /** Bytes 4 to 7 are those of the command. */
+    private fun commandStatusPage(status: Int): ByteArray {
+        val command = lastReceived ?: ByteArray(8) { 0xFF.toByte() }
+        val echo = if (echoesData) command.copyOfRange(4, 8) else ByteArray(4)
+        return bytes(0x47, command[0].toInt(), 0x01, status) + echo
     }
 
     private fun broadcast(page: ByteArray): ByteArray {

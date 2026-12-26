@@ -26,3 +26,6 @@ interface TrainerSession : AutoCloseable {
      */
     suspend fun apply(load: TrainerLoad)
 }
+
+/** The trainer did not take a target power. Thrown by [TrainerSession.apply], to be taken over again. */
+internal class TargetRefusedException : IOException("The target power was refused")

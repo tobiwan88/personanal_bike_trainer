@@ -68,15 +68,23 @@ internal class FecSession(private val connection: FecConnection, private val rid
         else -> release()
     }
 
-    /** Sent once more if the trainer says it did not take it. One that does not say is left alone. */
+    /**
+     * Sent once more unless the trainer confirms it. If refused then, the other kind of release is tried and the
+     * connection given up. A trainer that does not say is left alone.
+     */
     private suspend fun release() {
         val release = releasePages()
-        release.forEach { send(it) }
         val last = release.lastOrNull() ?: return
-        val status = askForCommandStatus() ?: return
-        if (FecPages.isAccepted(status, last)) return
-        log.warning("The trainer did not accept the release, status %d".format(status[3]))
         release.forEach { send(it) }
+        val first = askForCommandStatus() ?: return
+        if (FecPages.isUnknown(first) || FecPages.isAccepted(first, last)) return
+        log.warning("The trainer did not confirm the release, status %d".format(first[3]))
+        release.forEach { send(it) }
+        val second = askForCommandStatus() ?: return
+        if (!FecPages.isRefused(second, last)) return
+        val isBasicUseless = offered?.basicResistance == false || last.contentEquals(FecPages.basicResistanceOff())
+        send(if (isBasicUseless) FecPages.targetPower(0) else FecPages.basicResistanceOff())
+        throw IOException("The resistance could not be released")
     }
 
     private fun releasePages(): List<ByteArray> {

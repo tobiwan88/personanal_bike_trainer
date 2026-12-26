@@ -22,14 +22,22 @@ import kotlinx.coroutines.flow.receiveAsFlow
 @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
 internal class GattClient private constructor() : BluetoothGattCallback(), AutoCloseable {
     private val completions = Channel<ByteArray>(Channel.UNLIMITED)
+
+    /** Apart from [completions], so that the late answer to an abandoned read completes nothing else. Null failed. */
+    private val reads = Channel<ByteArray?>(Channel.UNLIMITED)
     private val notifications = mutableMapOf<UUID, Channel<ByteArray>>()
     private lateinit var gatt: BluetoothGatt
 
     fun find(service: UUID, characteristic: UUID): BluetoothGattCharacteristic? =
         gatt.getService(service)?.getCharacteristic(characteristic)
 
-    suspend fun read(characteristic: BluetoothGattCharacteristic): ByteArray =
-        complete { gatt.readCharacteristic(characteristic) }
+    /** A failed read leaves the connection open. */
+    suspend fun read(characteristic: BluetoothGattCharacteristic): ByteArray {
+        // Drops what came too late for an earlier read.
+        while (reads.tryReceive().isSuccess) continue
+        if (!gatt.readCharacteristic(characteristic)) throw BluetoothException("Characteristic cannot be read")
+        return reads.receive() ?: throw BluetoothException("Reading failed")
+    }
 
     suspend fun write(characteristic: BluetoothGattCharacteristic, value: ByteArray) {
         // Some serial port characteristics only take writes that are not acknowledged.
@@ -92,10 +100,10 @@ internal class GattClient private constructor() : BluetoothGattCallback(), AutoC
         characteristic: BluetoothGattCharacteristic,
         value: ByteArray,
         status: Int,
-    ) = finish(status, value)
+    ) = finishRead(status, value)
 
     override fun onCharacteristicRead(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) =
-        finish(status, characteristic.value ?: NO_VALUE)
+        finishRead(status, characteristic.value ?: NO_VALUE)
 
     override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) =
         finish(status, NO_VALUE)
@@ -127,9 +135,14 @@ internal class GattClient private constructor() : BluetoothGattCallback(), AutoC
         }
     }
 
+    private fun finishRead(status: Int, value: ByteArray) {
+        reads.trySend(value.takeIf { status == BluetoothGatt.GATT_SUCCESS })
+    }
+
     private fun fail(message: String) {
         val cause = BluetoothException(message)
         completions.close(cause)
+        reads.close(cause)
         notifications.values.forEach { it.close(cause) }
     }
 
