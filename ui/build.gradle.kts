@@ -52,6 +52,9 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
+// The screenshot tests write here. Declared, so that a test run taken from the cache brings the pictures too.
+tasks.withType<Test>().configureEach { outputs.dir(layout.buildDirectory.dir("screenshots")) }
+
 dependencies {
     api(project(":gpx-sim"))
     api(project(":workout-engine"))
