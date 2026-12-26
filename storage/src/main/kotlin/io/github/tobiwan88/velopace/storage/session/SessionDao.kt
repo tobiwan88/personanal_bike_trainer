@@ -136,6 +136,13 @@ interface SessionDao {
     )
     fun observeRecordEfforts(sinceMs: Long): Flow<List<RideEffortRow>>
 
+    /** Oldest first. */
+    @Query("SELECT * FROM sessions WHERE ended_at_ms IS NOT NULL ORDER BY started_at_ms, id")
+    suspend fun finished(): List<SessionEntity>
+
+    @Query("SELECT * FROM workout_outcomes WHERE session_id = :sessionId")
+    suspend fun outcome(sessionId: Long): WorkoutOutcomeEntity?
+
     @Query("UPDATE sessions SET effort = :effort WHERE id = :sessionId")
     suspend fun rate(sessionId: Long, effort: Int)
 

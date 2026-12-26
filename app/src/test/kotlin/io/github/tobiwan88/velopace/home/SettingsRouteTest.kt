@@ -32,7 +32,7 @@ class SettingsRouteTest {
         var intensity by mutableStateOf<WorkoutIntensity?>(null)
         compose.setContent {
             VeloPaceTheme {
-                SettingsRoute(viewModel, RiderSettings(ftpWatts = 250, weightKg = 75.0), intensity, restartApp = {})
+                SettingsRoute(viewModel, RiderSettings(ftpWatts = 250, weightKg = 75.0), intensity, emptyList(), restartApp = {})
             }
         }
         compose.onNodeWithText("Training").assertDoesNotExist()

@@ -45,6 +45,7 @@ import io.github.tobiwan88.velopace.ui.component.toDecimals
 import io.github.tobiwan88.velopace.ui.component.workoutTitle
 import io.github.tobiwan88.velopace.workout.plan.Proposal
 import io.github.tobiwan88.velopace.workout.plan.WorkoutKind
+import java.time.LocalDate
 
 /** [id] is null for a built-in workout, [folder] for one outside a folder. */
 data class WorkoutEntry(
@@ -62,6 +63,7 @@ data class RouteEntry(val id: Long, val outline: Route, val distanceMeters: Doub
 data class SessionEntry(
     val id: Long,
     val title: String,
+    val day: LocalDate,
     val startedAt: String,
     val minutes: Long,
     val profile: List<Int> = emptyList(),

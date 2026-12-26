@@ -58,8 +58,8 @@ open class HomeScreenshotTest : ScreenshotTest() {
                     WorkoutEntry(null, sweetSpot),
                 ),
                 sessions = listOf(
-                    SessionEntry(2, sweetSpot.name, "23 Dec 2026", 50),
-                    SessionEntry(1, route.name, "20 Dec 2026", 71),
+                    SessionEntry(2, sweetSpot.name, LocalDate.of(2026, 12, 23), "23 Dec 2026", 50),
+                    SessionEntry(1, route.name, LocalDate.of(2026, 12, 20), "20 Dec 2026", 71),
                 ),
             ),
             HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
@@ -237,7 +237,7 @@ open class HomeScreenshotTest : ScreenshotTest() {
         val rides = listOf(sweetSpot.name, intervals.name, "Morning ride", "Albula from Filisur")
         val profiles = listOf(rideProfile(sweetSpot), rideProfile(intervals), emptyList(), rideProfile(sweetSpot))
         HomeScreen(
-            HomeContent(sessions = List(4) { SessionEntry(it + 1L, rides[it], "${23 - 2 * it} Dec 2026", 50L + it, profiles[it]) }),
+            HomeContent(sessions = List(4) { SessionEntry(it + 1L, rides[it], LocalDate.of(2026, 12, 23 - 2 * it), "${23 - 2 * it} Dec 2026", 50L + it, profiles[it]) }),
             HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
         )
     }

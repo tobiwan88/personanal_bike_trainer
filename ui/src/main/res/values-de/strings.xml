@@ -194,7 +194,7 @@
     <string name="privacy_map">Die Online-Karte ist aus, bis du sie in den Einstellungen einschaltest. Sie lädt Kartenkacheln von openfreemap.org; dessen Server sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt. Beim Ausschalten werden die geladenen Kacheln gelöscht.</string>
     <string name="privacy_topo">Die Topo-Ansicht ist ein zweiter Schalter neben der Online-Karte und aus, bis du sie einschaltest. Sie lädt Höhenkacheln von mapterhorn.com, ausgeliefert über Cloudflare; dessen Server sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt. Nach eigenen Angaben speichert Mapterhorn Anfragedaten bis zu 30 Tage. In der Schrägansicht folgt die Karte deiner Fahrt, daher können openfreemap.org und mapterhorn.com ungefähr erkennen, wie weit du auf der Strecke bist. Wenn du die Topo-Ansicht oder die Karte ausschaltest, werden die geladenen Kacheln gelöscht.</string>
     <string name="privacy_health">Health Connect ist aus, bis du es in den Einstellungen einschaltest. Die App liest dann Trainingseinheiten, Schlaf und Ruhepuls daraus, solange sie offen ist, nur für den heutigen Vorschlag und um deine Woche zu zählen. Sie schreibt dort nichts und speichert, sichert oder sendet nichts davon. Du kannst es jederzeit ausschalten oder den Zugriff zurücknehmen.</string>
-    <string name="privacy_sharing">Abgesehen von Karte und manuellen Garmin-Importen verlassen Daten das Handy nur, wenn du eine Fahrt oder ein Backup exportierst, an einen Ort deiner Wahl. Dateien werden nur gelesen, wenn du sie auswählst.</string>
+    <string name="privacy_sharing">Abgesehen von Karte und manuellen Garmin-Importen verlassen Daten das Handy nur, wenn du eine Fahrt, eine Datei zur Auswertung oder ein Backup exportierst, an einen Ort deiner Wahl. Dateien werden nur gelesen, wenn du sie auswählst.</string>
     <string name="privacy_deleting">Einzelne Fahrten, Workouts und Strecken löschst du in der App. Beim Deinstallieren wird alles entfernt, außer den Dateien, die du exportiert hast.</string>
     <string name="map_data">Kartendaten</string>
     <string name="map_data_detail">Die Karten kommen von OpenFreeMap, erstellt mit OpenMapTiles aus Daten von OpenStreetMap, die unter der Open Database License (ODbL) stehen.</string>
@@ -467,4 +467,28 @@
     <string name="source_storage">Schlüssel konnte nicht sicher gespeichert oder gelöscht werden.</string>
     <string name="source_counts">Neu %1$d · Bereits vorhanden %2$d · Nicht lesbar %3$d · Download fehlgeschlagen %4$d</string>
     <string name="privacy_garmin">Garmin Connect ist standardmäßig aus. Nur beim manuellen Import erhält Garmin deine Zugangsdaten und IP-Adresse. Importierte Fahrten bleiben in Verlauf und Backups. Schlaf und Ruhepuls können nur den heutigen Vorschlag erleichtern, ergänzen Lücken in Health Connect und werden nie gespeichert. Ausschalten löscht den verschlüsselten Schlüssel und behält Fahrten.</string>
+
+    <string name="analysis_export">Zur Auswertung exportieren</string>
+    <string name="analysis_export_detail">Fahrten ohne Orte und Namen</string>
+    <string name="analysis_export_intro">Speichert eine ZIP-Datei an einem Ort deiner Wahl. Die App verschickt sie nirgendwohin.</string>
+    <string name="analysis_one_ride">Eine Fahrt</string>
+    <plurals name="analysis_weeks">
+        <item quantity="one">%1$d Woche</item>
+        <item quantity="other">%1$d Wochen</item>
+    </plurals>
+    <plurals name="analysis_ride_count">
+        <item quantity="one">%1$d Fahrt</item>
+        <item quantity="other">%1$d Fahrten</item>
+    </plurals>
+    <string name="analysis_no_rides">Keine Fahrten zum Exportieren.</string>
+    <string name="analysis_older_rides">Ältere Fahrten zeigen</string>
+    <string name="analysis_include_heart_rate">Herzfrequenz mitgeben</string>
+    <string name="analysis_in_file">In der Datei</string>
+    <string name="analysis_in_file_rides">Je Fahrt: Datum, Art der Fahrt, Dauer, FTP, Kennzahlen, Workout-Ergebnis, deine Anstrengung, ob es ein FTP-Test, importiert oder simuliert war, und die App-Version.</string>
+    <string name="analysis_in_file_samples">Sekunde für Sekunde: Leistung, Zielleistung, Trittfrequenz, Herzfrequenz und Tempo.</string>
+    <string name="analysis_in_file_samples_without_heart_rate">Sekunde für Sekunde: Leistung, Zielleistung, Trittfrequenz und Tempo. Keine Herzfrequenz.</string>
+    <string name="analysis_not_in_file">Nicht in der Datei</string>
+    <string name="analysis_not_in_file_detail">Koordinaten, Distanz, Steigung, Namen von Strecken, Workouts und Fahrten, Uhrzeit, Gerätenamen und -adressen, Gewicht und Alter, dein angegebenes Befinden, Schlaf und Ruhepuls sowie Schlüssel.</string>
+    <string name="analysis_distance_hint">Aus dem Tempo lässt sich die Länge einer Fahrt trotzdem schätzen.</string>
+    <string name="analysis_save">ZIP-Datei speichern</string>
 </resources>

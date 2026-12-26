@@ -62,7 +62,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
         HomeDestination.Overview -> OverviewRoute(viewModel, content, settings)
         HomeDestination.Workouts -> WorkoutListRoute(viewModel, content, toOverview)
         is HomeDestination.Editor -> EditorRoute(viewModel, current)
-        HomeDestination.Settings -> SettingsRoute(viewModel, settings, intensity, restartApp)
+        HomeDestination.Settings -> SettingsRoute(viewModel, settings, intensity, content.sessions, restartApp)
         HomeDestination.Progress -> ProgressRoute(viewModel, toOverview)
         HomeDestination.TrainingPlan -> TrainingPlanRoute(viewModel, training?.plan, toOverview)
         HomeDestination.TrainerPicker -> TrainerPickerRoute(viewModel, toOverview)
