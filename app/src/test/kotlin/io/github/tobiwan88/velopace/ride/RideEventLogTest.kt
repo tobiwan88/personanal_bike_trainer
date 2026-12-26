@@ -119,7 +119,7 @@ class RideEventLogTest {
     }
 
     @Test
-    fun `control the trainer refuses or gives up is told, also when it returns`() {
+    fun `control the trainer refuses or gives up is told, road grade also when it returns`() {
         next { this }
 
         val displayOnly = TrainerCapabilities(targetPower = false, roadGrade = false)
@@ -128,8 +128,21 @@ class RideEventLogTest {
             types(next { copy(capabilities = displayOnly) }),
         )
         assertEquals(
-            listOf(RideEventType.TARGET_POWER_AVAILABLE),
-            types(next { copy(capabilities = TrainerCapabilities(roadGrade = false)) }),
+            listOf(RideEventType.ROAD_GRADE_AVAILABLE),
+            types(next { copy(capabilities = TrainerCapabilities(targetPower = false)) }),
         )
+    }
+
+    @Test
+    fun `refused target power is told once, however often the trainer reconnects`() {
+        next { copy(link = TrainerLink.READY) }
+        val refused = TrainerCapabilities(targetPower = false)
+        assertEquals(listOf(RideEventType.TARGET_POWER_UNAVAILABLE), types(next { copy(capabilities = refused) }))
+
+        next { copy(link = TrainerLink.LOST) }
+        val back = next { copy(link = TrainerLink.READY, capabilities = TrainerCapabilities()) }
+
+        assertEquals(listOf(RideEventType.TRAINER_BACK), types(back))
+        assertEquals(emptyList(), next { copy(capabilities = refused) })
     }
 }

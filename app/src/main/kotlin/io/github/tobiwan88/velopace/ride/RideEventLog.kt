@@ -14,7 +14,6 @@ import io.github.tobiwan88.velopace.domain.RideEventType.STEP_SKIPPED
 import io.github.tobiwan88.velopace.domain.RideEventType.STEP_STARTED
 import io.github.tobiwan88.velopace.domain.RideEventType.STRAP_BACK
 import io.github.tobiwan88.velopace.domain.RideEventType.STRAP_LOST
-import io.github.tobiwan88.velopace.domain.RideEventType.TARGET_POWER_AVAILABLE
 import io.github.tobiwan88.velopace.domain.RideEventType.TARGET_POWER_UNAVAILABLE
 import io.github.tobiwan88.velopace.domain.RideEventType.TRAINER_BACK
 import io.github.tobiwan88.velopace.domain.RideEventType.TRAINER_LOST
@@ -46,6 +45,7 @@ class RideEventLog(private val now: () -> Long = System::currentTimeMillis) {
     private var previous: RideMoment? = null
     private var isTrainerLost = false
     private var isStrapLost = false
+    private var isTargetPowerRefused = false
 
     fun eventsAt(moment: RideMoment): List<RideEvent> {
         val before = previous
@@ -84,8 +84,10 @@ class RideEventLog(private val now: () -> Long = System::currentTimeMillis) {
     }
 
     private fun MutableList<RideEvent>.addControl(event: Stamp, was: TrainerCapabilities, isNow: TrainerCapabilities) {
-        if (was.targetPower != isNow.targetPower) {
-            add(event(if (isNow.targetPower) TARGET_POWER_AVAILABLE else TARGET_POWER_UNAVAILABLE))
+        // Every new session assumes full capabilities again, so their return tells nothing.
+        if (!isNow.targetPower && !isTargetPowerRefused) {
+            isTargetPowerRefused = true
+            add(event(TARGET_POWER_UNAVAILABLE))
         }
         if (was.roadGrade != isNow.roadGrade) {
             add(event(if (isNow.roadGrade) ROAD_GRADE_AVAILABLE else ROAD_GRADE_UNAVAILABLE))
