@@ -60,4 +60,6 @@ private val Problem.text: Int
         Problem.MAX_GRADE_OUT_OF_RANGE -> R.string.problem_max_grade_range
         Problem.RIDES_PER_WEEK_OUT_OF_RANGE -> R.string.problem_rides_range
         Problem.MINUTES_PER_RIDE_OUT_OF_RANGE -> R.string.problem_minutes_range
+        Problem.MAX_HEART_RATE_OUT_OF_RANGE -> R.string.problem_max_heart_rate_range
+        Problem.AGE_OUT_OF_RANGE -> R.string.problem_age_range
     }

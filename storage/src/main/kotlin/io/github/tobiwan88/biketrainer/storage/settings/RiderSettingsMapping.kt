@@ -21,6 +21,11 @@ fun RiderSettingsDao.observeSettings(): Flow<RiderSettings?> = observe().map { r
             needsMedicalClearance = it.needsMedicalClearance,
             intervalSounds = it.intervalSounds,
             onlineMap = it.onlineMap,
+            drinkReminderMinutes = it.drinkReminderMinutes,
+            fanReminder = it.fanReminder,
+            reminderSounds = it.reminderSounds,
+            maxHeartRateBpm = it.maxHeartRateBpm,
+            birthYear = it.birthYear,
         )
     }
 }
@@ -42,6 +47,11 @@ suspend fun RiderSettingsDao.saveSettings(settings: RiderSettings, day: LocalDat
         needsMedicalClearance = settings.needsMedicalClearance,
         intervalSounds = settings.intervalSounds,
         onlineMap = settings.onlineMap,
+        drinkReminderMinutes = settings.drinkReminderMinutes,
+        fanReminder = settings.fanReminder,
+        reminderSounds = settings.reminderSounds,
+        maxHeartRateBpm = settings.maxHeartRateBpm,
+        birthYear = settings.birthYear,
     ),
     day.toEpochDay(),
 )

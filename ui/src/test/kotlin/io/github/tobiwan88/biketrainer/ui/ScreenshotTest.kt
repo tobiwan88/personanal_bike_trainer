@@ -83,6 +83,7 @@ import io.github.tobiwan88.biketrainer.ui.ride.RouteRideScreen
 import io.github.tobiwan88.biketrainer.ui.ride.WorkoutActions
 import io.github.tobiwan88.biketrainer.ui.ride.WorkoutRideScreen
 import io.github.tobiwan88.biketrainer.ui.theme.BikeTrainerTheme
+import io.github.tobiwan88.biketrainer.workout.ComfortNotice
 import io.github.tobiwan88.biketrainer.workout.FreeRideMode
 import io.github.tobiwan88.biketrainer.workout.FreeRideState
 import io.github.tobiwan88.biketrainer.workout.LoadState
@@ -258,6 +259,33 @@ open class ScreenshotTest {
     @Test fun freeRideGrade() = capture("ride-free-grade") { FreeRide(free.copy(chosenGradePercent = 5)) }
 
     @Test fun freeRideWatts() = capture("ride-free-watts") { FreeRide(free.copy(mode = FreeRideMode.POWER)) }
+
+    @Test fun drinkReminder() = capture("ride-drink") {
+        WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.DRINK)
+    }
+
+    @Test fun fanReminder() = capture("ride-free-fan") { FreeRide(free, comfort = ComfortNotice.FAN) }
+
+    @Test fun highHeartRate() = capture("ride-heart-rate") {
+        WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.HIGH_HEART_RATE)
+    }
+
+    @Config(qualifiers = SMALL_PHONE)
+    @Test fun highHeartRateSmall() = capture("ride-heart-rate-small") {
+        WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.HIGH_HEART_RATE)
+    }
+
+    @Config(qualifiers = SMALL_LANDSCAPE)
+    @Test fun highHeartRateSmallLandscape() = capture("ride-heart-rate-small-landscape") {
+        WorkoutRide(LoadState.PowerHold(275), comfort = ComfortNotice.HIGH_HEART_RATE)
+    }
+
+    @Test fun settingsReminders() = capture("settings-reminders", scrollTo = text(R.string.age_hint)) {
+        SettingsScreen(
+            RiderSettings(ftpWatts = 250, weightKg = 75.0, birthYear = 1987),
+            SettingsActions({ _, _ -> }, {}, {}, {}),
+        )
+    }
 
     @Test fun freeRideStart() = capture("ride-free-start") {
         FreeRide(
@@ -747,12 +775,14 @@ open class ScreenshotTest {
         telemetry: TrainerTelemetry = riding,
         isErgOn: Boolean = true,
         position: Duration = 18.minutes + 18.seconds,
+        comfort: ComfortNotice? = null,
     ) = WorkoutRideScreen(
         WorkoutRideState(WorkoutPlayback(intervals, position, clock = clock), ftpWatts = 250, loadState, isErgOn),
         link,
         telemetry,
         rideActions,
         WorkoutActions({}, {}, {}),
+        comfort,
     )
 
     private val free = FreeRideState(
@@ -764,8 +794,11 @@ open class ScreenshotTest {
     )
 
     @Composable
-    private fun FreeRide(state: FreeRideState, telemetry: TrainerTelemetry = riding) =
-        FreeRideScreen(state, TrainerLink.READY, telemetry, rideActions, FreeRideActions({}, {}))
+    private fun FreeRide(
+        state: FreeRideState,
+        telemetry: TrainerTelemetry = riding,
+        comfort: ComfortNotice? = null,
+    ) = FreeRideScreen(state, TrainerLink.READY, telemetry, rideActions, FreeRideActions({}, {}), comfort)
 
     /** Stands in for the online map, which cannot run here. */
     private val fakeMap: MapBackdrop = { _, modifier -> Box(modifier.background(Color(0xFF17222E))) }

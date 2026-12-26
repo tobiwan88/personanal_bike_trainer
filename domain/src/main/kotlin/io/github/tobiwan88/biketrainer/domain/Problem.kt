@@ -44,6 +44,8 @@ enum class Problem {
     MAX_GRADE_OUT_OF_RANGE,
     RIDES_PER_WEEK_OUT_OF_RANGE,
     MINUTES_PER_RIDE_OUT_OF_RANGE,
+    MAX_HEART_RATE_OUT_OF_RANGE,
+    AGE_OUT_OF_RANGE,
 }
 
 /** An exception the rider is told about. Its message is the English wording for logs. */

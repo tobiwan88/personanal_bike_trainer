@@ -55,6 +55,12 @@
     <string name="trainer_lost_paused">Trainer lost, still reconnecting.</string>
     <string name="spin_up">Pedal faster</string>
     <string name="spin_up_detail">Resistance returns above 55 rpm.</string>
+    <string name="drink_now">Drink now</string>
+    <string name="drink_now_detail">A few sips now and then keep you going.</string>
+    <string name="fan_now">Fan on?</string>
+    <string name="fan_now_detail">You are warm by now. Moving air keeps you cool.</string>
+    <string name="heart_rate_high">High pulse</string>
+    <string name="heart_rate_high_detail">Lower the load if unsure. Stop if unwell. Not medical advice.</string>
     <string name="paused">Paused</string>
     <string name="paused_detail">Resistance is released.</string>
     <string name="standstill_detail">Pedal to carry on.</string>
@@ -163,6 +169,17 @@
     <string name="grade_smoothing_hint">Evens out jumps in GPS elevation.</string>
     <string name="max_grade" formatted="false">Steepest grade in %</string>
     <string name="max_grade_hint">Leave empty for no limit.</string>
+    <string name="reminders">Reminders</string>
+    <string name="drink_reminder">Remind me to drink, counted in riding time</string>
+    <string name="off">Off</string>
+    <string name="fan_reminder">Remind me once of the fan, after 5 minutes.</string>
+    <string name="reminder_sounds">Beep with reminders and the heart rate notice.</string>
+    <string name="heart_rate_notice">Heart rate notice</string>
+    <string name="heart_rate_notice_hint" formatted="false">Optional. With one of these, a notice appears when your heart rate stays above 95 % of your maximum for two minutes. It is not medical advice and changes nothing on the trainer.</string>
+    <string name="max_heart_rate">Maximum heart rate in bpm</string>
+    <string name="max_heart_rate_hint">If you know it from a test or a doctor.</string>
+    <string name="age">Age in years</string>
+    <string name="age_hint">Used if the field above is empty: maximum estimated as 208 − 0.7 × age.</string>
     <string name="online_map">Show an online map behind routes. The map server (openfreemap.org) then sees your IP address, your app and Android version and which area your route is in.</string>
     <string name="save">Save</string>
     <string name="backup">Backup</string>
@@ -192,7 +209,7 @@
     <string name="about_detail">Free and open source under the Apache License 2.0.</string>
     <string name="source_code">Source code on GitHub</string>
     <string name="privacy">Privacy</string>
-    <string name="privacy_local">Your settings, including your weight and your answer to the health question, rides, workouts and routes stay on this phone. There is no account, no advertising, no analytics and no tracking. Android’s cloud backup is turned off for this app.</string>
+    <string name="privacy_local">Your settings, including your weight, your answer to the health question and, if you give them, your age and maximum heart rate, rides, workouts and routes stay on this phone. There is no account, no advertising, no analytics and no tracking. Android’s cloud backup is turned off for this app.</string>
     <string name="privacy_bluetooth">Bluetooth is only used to find and control your trainer and heart rate strap. Your location is never used.</string>
     <string name="privacy_map">The online map is off unless you turn it on in the settings. It loads map tiles from openfreemap.org, whose server then sees your IP address, your app and Android version and which area your route is in. Turning it off deletes the loaded tiles.</string>
     <string name="privacy_health">Health Connect is off unless you turn it on in the settings. The app then reads exercise sessions, sleep and resting heart rate from it while it is open, only to make today’s suggestion and count your week. It writes nothing there, and neither stores, backs up nor sends what it read. You can turn it off or take the access back at any time.</string>
@@ -378,6 +395,8 @@
     <string name="enter_difficulty">Enter the trainer difficulty</string>
     <string name="enter_smoothing">Enter the grade smoothing</string>
     <string name="enter_max_grade">Enter a valid maximum grade</string>
+    <string name="enter_max_heart_rate">Enter a valid maximum heart rate or leave it empty</string>
+    <string name="enter_age">Enter a valid age or leave it empty</string>
     <string name="enter_rides">Enter your rides per week</string>
     <string name="enter_minutes">Enter your minutes per ride</string>
 
@@ -386,6 +405,8 @@
     <string name="problem_difficulty_range" formatted="false">Trainer difficulty must be between 0 and 100 %</string>
     <string name="problem_smoothing_range">Grade smoothing must be between 1 and 500 m</string>
     <string name="problem_max_grade_range" formatted="false">Maximum grade must be between 0 and 40 %</string>
+    <string name="problem_max_heart_rate_range">Maximum heart rate must be between 100 and 230 bpm</string>
+    <string name="problem_age_range">Age must be between 10 and 100 years</string>
     <string name="problem_rides_range">Rides per week must be between 1 and 7</string>
     <string name="problem_minutes_range">Minutes per ride must be between 20 and 180</string>
 

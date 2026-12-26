@@ -6,8 +6,8 @@ import kotlin.time.DurationUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
-/** What the rider should hear: the last seconds of a step, then the change itself. */
-enum class IntervalCue { COUNTDOWN, CHANGE }
+/** What the rider should hear: the last seconds of a step, the change itself, a reminder or notice. */
+enum class IntervalCue { COUNTDOWN, CHANGE, NOTICE }
 
 private const val COUNTDOWN_SECONDS = 3
 

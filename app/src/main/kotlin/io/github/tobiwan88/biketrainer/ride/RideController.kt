@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import io.github.tobiwan88.biketrainer.domain.Ride
 import io.github.tobiwan88.biketrainer.domain.RideSample
+import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.Trainer
 import io.github.tobiwan88.biketrainer.domain.TrainerLink
 import io.github.tobiwan88.biketrainer.domain.TrainerLoad
@@ -15,8 +16,14 @@ import io.github.tobiwan88.biketrainer.storage.session.SessionDao
 import io.github.tobiwan88.biketrainer.storage.session.SessionEntity
 import io.github.tobiwan88.biketrainer.storage.session.record
 import io.github.tobiwan88.biketrainer.storage.session.toEntity
+import io.github.tobiwan88.biketrainer.workout.ComfortCoach
+import io.github.tobiwan88.biketrainer.workout.ComfortNotice
+import io.github.tobiwan88.biketrainer.workout.IntervalCue
 import io.github.tobiwan88.biketrainer.workout.WorkoutRide
 import io.github.tobiwan88.biketrainer.workout.intervalCues
+import io.github.tobiwan88.biketrainer.workout.isQuietMoment
+import java.time.LocalDate
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -42,14 +49,27 @@ class ActiveRide(
     val ride: Ride,
     val trainer: Trainer,
     val strap: HeartRateStrap?,
-    val hasIntervalSounds: Boolean,
-    val hasOnlineMap: Boolean,
+    val settings: RiderSettings,
 ) {
+    private val mutableNotice = MutableStateFlow<ComfortNotice?>(null)
+    val notice: StateFlow<ComfortNotice?> = mutableNotice.asStateFlow()
+
+    fun show(notice: ComfortNotice?) {
+        mutableNotice.value = notice
+    }
+
+    /** Not while connecting, paused, standing still or finished. */
+    val isRiding: Boolean
+        get() {
+            val state = ride.state.value
+            return trainer.link.value == TrainerLink.READY && !state.clock.isHalted && !state.isFinished
+        }
+
     val telemetry: Flow<TrainerTelemetry> =
         combine(trainer.telemetry, strap?.heartRateBpm ?: flowOf(null), ::preferStrapHeartRate)
 
     fun sample(recordedAtMs: Long): RideSample {
-        val telemetry = preferStrapHeartRate(trainer.telemetry.value, strap?.heartRateBpm?.value)
+        val telemetry = latestTelemetry()
         val state = ride.state.value
         return RideSample(
             recordedAtMs = recordedAtMs,
@@ -62,6 +82,9 @@ class ActiveRide(
             gradePercent = state.gradePercent,
         )
     }
+
+    fun latestTelemetry(): TrainerTelemetry =
+        preferStrapHeartRate(trainer.telemetry.value, strap?.heartRateBpm?.value)
 
     private fun preferStrapHeartRate(telemetry: TrainerTelemetry, strapBpm: Int?) =
         telemetry.copy(heartRateBpm = strapBpm ?: telemetry.heartRateBpm)
@@ -113,6 +136,7 @@ class RideController(
         launch { activeRide.trainer.stayConnected() }
         launch { activeRide.strap?.stayConnected() }
         launch { recordEverySecond(activeRide, sessionId) }
+        launch { lookAfterRider(activeRide) }
         val announcing = launch { announceIntervals(activeRide) }
         activeRide.ride.run()
         announcing.join()
@@ -121,7 +145,7 @@ class RideController(
 
     private suspend fun announceIntervals(activeRide: ActiveRide) {
         val ride = activeRide.ride as? WorkoutRide ?: return
-        if (!activeRide.hasIntervalSounds) return
+        if (!activeRide.settings.intervalSounds) return
         val playback = ride.state.transformWhile {
             emit(it.playback)
             !it.isFinished
@@ -132,10 +156,34 @@ class RideController(
     private suspend fun recordEverySecond(activeRide: ActiveRide, sessionId: Long) {
         while (true) {
             delay(1.seconds)
-            val state = activeRide.ride.state.value
             // A finished ride stays on screen until its last beep has sounded.
-            val isRiding = activeRide.trainer.link.value == TrainerLink.READY && !state.clock.isHalted && !state.isFinished
-            if (isRiding) sessions.record(sessionId, activeRide.sample(System.currentTimeMillis()))
+            if (activeRide.isRiding) sessions.record(sessionId, activeRide.sample(System.currentTimeMillis()))
+        }
+    }
+
+    private suspend fun lookAfterRider(activeRide: ActiveRide) = coroutineScope {
+        val settings = activeRide.settings
+        val coach = ComfortCoach(
+            drinkEvery = settings.drinkReminderMinutes.takeIf { it > 0 }?.minutes,
+            remindOfFan = settings.fanReminder,
+            maxHeartRateBpm = settings.maxHeartRate(LocalDate.now().year),
+        )
+        while (true) {
+            delay(1.seconds)
+            if (!activeRide.isRiding) {
+                coach.interrupt()
+                continue
+            }
+            val playback = (activeRide.ride as? WorkoutRide)?.state?.value?.playback
+            val notice = coach.nextSecond(
+                activeRide.ride.state.value.clock.ridden,
+                activeRide.latestTelemetry().heartRateBpm,
+                playback?.isQuietMoment ?: true,
+            )
+            if (notice != null && notice != activeRide.notice.value && settings.reminderSounds) {
+                launch { intervalSounds.play(flowOf(IntervalCue.NOTICE)) }
+            }
+            activeRide.show(notice)
         }
     }
 

@@ -14,6 +14,7 @@ import io.github.tobiwan88.biketrainer.ui.component.TouchHeight
 import io.github.tobiwan88.biketrainer.ui.component.toClock
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
 import io.github.tobiwan88.biketrainer.ui.theme.TrainingZone
+import io.github.tobiwan88.biketrainer.workout.ComfortNotice
 import io.github.tobiwan88.biketrainer.workout.FreeRideMode
 import io.github.tobiwan88.biketrainer.workout.FreeRideState
 import io.github.tobiwan88.biketrainer.workout.LoadState
@@ -25,6 +26,7 @@ fun FreeRideScreen(
     telemetry: TrainerTelemetry,
     actions: RideActions,
     freeRideActions: FreeRideActions,
+    comfort: ComfortNotice? = null,
 ) {
     val isGrade = ride.mode == FreeRideMode.GRADE
     val notice = rideNotice(ride, link)
@@ -33,7 +35,7 @@ fun FreeRideScreen(
         instruction = when {
             notice != null -> notice
             isSpinningUp -> Instruction.Notice(stringResource(R.string.spin_up), stringResource(R.string.spin_up_detail))
-            else -> freeInstruction(ride)
+            else -> comfortNotice(comfort) ?: freeInstruction(ride)
         },
         mainFigure = powerFigure(telemetry, ride.targetWatts.takeIf { !isGrade && notice == null }),
         figures = listOf(

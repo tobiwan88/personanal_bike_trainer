@@ -39,6 +39,12 @@
     <string name="trainer_lost_paused">Trainer weg, verbinde weiter.</string>
     <string name="spin_up">Schneller treten</string>
     <string name="spin_up_detail">Ab 55 U/min kommt der Widerstand zurück.</string>
+    <string name="drink_now">Trinken</string>
+    <string name="drink_now_detail">Ab und zu ein paar Schlucke halten dich fit.</string>
+    <string name="fan_now">Lüfter an?</string>
+    <string name="fan_now_detail">Du bist jetzt warm. Bewegte Luft kühlt dich.</string>
+    <string name="heart_rate_high">Hoher Puls</string>
+    <string name="heart_rate_high_detail">Notfalls Last senken oder aufhören. Kein medizinischer Rat.</string>
     <string name="paused">Pause</string>
     <string name="paused_detail">Der Widerstand ist gelöst.</string>
     <string name="standstill_detail">Tritt, dann geht es weiter.</string>
@@ -139,6 +145,17 @@
     <string name="grade_smoothing_hint">Gleicht Sprünge in der GPS-Höhe aus.</string>
     <string name="max_grade" formatted="false">Maximale Steigung in %</string>
     <string name="max_grade_hint">Leer lassen für keine Grenze.</string>
+    <string name="reminders">Erinnerungen</string>
+    <string name="drink_reminder">Ans Trinken erinnern, nach Fahrzeit</string>
+    <string name="off">Aus</string>
+    <string name="fan_reminder">Einmal nach 5 Minuten an den Lüfter erinnern.</string>
+    <string name="reminder_sounds">Piepton bei Erinnerungen und beim Pulshinweis.</string>
+    <string name="heart_rate_notice">Pulshinweis</string>
+    <string name="heart_rate_notice_hint" formatted="false">Freiwillig. Mit einer dieser Angaben erscheint ein Hinweis, wenn dein Puls zwei Minuten lang über 95 % deines Maximums bleibt. Er ist kein medizinischer Rat und ändert nichts am Trainer.</string>
+    <string name="max_heart_rate">Maximalpuls in bpm</string>
+    <string name="max_heart_rate_hint">Falls du ihn aus einem Test oder vom Arzt kennst.</string>
+    <string name="age">Alter in Jahren</string>
+    <string name="age_hint">Gilt, wenn das Feld darüber leer ist: Maximum geschätzt als 208 − 0,7 × Alter.</string>
     <string name="online_map">Online-Karte hinter Strecken zeigen. Der Kartenserver (openfreemap.org) sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt.</string>
     <string name="save">Speichern</string>
     <string name="backup">Backup</string>
@@ -167,7 +184,7 @@
     <string name="about_detail">Frei und quelloffen unter der Apache License 2.0.</string>
     <string name="source_code">Quellcode auf GitHub</string>
     <string name="privacy">Datenschutz</string>
-    <string name="privacy_local">Deine Einstellungen, auch dein Gewicht und deine Antwort auf die Gesundheitsfrage, deine Fahrten, Workouts und Strecken bleiben auf diesem Handy. Es gibt kein Konto, keine Werbung, keine Analyse und kein Tracking. Androids Cloud-Sicherung ist für diese App ausgeschaltet.</string>
+    <string name="privacy_local">Deine Einstellungen, auch dein Gewicht, deine Antwort auf die Gesundheitsfrage und, falls angegeben, Alter und Maximalpuls, deine Fahrten, Workouts und Strecken bleiben auf diesem Handy. Es gibt kein Konto, keine Werbung, keine Analyse und kein Tracking. Androids Cloud-Sicherung ist für diese App ausgeschaltet.</string>
     <string name="privacy_bluetooth">Bluetooth dient nur dazu, deinen Trainer und Pulsgurt zu finden und zu steuern. Dein Standort wird nie genutzt.</string>
     <string name="privacy_map">Die Online-Karte ist aus, bis du sie in den Einstellungen einschaltest. Sie lädt Kartenkacheln von openfreemap.org; dessen Server sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt. Beim Ausschalten werden die geladenen Kacheln gelöscht.</string>
     <string name="privacy_health">Health Connect ist aus, bis du es in den Einstellungen einschaltest. Die App liest dann Trainingseinheiten, Schlaf und Ruhepuls daraus, solange sie offen ist, nur für den heutigen Vorschlag und um deine Woche zu zählen. Sie schreibt dort nichts und speichert, sichert oder sendet nichts davon. Du kannst es jederzeit ausschalten oder den Zugriff zurücknehmen.</string>
@@ -348,6 +365,8 @@
     <string name="enter_difficulty">Gib die Trainer-Schwierigkeit ein</string>
     <string name="enter_smoothing">Gib die Steigungsglättung ein</string>
     <string name="enter_max_grade">Gib eine gültige maximale Steigung ein</string>
+    <string name="enter_max_heart_rate">Gib einen gültigen Maximalpuls ein oder lass das Feld leer</string>
+    <string name="enter_age">Gib ein gültiges Alter ein oder lass das Feld leer</string>
     <string name="enter_rides">Gib deine Fahrten pro Woche ein</string>
     <string name="enter_minutes">Gib deine Minuten pro Fahrt ein</string>
 
@@ -356,6 +375,8 @@
     <string name="problem_difficulty_range" formatted="false">Die Trainer-Schwierigkeit muss zwischen 0 und 100 % liegen</string>
     <string name="problem_smoothing_range">Die Steigungsglättung muss zwischen 1 und 500 m liegen</string>
     <string name="problem_max_grade_range" formatted="false">Die maximale Steigung muss zwischen 0 und 40 % liegen</string>
+    <string name="problem_max_heart_rate_range">Der Maximalpuls muss zwischen 100 und 230 bpm liegen</string>
+    <string name="problem_age_range">Das Alter muss zwischen 10 und 100 Jahren liegen</string>
     <string name="problem_rides_range">Fahrten pro Woche: 1 bis 7</string>
     <string name="problem_minutes_range">Minuten pro Fahrt: 20 bis 180</string>
 

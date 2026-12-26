@@ -10,6 +10,7 @@ Trainieren
 • Freie Fahrt mit Steigung oder festen Watt
 • ERG aus, Pieptöne vor Intervallen, Bildschirmsperre, Hoch- und Querformat
 • Unterstützt Pulsgurte
+• Erinnert ans Trinken und an den Lüfter, und auf Wunsch Hinweis, wenn dein Puls sehr hoch bleibt
 
 Strecken fahren
 • .gpx-Dateien importieren und die Anstiege spüren, mit einstellbarer Schwierigkeit

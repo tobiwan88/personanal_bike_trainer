@@ -27,8 +27,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.biketrainer.domain.Adaptation
+import io.github.tobiwan88.biketrainer.domain.Problem
 import io.github.tobiwan88.biketrainer.domain.RiderSettings
 import io.github.tobiwan88.biketrainer.domain.TrainingGoal
+import io.github.tobiwan88.biketrainer.domain.requireInput
 import io.github.tobiwan88.biketrainer.ui.R
 import io.github.tobiwan88.biketrainer.ui.component.ChoiceRow
 import io.github.tobiwan88.biketrainer.ui.component.MissingInput
@@ -37,6 +39,7 @@ import io.github.tobiwan88.biketrainer.ui.component.Page
 import io.github.tobiwan88.biketrainer.ui.component.PrimaryButton
 import io.github.tobiwan88.biketrainer.ui.component.explain
 import java.text.DecimalFormatSymbols
+import java.time.LocalDate
 
 class SettingsActions(
     val save: (RiderSettings, intensityPercent: Int) -> Unit,
@@ -66,12 +69,28 @@ fun SettingsScreen(
     val training = rememberTrainingInput(settings)
     var intervalSounds by rememberSaveable { mutableStateOf(settings.intervalSounds) }
     var onlineMap by rememberSaveable { mutableStateOf(settings.onlineMap) }
+    var drinkMinutes by rememberSaveable { mutableIntStateOf(settings.drinkReminderMinutes) }
+    var fanReminder by rememberSaveable { mutableStateOf(settings.fanReminder) }
+    var reminderSounds by rememberSaveable { mutableStateOf(settings.reminderSounds) }
+    val year = LocalDate.now().year
+    val maxHeartRate = rememberSaveable { mutableStateOf(settings.maxHeartRateBpm?.toString().orEmpty()) }
+    val age = rememberSaveable { mutableStateOf(settings.birthYear?.let { "${year - it}" }.orEmpty()) }
     var intensityPercent by rememberSaveable { mutableIntStateOf(intensity.percent) }
     var isAboutShown by rememberSaveable { mutableStateOf(false) }
     // Shown from here, so that what is typed above survives a look at it.
     if (isAboutShown) return AboutScreen { isAboutShown = false }
     val edited = parseSettings(ftp.value, weight.value, difficulty.value, smoothing.value, maxGrade.value)
-        .mapCatching { training.applyTo(it).copy(intervalSounds = intervalSounds, onlineMap = onlineMap) }
+        .mapCatching {
+            training.applyTo(it).copy(
+                intervalSounds = intervalSounds,
+                onlineMap = onlineMap,
+                drinkReminderMinutes = drinkMinutes,
+                fanReminder = fanReminder,
+                reminderSounds = reminderSounds,
+                maxHeartRateBpm = parseMaxHeartRate(maxHeartRate.value),
+                birthYear = parseAge(age.value)?.let { years -> year - years },
+            )
+        }
 
     Page(
         title = stringResource(R.string.settings),
@@ -103,6 +122,20 @@ fun SettingsScreen(
                 }
             }
         }
+        Text(stringResource(R.string.reminders), style = MaterialTheme.typography.titleLarge)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.drink_reminder))
+            val choices = RiderSettings.DRINK_REMINDER_CHOICES.map {
+                it to if (it == 0) stringResource(R.string.off) else stringResource(R.string.minutes, it)
+            }
+            ChoiceRow(choices, drinkMinutes, { drinkMinutes = it })
+        }
+        CheckRow(R.string.fan_reminder, fanReminder) { fanReminder = it }
+        CheckRow(R.string.reminder_sounds, reminderSounds) { reminderSounds = it }
+        Text(stringResource(R.string.heart_rate_notice), style = MaterialTheme.typography.titleLarge)
+        Quiet(stringResource(R.string.heart_rate_notice_hint))
+        NumberField(R.string.max_heart_rate, R.string.max_heart_rate_hint, maxHeartRate)
+        NumberField(R.string.age, R.string.age_hint, age)
         Text(stringResource(R.string.route_rides), style = MaterialTheme.typography.titleLarge)
         NumberField(R.string.trainer_difficulty, R.string.trainer_difficulty_hint, difficulty)
         NumberField(R.string.grade_smoothing, R.string.grade_smoothing_hint, smoothing)
@@ -177,6 +210,16 @@ private fun parseSettings(ftp: String, weight: String, difficulty: String, smoot
             },
         )
     }
+
+/** Null if left empty. */
+private fun parseMaxHeartRate(typed: String): Int? =
+    typed.ifBlank { null }?.let { it.toIntOrNull() ?: throw MissingInput(R.string.enter_max_heart_rate) }
+
+private fun parseAge(typed: String): Int? = typed.ifBlank { null }?.let {
+    val years = it.toIntOrNull() ?: throw MissingInput(R.string.enter_age)
+    requireInput(years in RiderSettings.AGE_RANGE, Problem.AGE_OUT_OF_RANGE) { "Age must be between 10 and 100" }
+    years
+}
 
 internal fun String.toDecimalOrNull() = replace(',', '.').toDoubleOrNull()
 

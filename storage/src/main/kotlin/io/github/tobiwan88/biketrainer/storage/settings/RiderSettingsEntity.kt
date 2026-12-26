@@ -18,6 +18,11 @@ data class RiderSettingsEntity(
     @ColumnInfo("needs_medical_clearance", defaultValue = "0") val needsMedicalClearance: Boolean = false,
     @ColumnInfo("interval_sounds", defaultValue = "1") val intervalSounds: Boolean = true,
     @ColumnInfo("online_map", defaultValue = "0") val onlineMap: Boolean = false,
+    @ColumnInfo("drink_reminder_minutes", defaultValue = "15") val drinkReminderMinutes: Int = 15,
+    @ColumnInfo("fan_reminder", defaultValue = "1") val fanReminder: Boolean = true,
+    @ColumnInfo("reminder_sounds", defaultValue = "0") val reminderSounds: Boolean = false,
+    @ColumnInfo("max_heart_rate") val maxHeartRateBpm: Int? = null,
+    @ColumnInfo("birth_year") val birthYear: Int? = null,
 ) {
     companion object {
         const val SINGLE_ROW_ID = 1

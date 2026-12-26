@@ -22,6 +22,7 @@ import io.github.tobiwan88.biketrainer.ui.component.Figure
 import io.github.tobiwan88.biketrainer.ui.component.toClock
 import io.github.tobiwan88.biketrainer.ui.component.toDecimals
 import io.github.tobiwan88.biketrainer.ui.theme.TrainingZone
+import io.github.tobiwan88.biketrainer.workout.ComfortNotice
 
 @Composable
 fun RouteRideScreen(
@@ -31,8 +32,9 @@ fun RouteRideScreen(
     actions: RideActions,
     adjustDifficulty: (direction: Int) -> Unit,
     map: MapBackdrop? = null,
+    comfort: ComfortNotice? = null,
 ) {
-    val instruction = rideNotice(ride, link) ?: Instruction.Ride(
+    val instruction = rideNotice(ride, link) ?: comfortNotice(comfort) ?: Instruction.Ride(
         TrainingZone.ofGradePercent(ride.gradePercent).color,
         left = Figure((ride.remainingMeters / 1000).toDecimals(1), stringResource(R.string.km_to_go)),
         right = Figure(ride.gradePercent.toDecimals(1), stringResource(R.string.percent_grade)),

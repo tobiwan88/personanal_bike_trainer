@@ -38,6 +38,7 @@ class IntervalSounds(context: Context) {
                 when (cue) {
                     IntervalCue.COUNTDOWN -> tones.startTone(ToneGenerator.TONE_PROP_BEEP, COUNTDOWN_BEEP_MILLIS)
                     IntervalCue.CHANGE -> tones.startTone(ToneGenerator.TONE_CDMA_HIGH_L, CHANGE_BEEP_MILLIS)
+                    IntervalCue.NOTICE -> tones.startTone(ToneGenerator.TONE_PROP_BEEP2, CHANGE_BEEP_MILLIS)
                 }
                 delay(FOCUS_HOLD)
                 audio.abandonAudioFocusRequest(focus)

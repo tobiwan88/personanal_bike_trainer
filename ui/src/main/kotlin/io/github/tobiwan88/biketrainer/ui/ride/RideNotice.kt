@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.tobiwan88.biketrainer.domain.RideState
 import io.github.tobiwan88.biketrainer.domain.TrainerLink
 import io.github.tobiwan88.biketrainer.ui.R
+import io.github.tobiwan88.biketrainer.workout.ComfortNotice
 import kotlin.time.Duration
 
 @Composable
@@ -24,4 +25,14 @@ internal fun rideNotice(ride: RideState, link: TrainerLink): Instruction.Notice?
     ride.clock.isStandingStill ->
         Instruction.Notice(stringResource(R.string.paused), stringResource(R.string.standstill_detail))
     else -> null
+}
+
+/** A reminder or notice that covers the target for a few seconds. */
+@Composable
+internal fun comfortNotice(notice: ComfortNotice?): Instruction.Notice? = when (notice) {
+    ComfortNotice.DRINK -> Instruction.Notice(stringResource(R.string.drink_now), stringResource(R.string.drink_now_detail))
+    ComfortNotice.FAN -> Instruction.Notice(stringResource(R.string.fan_now), stringResource(R.string.fan_now_detail))
+    ComfortNotice.HIGH_HEART_RATE ->
+        Instruction.Notice(stringResource(R.string.heart_rate_high), stringResource(R.string.heart_rate_high_detail))
+    null -> null
 }

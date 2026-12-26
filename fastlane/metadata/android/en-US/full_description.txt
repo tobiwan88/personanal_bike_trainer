@@ -10,6 +10,7 @@ Train
 • Free ride with a grade or fixed watts
 • ERG off, interval beeps, touch lock, portrait and landscape
 • Heart rate strap support
+• Reminders to drink and to switch on the fan, and an optional notice if your heart rate stays very high
 
 Ride routes
 • Import .gpx files and feel their climbs, with adjustable difficulty

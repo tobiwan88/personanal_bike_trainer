@@ -17,6 +17,7 @@ import io.github.tobiwan88.biketrainer.ui.component.QuietButton
 import io.github.tobiwan88.biketrainer.ui.component.describe
 import io.github.tobiwan88.biketrainer.ui.component.toClock
 import io.github.tobiwan88.biketrainer.ui.theme.TrainingZone
+import io.github.tobiwan88.biketrainer.workout.ComfortNotice
 import io.github.tobiwan88.biketrainer.workout.LoadState
 import io.github.tobiwan88.biketrainer.workout.WorkoutPlayback
 import io.github.tobiwan88.biketrainer.workout.WorkoutRideState
@@ -31,6 +32,7 @@ fun WorkoutRideScreen(
     telemetry: TrainerTelemetry,
     actions: RideActions,
     workoutActions: WorkoutActions,
+    comfort: ComfortNotice? = null,
 ) {
     val playback = ride.playback
     val notice = rideNotice(ride, link)
@@ -40,7 +42,7 @@ fun WorkoutRideScreen(
         instruction = when {
             notice != null -> notice
             isSpinningUp -> Instruction.Notice(stringResource(R.string.spin_up), stringResource(R.string.spin_up_detail))
-            else -> stepInstruction(ride)
+            else -> comfortNotice(comfort) ?: stepInstruction(ride)
         },
         mainFigure = powerFigure(telemetry, (target as? TrainerLoad.TargetPower)?.watts.takeIf { notice == null }),
         figures = listOf(

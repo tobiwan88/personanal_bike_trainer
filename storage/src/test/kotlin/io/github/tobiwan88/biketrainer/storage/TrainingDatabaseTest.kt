@@ -38,6 +38,7 @@ import io.github.tobiwan88.biketrainer.storage.session.toEntity
 import io.github.tobiwan88.biketrainer.storage.settings.CheckInEntity
 import io.github.tobiwan88.biketrainer.storage.settings.RiderSettingsEntity
 import io.github.tobiwan88.biketrainer.storage.settings.observeFtpHistory
+import io.github.tobiwan88.biketrainer.storage.settings.observeSettings
 import io.github.tobiwan88.biketrainer.storage.settings.saveSettings
 import io.github.tobiwan88.biketrainer.storage.workout.WorkoutEntity
 import io.github.tobiwan88.biketrainer.storage.workout.WorkoutStepEntity
@@ -479,9 +480,22 @@ class TrainingDatabaseTest {
         assertEquals(1, database.sessions().observeRides(minimumMs = 0).first().size)
     }
 
+    @Test
+    fun `a database from before the comfort cues keeps its data and reminds without a heart rate notice`() = runBlocking {
+        database.riderSettings().save(RiderSettingsEntity(ftpWatts = 260, weightKg = 75.0, intervalSounds = false))
+        database.close()
+        downgrade(version = 10, VERSION_10_HASH)
+
+        database = TrainingDatabase.open(context)
+        val settings = database.riderSettings().observeSettings().first()
+
+        assertEquals(RiderSettings(ftpWatts = 260, weightKg = 75.0, intervalSounds = false), settings)
+    }
+
     private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            COMFORT_COLUMNS.forEach { column -> it.execSQL("ALTER TABLE rider_settings DROP COLUMN $column") }
             if (version < 10) it.execSQL("ALTER TABLE sessions DROP COLUMN simulated")
             if (version < 9) TABLES_SINCE_8.forEach { table -> it.execSQL("DROP TABLE $table") }
             if (version < 7) it.execSQL("DROP TABLE training_plan")
@@ -506,6 +520,9 @@ private const val VERSION_6_HASH = "cfee93f010acb6f1b2ce23a2fac60d22"
 private const val VERSION_7_HASH = "34609d692b091c7406dd7245f1c0249c"
 private const val VERSION_8_HASH = "131c8716cc6165a799022d6463b7a77e"
 private const val VERSION_9_HASH = "2dfe531d8ea835aa17d87155f8159953"
+private const val VERSION_10_HASH = "3fe3251be341d2d6590736f8efb978dd"
+private val COMFORT_COLUMNS =
+    listOf("drink_reminder_minutes", "fan_reminder", "reminder_sounds", "max_heart_rate", "birth_year")
 private val TABLES_SINCE_8 = listOf("workout_outcomes", "adaptation", "answered_proposals")
 private val TABLES_SINCE_5 = listOf("ride_stats", "best_efforts", "ftp_history")
 private val SETTINGS_SINCE_2 = arrayOf("rider_settings" to "online_map", "rider_settings" to "interval_sounds")
