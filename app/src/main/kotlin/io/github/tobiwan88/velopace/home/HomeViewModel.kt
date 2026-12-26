@@ -11,6 +11,9 @@ import io.github.tobiwan88.velopace.domain.Condition
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.TrainingPlan
+import io.github.tobiwan88.velopace.garmin.Garmin
+import io.github.tobiwan88.velopace.personalKey
+import io.github.tobiwan88.velopace.domain.HealthData
 import io.github.tobiwan88.velopace.health.HealthConnect
 import io.github.tobiwan88.velopace.health.HealthHints
 import io.github.tobiwan88.velopace.map.forgetMapTiles
@@ -76,6 +79,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val nearbyDevices = NearbyDeviceSearch(application)
     private val backup = DatabaseBackup(application, database)
     private val importer = FileImporter(application, database)
+    val sources = listOf(
+        SourceImport(application, importer, viewModelScope, "Garmin", R.string.garmin_title,
+            R.string.source_terms, R.string.privacy_garmin, ::personalKey, ::Garmin),
+    )
     private val health = HealthHints(HealthConnect.of(application), viewModelScope)
     private val workoutSaver = WorkoutSaver(database.workouts(), ::launchReporting)
 
@@ -98,8 +105,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val currentDay = app.observeCurrentDay()
 
+    private val sourceHints = combine(sources.map { it.hints }) { it.toList() }
+    private val healthData = combine(health.state, sourceHints, currentDay) { health, hints, today ->
+        hints.filterNotNull().filter { it.first == today }.fold(health.data) { data, (_, extra) ->
+            (data ?: HealthData()).copy(
+                lastNightSleep = data?.lastNightSleep ?: extra.lastNightSleep,
+                restingHeartRate = data?.restingHeartRate ?: extra.restingHeartRate,
+            )
+        }
+    }
+
     /** Null until it is read, and before the rider has a profile. */
-    val training: StateFlow<TrainingState?> = database.observeTraining(currentDay, health.state.map { it.data })
+    val training: StateFlow<TrainingState?> = database.observeTraining(currentDay, healthData)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     private val lists = OverviewLists(database)

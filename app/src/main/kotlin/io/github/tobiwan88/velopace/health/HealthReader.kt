@@ -8,6 +8,7 @@ import androidx.health.connect.client.records.SleepSessionRecord
 import io.github.tobiwan88.velopace.domain.Activity
 import io.github.tobiwan88.velopace.domain.HealthAccess
 import io.github.tobiwan88.velopace.domain.HealthData
+import io.github.tobiwan88.velopace.domain.restingRate
 import io.github.tobiwan88.velopace.domain.RestingHeartRate
 import io.github.tobiwan88.velopace.domain.TimeSpan
 import java.time.Instant
@@ -88,11 +89,7 @@ class HealthReader(private val records: HealthRecords, private val zone: ZoneId)
         val daily = records(RestingHeartRateRecord::class, today.minusDays(DAYS_READ - 1).start(), now)
             .groupBy { it.time.day() }
             .mapValues { (_, values) -> values.map { it.beatsPerMinute }.average().roundToInt() }
-        val latest = daily.keys.maxOrNull()?.takeIf { it >= today.minusDays(1) } ?: return null
-        val before = daily.filterKeys { it < latest }.values.sorted()
-        if (before.size < DAYS_FOR_USUAL) return null
-        val usual = (before[before.size / 2] + before[(before.size - 1) / 2]) / 2
-        return RestingHeartRate(daily.getValue(latest), usual)
+        return restingRate(today, daily)
     }
 
     private suspend fun <T : Record> records(type: KClass<T>, from: Instant, to: Instant): List<T> =
@@ -114,7 +111,6 @@ class HealthReader(private val records: HealthRecords, private val zone: ZoneId)
     private companion object {
         /** Health Connect gives an app 30 days back from when it was first allowed. */
         const val DAYS_READ = 30L
-        const val DAYS_FOR_USUAL = 7
         val EVENING: LocalTime = LocalTime.of(18, 0)
         val SHORTEST_NIGHT = 2.hours
 

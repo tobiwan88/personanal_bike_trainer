@@ -190,7 +190,7 @@
     <string name="privacy_map">Die Online-Karte ist aus, bis du sie in den Einstellungen einschaltest. Sie lädt Kartenkacheln von openfreemap.org; dessen Server sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt. Beim Ausschalten werden die geladenen Kacheln gelöscht.</string>
     <string name="privacy_topo">Die Topo-Ansicht ist ein zweiter Schalter neben der Online-Karte und aus, bis du sie einschaltest. Sie lädt Höhenkacheln von mapterhorn.com, ausgeliefert über Cloudflare; dessen Server sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt. Nach eigenen Angaben speichert Mapterhorn Anfragedaten bis zu 30 Tage. In der Schrägansicht folgt die Karte deiner Fahrt, daher können openfreemap.org und mapterhorn.com ungefähr erkennen, wie weit du auf der Strecke bist. Wenn du die Topo-Ansicht oder die Karte ausschaltest, werden die geladenen Kacheln gelöscht.</string>
     <string name="privacy_health">Health Connect ist aus, bis du es in den Einstellungen einschaltest. Die App liest dann Trainingseinheiten, Schlaf und Ruhepuls daraus, solange sie offen ist, nur für den heutigen Vorschlag und um deine Woche zu zählen. Sie schreibt dort nichts und speichert, sichert oder sendet nichts davon. Du kannst es jederzeit ausschalten oder den Zugriff zurücknehmen.</string>
-    <string name="privacy_sharing">Abgesehen von dieser Karte verlassen Daten das Handy nur, wenn du eine Fahrt oder ein Backup exportierst, an einen Ort deiner Wahl. Dateien werden nur gelesen, wenn du sie auswählst.</string>
+    <string name="privacy_sharing">Abgesehen von Karte und manuellen Garmin-Importen verlassen Daten das Handy nur, wenn du eine Fahrt oder ein Backup exportierst, an einen Ort deiner Wahl. Dateien werden nur gelesen, wenn du sie auswählst.</string>
     <string name="privacy_deleting">Einzelne Fahrten, Workouts und Strecken löschst du in der App. Beim Deinstallieren wird alles entfernt, außer den Dateien, die du exportiert hast.</string>
     <string name="map_data">Kartendaten</string>
     <string name="map_data_detail">Die Karten kommen von OpenFreeMap, erstellt mit OpenMapTiles aus Daten von OpenStreetMap, die unter der Open Database License (ODbL) stehen.</string>
@@ -227,8 +227,8 @@
     <string name="reason_exercised_today">Laut Health Connect hast du heute schon trainiert.</string>
     <string name="reason_after_long_activity">Laut Health Connect gestern eine Stunde oder mehr Sport, heute locker.</string>
     <string name="reason_active_enough">Zwei harte oder lange Einheiten in den letzten 7 Tagen, mit Health Connect gezählt: heute locker.</string>
-    <string name="reason_short_sleep">Laut Health Connect nur %1$d h %2$d min Schlaf letzte Nacht, also heute nichts Hartes.</string>
-    <string name="reason_raised_heart_rate">Dein Ruhepuls in Health Connect ist %1$d bpm, sonst %2$d, also heute nichts Hartes.</string>
+    <string name="reason_short_sleep">Nur %1$d h %2$d min Schlaf letzte Nacht, also heute nichts Hartes.</string>
+    <string name="reason_raised_heart_rate">Dein Ruhepuls ist %1$d bpm, sonst %2$d, also heute nichts Hartes.</string>
     <string name="outside_rides">Fahrten aus Health Connect zählen als lockere Fahrten.</string>
     <string name="training">Training</string>
     <string name="goal_ftp">FTP steigern</string>
@@ -444,4 +444,23 @@
     <string name="about_menu_detail">Datenschutz, Lizenzen, Quellcode</string>
     <string name="whats_new">Neuigkeiten</string>
     <string name="installed_version">Installiert: Version %1$s</string>
+    <string name="garmin_title">Garmin Connect</string>
+    <string name="source_detail">Manueller Import mit persönlichem API-Schlüssel</string>
+    <string name="source_terms">Nutze nur deinen eigenen Schlüssel und nur für Werkzeuge, die du für dich selbst entwickelst oder betreibst. Teile ihn nie. Es gelten die Bedingungen von Garmin. Anfragelimits können sich ändern.</string>
+    <string name="source_key">Persönlicher API-Schlüssel</string>
+    <string name="source_date">Optionales Ablaufdatum (JJJJ-MM-TT)</string>
+    <string name="source_due">Dein Schlüssel läuft am %1$s ab. Zum Ersetzen aus- und wieder einschalten.</string>
+    <string name="source_on">Aktivieren</string>
+    <string name="source_fetch">Fahrten importieren</string>
+    <string name="source_busy">Import läuft…</string>
+    <string name="source_off">Ausschalten und Schlüssel löschen</string>
+    <string name="source_bad">Ungültiger oder abgelaufener Schlüssel. Ausschalten und mit neuem Schlüssel aktivieren.</string>
+    <string name="source_retry">Anfragelimit erreicht. Versuche es nach %1$s erneut.</string>
+    <string name="source_network">Keine Verbindung. Prüfe deine Internetverbindung.</string>
+    <string name="source_error">Der Dienst hat unerwartet geantwortet. Versuche es später erneut.</string>
+    <string name="source_hints">Schlaf oder Ruhepuls konnten nicht gelesen werden.</string>
+    <string name="source_capped">Ältere Fahrten wurden nicht geprüft: Ein Import endet an einer Obergrenze. Importiere sie aus .fit-Dateien.</string>
+    <string name="source_storage">Schlüssel konnte nicht sicher gespeichert oder gelöscht werden.</string>
+    <string name="source_counts">Neu %1$d · Bereits vorhanden %2$d · Nicht lesbar %3$d · Download fehlgeschlagen %4$d</string>
+    <string name="privacy_garmin">Garmin Connect ist standardmäßig aus. Nur beim manuellen Import erhält Garmin deine Zugangsdaten und IP-Adresse. Importierte Fahrten bleiben in Verlauf und Backups. Schlaf und Ruhepuls können nur den heutigen Vorschlag erleichtern, ergänzen Lücken in Health Connect und werden nie gespeichert. Ausschalten löscht den verschlüsselten Schlüssel und behält Fahrten.</string>
 </resources>

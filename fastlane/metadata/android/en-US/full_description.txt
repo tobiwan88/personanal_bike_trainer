@@ -25,4 +25,6 @@ Keep track
 No trainer at hand? A simulated trainer lets you try the app.
 
 Privacy
-The app works offline. Health Connect is read only if you turn it on, and nothing read from it is stored or sent. Only the optional map uses the network: its server (openfreemap.org) then sees your IP address, your app and Android version and which area your route is in. A further switch adds a topo view with shaded hills and a tilted view; its elevation server (mapterhorn.com) then sees the same.
+The app works offline. Health Connect is read only if you turn it on, and nothing read from it is stored or sent. The optional map uses the network: its server (openfreemap.org) then sees your IP address, your app and Android version and which area your route is in. A further switch adds a topo view with shaded hills and a tilted view; its elevation server (mapterhorn.com) then sees the same.
+
+Garmin Connect is off by default. Only a manual import contacts Garmin with your credentials and IP address. Imported rides stay in history and backups. Sleep and resting heart rate can only ease today’s suggestion, fill gaps in Health Connect and are never saved. Turning off deletes the encrypted key and keeps rides.

@@ -25,4 +25,6 @@ Im Blick behalten
 Kein Trainer zur Hand? Mit dem simulierten Trainer probierst du die App aus.
 
 Datenschutz
-Die App funktioniert offline. Health Connect wird nur gelesen, wenn du es einschaltest, und nichts daraus wird gespeichert oder gesendet. Nur die freiwillige Karte nutzt das Netz: Ihr Server (openfreemap.org) sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt. Ein weiterer Schalter ergänzt eine Topo-Ansicht mit schattierten Hügeln und eine Schrägansicht; ihr Höhendatenserver (mapterhorn.com) sieht dann dasselbe.
+Die App funktioniert offline. Health Connect wird nur gelesen, wenn du es einschaltest, und nichts daraus wird gespeichert oder gesendet. Die freiwillige Karte nutzt das Netz: Ihr Server (openfreemap.org) sieht dann deine IP-Adresse, deine App- und Android-Version und in welcher Gegend deine Strecke liegt. Ein weiterer Schalter ergänzt eine Topo-Ansicht mit schattierten Hügeln und eine Schrägansicht; ihr Höhendatenserver (mapterhorn.com) sieht dann dasselbe.
+
+Garmin Connect ist standardmäßig aus. Nur beim manuellen Import erhält Garmin deine Zugangsdaten und IP-Adresse. Importierte Fahrten bleiben in Verlauf und Backups. Schlaf und Ruhepuls können nur den heutigen Vorschlag erleichtern, ergänzen Lücken in Health Connect und werden nie gespeichert. Ausschalten löscht den verschlüsselten Schlüssel und behält Fahrten.

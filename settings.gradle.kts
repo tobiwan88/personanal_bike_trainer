@@ -21,6 +21,7 @@ include(
     ":ble-ftms",
     ":domain",
     ":fit",
+    ":garmin",
     ":gpx-sim",
     ":simulator",
     ":storage",

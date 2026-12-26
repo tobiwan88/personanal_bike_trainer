@@ -48,6 +48,15 @@ class ImportTest {
     private fun import(document: Uri) = runBlocking { importer.import(document, settings) }
 
     @Test
+    fun `source and file imports share the same ride`() = runBlocking {
+        val bytes = ride()
+        val first = importer.importRide(bytes, "Garmin 42", settings)
+        val again = assertIs<Imported.Ride>(importer.import(file("copy.fit", bytes), settings))
+        assertTrue(first.isNew)
+        assertEquals(Imported.Ride(first.sessionId, false), again)
+    }
+
+    @Test
     fun `a compressed ride is unpacked and named without both endings`() {
         val imported = assertIs<Imported.Ride>(import(file("morning.FIT.gz", gzipped(ride()))))
 

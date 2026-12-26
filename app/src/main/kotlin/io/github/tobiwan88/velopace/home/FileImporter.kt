@@ -106,7 +106,13 @@ class FileImporter(private val context: Context, private val database: TrainingD
         }
     }
 
-    private suspend fun addRide(ride: FitRide, title: String, settings: RiderSettings): Imported {
+    suspend fun importRide(fit: ByteArray, title: String, settings: RiderSettings) =
+        addRide(FitRide.parse(fit), title, settings)
+
+    /** Whether a finished ride began about then, so that a source need not send it again. */
+    suspend fun hasRide(startedAtMs: Long) = database.sessions().hasRideStartingAt(startedAtMs)
+
+    private suspend fun addRide(ride: FitRide, title: String, settings: RiderSettings): Imported.Ride {
         val latestEnd = System.currentTimeMillis() + 1.days.inWholeMilliseconds
         requireInput(ride.endedAtMs <= latestEnd, Problem.RIDE_IN_FUTURE) { "The ride lies in the future" }
         val session = SessionEntity(

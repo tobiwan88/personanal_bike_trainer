@@ -1,6 +1,6 @@
 # VeloPace
 
-Android app that rides workouts and GPX routes on a Bluetooth (FTMS) smart trainer. Local-first: no account, no tracking; the online map, its topo view and reading Health Connect are opt-in.
+Android app that rides workouts and GPX routes on a Bluetooth (FTMS) smart trainer. Local-first: no account, no tracking; the online map, its topo view, Health Connect hints and Garmin Connect imports are opt-in.
 
 ## Build
 
@@ -22,3 +22,5 @@ Raise `versionCode` and `versionName` in `app/build.gradle.kts`, add `changelogs
 ## Licences
 
 Apache 2.0, see `LICENSE`. Notices of bundled libraries and the font are in `ui/src/main/res/raw/` and shown in the app under Settings, About. Map data © OpenStreetMap contributors (ODbL), served by OpenFreeMap. The topo view shades hills with terrain tiles from [Mapterhorn](https://mapterhorn.com/attribution), which lists the elevation sources and their licences.
+
+Under Settings → Garmin Connect, activate your own [Personal API key](https://developer.garmin.com/gc-developer-program/personal/personal-faq/) for personal use only. Import looks at the 50 newest cycling activities, downloads those not yet in the history, and reads sleep and resting heart rate on demand. Never share your key or a debug APK built with `garmin.apiKey` in local.properties. Release builds omit the prefill.

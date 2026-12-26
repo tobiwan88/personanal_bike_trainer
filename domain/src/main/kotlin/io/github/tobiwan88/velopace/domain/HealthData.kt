@@ -52,3 +52,11 @@ data class HealthData(
         return copy(activities = kept)
     }
 }
+
+fun restingRate(today: LocalDate, daily: Map<LocalDate, Int>): RestingHeartRate? {
+    val latest = daily.keys.maxOrNull()?.takeIf { it >= today.minusDays(1) } ?: return null
+    val before = daily.filterKeys { it < latest }.values.sorted()
+    if (before.size < 7) return null
+    val usual = (before[before.size / 2] + before[(before.size - 1) / 2]) / 2
+    return RestingHeartRate(daily.getValue(latest), usual)
+}
