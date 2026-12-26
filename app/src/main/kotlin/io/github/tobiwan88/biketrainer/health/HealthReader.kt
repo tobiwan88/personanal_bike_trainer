@@ -1,6 +1,5 @@
 package io.github.tobiwan88.biketrainer.health
 
-import android.os.RemoteException
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.Record
@@ -11,7 +10,6 @@ import io.github.tobiwan88.biketrainer.domain.HealthAccess
 import io.github.tobiwan88.biketrainer.domain.HealthData
 import io.github.tobiwan88.biketrainer.domain.RestingHeartRate
 import io.github.tobiwan88.biketrainer.domain.TimeSpan
-import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -21,6 +19,7 @@ import kotlin.reflect.KClass
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CancellationException
 
 /** The reading side of Health Connect. */
 interface HealthRecords {
@@ -67,12 +66,12 @@ class HealthReader(private val records: HealthRecords, private val zone: ZoneId)
             )
         }
 
-    /** The sleep that ended between yesterday evening and today noon, counted once if two apps wrote it. */
+    /** Sleep that ended after yesterday evening and began before noon, counted once if two apps wrote it. */
     private suspend fun lastNightSleep(today: LocalDate, now: Instant): Duration? {
         val evening = today.minusDays(1).atTime(EVENING).atZone(zone).toInstant()
         val noon = today.atTime(LocalTime.NOON).atZone(zone).toInstant()
         val nights = records(SleepSessionRecord::class, today.minusDays(1).start(), now)
-            .filter { it.endTime > evening && it.endTime <= noon }
+            .filter { it.endTime > evening && it.startTime < noon }
             .sortedBy { it.startTime }
         var millis = 0L
         var countedUntil = 0L
@@ -99,15 +98,12 @@ class HealthReader(private val records: HealthRecords, private val zone: ZoneId)
     private suspend fun <T : Record> records(type: KClass<T>, from: Instant, to: Instant): List<T> =
         orNull { records.read(type, from, to) }.orEmpty()
 
+    /** It can fail in many ways, also over what other apps wrote there. A hint is never worth a crash. */
     private suspend fun <T> orNull(read: suspend () -> T): T? = try {
         read()
-    } catch (e: SecurityException) {
-        null
-    } catch (e: RemoteException) {
-        null
-    } catch (e: IOException) {
-        null
-    } catch (e: IllegalStateException) {
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
         null
     }
 

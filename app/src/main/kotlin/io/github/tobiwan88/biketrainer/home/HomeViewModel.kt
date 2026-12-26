@@ -423,7 +423,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
         val startedAt = format.format(Date(session.startedAtMs))
         val samples = database.sessions().recordedSamples(id)
-        val estimate = session.ftpTest?.let { FtpTest.valueOf(it).estimateWatts(samples) }
+        // The simulated trainer's power says nothing about the rider.
+        val test = session.ftpTest?.takeUnless { session.simulated }
+        val estimate = test?.let { FtpTest.valueOf(it).estimateWatts(samples) }
         navigateTo(
             HomeDestination.Session(
                 id,

@@ -78,6 +78,16 @@ class HealthRulesTest {
     }
 
     @Test
+    fun `the reason fits the week that outside rides ticked off`() {
+        val once = settings.copy(goal = TrainingGoal.FITNESS, ridesPerWeek = 1)
+        assertEquals(Reason.NEXT_IN_WEEK, advise(null, settings = once).today.reason)
+
+        val advice = advise(HealthData(listOf(activity(2, 45, isRide = true))), settings = once)
+
+        assertEquals(Suggestion(WorkoutKind.ENDURANCE, Reason.WEEK_DONE), advice.today)
+    }
+
+    @Test
     fun `how the rider feels is left as it is`() {
         val health = HealthData(listOf(activity(0, 120)), lastNightSleep = 3.hours)
 

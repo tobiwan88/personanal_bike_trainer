@@ -17,9 +17,11 @@ import java.time.ZoneOffset
 import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,7 +36,7 @@ private val NOW = at(20, 14)
 private class FakeRecords(
     var records: List<Record> = emptyList(),
     var granted: Set<String> = HealthConnect.PERMISSIONS,
-    var failure: Exception? = null,
+    var failure: Throwable? = null,
 ) : HealthRecords {
     val read = mutableListOf<KClass<*>>()
 
@@ -114,6 +116,12 @@ class HealthReaderTest {
     }
 
     @Test
+    fun `a night slept past noon counts`() = runTest {
+        assertEquals(8.hours, read(sleep(at(20, 5), at(20, 13))).lastNightSleep)
+        assertNull(read(sleep(at(20, 12), at(20, 15))).lastNightSleep)
+    }
+
+    @Test
     fun `only what is allowed is read`() = runTest {
         records.granted = setOf(HealthAccess.SLEEP.permission)
 
@@ -124,10 +132,24 @@ class HealthReaderTest {
 
     @Test
     fun `access taken back or a failing Health Connect only leaves the data out`() = runTest {
-        listOf(SecurityException(), IOException(), IllegalStateException()).forEach {
+        listOf(
+            SecurityException(),
+            IOException(),
+            IllegalStateException(),
+            // A zero-length session another app wrote.
+            IllegalArgumentException(),
+            UnsupportedOperationException(),
+        ).forEach {
             records.failure = it
             assertEquals(HealthData(), read())
         }
+    }
+
+    @Test
+    fun `a cancelled read stays cancelled`() = runTest {
+        records.failure = CancellationException()
+
+        assertFailsWith<CancellationException> { read() }
     }
 
     private fun healthConnect(availability: HealthAvailability = HealthAvailability.AVAILABLE, onContact: () -> Unit = {}) =

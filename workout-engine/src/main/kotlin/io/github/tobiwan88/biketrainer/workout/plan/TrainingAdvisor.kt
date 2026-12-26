@@ -76,13 +76,12 @@ object TrainingAdvisor {
 
         val own = suggest(settings, rides, condition, today, ownWeek)
         // Health Connect never speaks over how the rider feels, and never makes today harder.
-        val hints = if (health == null || condition == Condition.ILL || condition == Condition.TIRED) {
-            emptyList()
-        } else {
-            val hardRideDays = rides.filter { it.isHard }.map { it.day }
-            HealthRules.suggestions(health, hardRideDays, today) + suggest(settings, rides, condition, today, week)
-        }
-        val suggestion = (listOf(own) + hints).minBy { it.demand }
+        val hinting = health.takeUnless { condition == Condition.ILL || condition == Condition.TIRED }
+        val hints = hinting?.let { HealthRules.suggestions(it, rides.filter(PastRide::isHard).map { ride -> ride.day }, today) }
+            .orEmpty()
+        // First of equals wins: the week with the outside rides ticked off gives the reason that fits it.
+        val fromWeek = if (hinting == null) own else suggest(settings, rides, condition, today, week)
+        val suggestion = (listOf(fromWeek, own) + hints).minBy { it.demand }
         val workout = suggestion.kind?.let { kind ->
             val slot = week.firstOrNull { it.kind == kind && !it.isDone } ?: week.firstOrNull { it.kind == kind }
             slot?.workout ?: WorkoutCatalogue.pick(kind, minutes)

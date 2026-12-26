@@ -31,6 +31,24 @@ class HealthDataTest {
     }
 
     @Test
+    fun `an activity goes only if known time covers more than half of it`() {
+        val long = activity(0, 180, isRide = false)
+
+        assertEquals(listOf(long), kept(listOf(own(0, 60)), long))
+        assertEquals(emptyList(), kept(listOf(own(0, 60), own(100, 40)), long))
+        // Time known twice is counted once.
+        assertEquals(listOf(long), kept(listOf(own(0, 60), own(0, 60)), long))
+    }
+
+    @Test
+    fun `a long walk does not swallow a shorter run`() {
+        val walk = activity(0, 180, isRide = false).copy(isGentle = true)
+        val run = activity(30, 70, isRide = false)
+
+        assertEquals(listOf(run, walk), kept(emptyList(), walk, run))
+    }
+
+    @Test
     fun `activities after each other all count`() {
         assertEquals(2, kept(emptyList(), activity(0, 30), activity(30, 30)).size)
     }
