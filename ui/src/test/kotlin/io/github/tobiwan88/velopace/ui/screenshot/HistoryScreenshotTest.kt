@@ -1,5 +1,8 @@
 package io.github.tobiwan88.velopace.ui.screenshot
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import io.github.tobiwan88.velopace.domain.FtpChange
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.RideStats
@@ -19,11 +22,15 @@ import kotlin.time.Duration.Companion.seconds
 import org.robolectric.annotation.Config
 
 open class HistoryScreenshotTest : ScreenshotTest() {
-    @Test fun progress() = capture("progress") { ProgressScreen(progressContent) {} }
-
-    @Test fun progressYear() = capture("progress-year", tap = text(R.string.one_year)) { ProgressScreen(progressContent) {} }
-
-    @Test fun progressFtp() = capture("progress-ftp", tap = text(R.string.all_time), scrollTo = "215 W") { ProgressScreen(progressContent) {} }
+    @Test fun progressRanges() {
+        capture("progress") { ProgressScreen(progressContent) {} }
+        tap(R.string.one_year)
+        snapshot("progress-year")
+        tap(R.string.all_time)
+        compose.onNodeWithText("215 W").performScrollTo()
+        compose.onNodeWithText("215 W").assertIsDisplayed()
+        snapshot("progress-ftp")
+    }
 
     @Test
     @Config(qualifiers = SMALL_PHONE)

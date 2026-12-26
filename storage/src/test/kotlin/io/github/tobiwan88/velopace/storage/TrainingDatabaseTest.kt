@@ -87,26 +87,6 @@ class TrainingDatabaseTest {
     }
 
     @Test
-    fun `deleting a session deletes its samples`() = runBlocking {
-        val sessionId = database.sessions().insert(session())
-        database.sessions().insert(sample(sessionId))
-
-        database.sessions().delete(sessionId)
-
-        assertEquals(emptyList(), database.sessions().samples(sessionId))
-    }
-
-    @Test
-    fun `deleting a session deletes its events`() = runBlocking {
-        val sessionId = database.sessions().insert(session())
-        database.sessions().record(sessionId, RideEvent(RideEventType.PAUSED, recordedAtMs = 1_000))
-
-        database.sessions().delete(sessionId)
-
-        assertEquals(emptyList(), database.sessions().recordedEvents(sessionId))
-    }
-
-    @Test
     fun `events come back as they were recorded, in their order`() = runBlocking {
         val sessionId = database.sessions().insert(session())
         val events = listOf(
@@ -245,9 +225,10 @@ class TrainingDatabaseTest {
     }
 
     @Test
-    fun `finished rides get their stats once and lose them when deleted`() = runBlocking {
+    fun `deleting a finished ride removes its samples, events and computed stats`() = runBlocking {
         val sessionId = database.sessions().insert(session().copy(endedAtMs = 59_000))
         database.sessions().insert(List(60) { sample(sessionId).copy(recordedAtMs = it * 1000L, powerWatts = 250) })
+        database.sessions().record(sessionId, RideEvent(RideEventType.PAUSED, recordedAtMs = 1_000))
         database.sessions().insert(session())
 
         database.sessions().summarizeFinishedRides()
@@ -259,20 +240,25 @@ class TrainingDatabaseTest {
         assertEquals(59_000, database.sessions().observeRidingTimes().first().single().ridingMs)
         assertEquals(250, database.sessions().observeBestWatts().first()[1.minutes])
 
+        assertEquals(1, database.sessions().recordedEvents(sessionId).size)
         database.sessions().delete(sessionId)
 
+        assertEquals(emptyList(), database.sessions().samples(sessionId))
+        assertEquals(emptyList(), database.sessions().recordedEvents(sessionId))
         assertEquals(emptyList(), database.sessions().observeRidingTimes().first())
         assertEquals(emptyMap(), database.sessions().observeBestWatts().first())
     }
 
     @Test
-    fun `a simulated ride stays in the history but not in riding time or best efforts`() = runBlocking {
+    fun `a simulated ride stays in history but never counts towards progress or training`() = runBlocking {
         val sessionId = database.sessions().insert(session().copy(endedAtMs = 59_000, simulated = true))
         database.sessions().insert(List(60) { sample(sessionId).copy(recordedAtMs = it * 1000L, powerWatts = 400) })
 
         database.sessions().summarizeFinishedRides()
 
         assertEquals(sessionId, database.sessions().observeFinished().first().single().id)
+        assertEquals(emptyList(), database.sessions().observeRides(minimumMs = 0).first())
+        assertEquals(emptyList(), database.sessions().observeRecords(sinceMs = 0).first())
         assertEquals(emptyList(), database.sessions().observeRidingTimes().first())
         assertEquals(emptyMap(), database.sessions().observeBestWatts().first())
     }
@@ -407,17 +393,6 @@ class TrainingDatabaseTest {
             Adaptation(95, day, Comeback(day.plusDays(1), 90), mapOf(ProposalKind.HARDER to day.plusDays(2))),
             database.adaptation().observeAdaptation().first(),
         )
-    }
-
-    @Test
-    fun `rides on the simulated trainer are no training`() = runBlocking {
-        val simulated = database.sessions().insert(session().copy(endedAtMs = 599_000, simulated = true))
-        database.sessions().insert(List(600) { sample(simulated).copy(recordedAtMs = it * 1000L) })
-        database.sessions().summarizeFinishedRides()
-
-        assertEquals(emptyList(), database.sessions().observeRides(minimumMs = 0).first())
-        assertEquals(emptyList(), database.sessions().observeRecords(sinceMs = 0).first())
-        assertEquals(1, database.sessions().observeFinished().first().size)
     }
 
     @Test

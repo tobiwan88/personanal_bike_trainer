@@ -1,6 +1,7 @@
 package io.github.tobiwan88.velopace.ui.screenshot
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.onNodeWithText
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.PastRide
 import io.github.tobiwan88.velopace.domain.RiderSettings
@@ -24,15 +25,16 @@ open class TrainingPlanScreenshotTest : ScreenshotTest() {
         Plan(null, planStart, emptyList())
     }
 
-    @Test fun planRunning() = capture("plan-running") { Plan(startedPlan(5), planStart.plusDays(9)) }
-
-    @Test fun planRunningWeeks() = capture("plan-running-weeks", scrollTo = text(R.string.week_number, 5)) {
-        Plan(startedPlan(5), planStart.plusDays(9))
+    @Test fun planRunning() {
+        capture("plan-running") { Plan(startedPlan(5), planStart.plusDays(9)) }
+        tap(R.string.restart_plan)
+        compose.onNodeWithText(text(R.string.restart_plan_question)).assertExists()
+        snapshot("plan-restart")
     }
 
     @Test fun planFinished() = capture("plan-finished") { Plan(startedPlan(4), planStart.plusDays(29)) }
 
-    @Test fun planRestart() = capture("plan-restart", tap = text(R.string.restart_plan)) {
+    @Test fun planRunningWeeks() = capture("plan-running-weeks", scrollTo = text(R.string.week_number, 5)) {
         Plan(startedPlan(5), planStart.plusDays(9))
     }
 

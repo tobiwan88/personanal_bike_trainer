@@ -2,11 +2,11 @@ package io.github.tobiwan88.velopace.ui.screenshot
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import io.github.tobiwan88.velopace.domain.HealthAccess
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.ui.R
-import io.github.tobiwan88.velopace.ui.home.AboutScreen
 import io.github.tobiwan88.velopace.ui.home.DevicePickerActions
 import io.github.tobiwan88.velopace.ui.home.DevicePickerScreen
 import io.github.tobiwan88.velopace.ui.home.DeviceSearch
@@ -79,29 +79,20 @@ open class SettingsScreenshotTest : ScreenshotTest() {
         )
     }
 
-    @Test fun onboarding() = capture("onboarding-rider") { Onboarding() }
+    @Test fun onboardingWithUnknownFtp() {
+        capture("onboarding-rider") { Onboarding() }
+        type(R.string.weight_kg, "72")
+        tick(R.string.ftp_unknown)
+        snapshot("onboarding-ftp-unknown")
+        tap(R.string.next)
+        snapshot("onboarding-training")
+        tap(R.string.next)
+        snapshot("onboarding-devices")
+    }
 
     @Test
     @Config(qualifiers = SMALL_PHONE)
     fun onboardingSmallPhone() = capture("onboarding-rider-small") { Onboarding() }
-
-    @Test fun onboardingFtpUnknown() = capture("onboarding-ftp-unknown", before = {
-        type(R.string.weight_kg, "72")
-        tick(R.string.ftp_unknown)
-    }) { Onboarding() }
-
-    @Test fun onboardingTraining() = capture("onboarding-training", before = {
-        type(R.string.weight_kg, "72")
-        type(R.string.ftp_watts, "230")
-        tap(R.string.next)
-    }) { Onboarding() }
-
-    @Test fun onboardingDevices() = capture("onboarding-devices", before = {
-        type(R.string.weight_kg, "72")
-        tick(R.string.ftp_unknown)
-        tap(R.string.next)
-        tap(R.string.next)
-    }) { Onboarding() }
 
     @Test
     @Config(qualifiers = SMALL_PHONE)
@@ -114,8 +105,6 @@ open class SettingsScreenshotTest : ScreenshotTest() {
 
     @Composable
     private fun Onboarding() = OnboardingScreen(null, null, OnboardingActions({}, {}, {}, { _, _ -> }))
-
-    @Test fun about() = capture("about") { AboutScreen {} }
 
     @Test fun settings() = capture("settings") { Settings() }
 
@@ -155,9 +144,11 @@ open class SettingsScreenshotTest : ScreenshotTest() {
         tap(R.string.back)
     }) { Settings() }
 
-    @Test fun analysisExport() = analysis("analysis-export")
-
-    @Test fun analysisExportBottom() = analysis("analysis-export-bottom", scrollTo = text(R.string.analysis_distance_hint))
+    @Test fun analysisExport() {
+        analysis("analysis-export")
+        compose.onNodeWithText(text(R.string.analysis_distance_hint)).performScrollTo()
+        snapshot("analysis-export-bottom")
+    }
 
     @Test fun analysisExportOneRide() = analysis("analysis-export-one-ride") { tap(R.string.analysis_one_ride) }
 

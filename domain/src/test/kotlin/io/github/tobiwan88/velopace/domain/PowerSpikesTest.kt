@@ -28,11 +28,6 @@ class PowerSpikesTest {
     }
 
     @Test
-    fun `no power reads as none`() {
-        assertEquals(listOf(0, 0, 0), samples(listOf(null, null, null)).powerWithoutSpikes().toList())
-    }
-
-    @Test
     fun `a spike moves neither a best effort nor an FTP test`() {
         val power = MutableList(600) { 200 }
         power[300] = 3000
@@ -46,7 +41,9 @@ class PowerSpikesTest {
 
     @Test
     fun `a ride without power has no best efforts`() {
-        val stats = RideStats.of(samples(List(1800) { null }), ftpWatts = 200)
+        val ride = samples(List(60) { null })
+        assertEquals(List(60) { 0 }, ride.powerWithoutSpikes().toList())
+        val stats = RideStats.of(ride, ftpWatts = 200)
 
         assertEquals(emptyMap(), stats.bestWatts)
     }

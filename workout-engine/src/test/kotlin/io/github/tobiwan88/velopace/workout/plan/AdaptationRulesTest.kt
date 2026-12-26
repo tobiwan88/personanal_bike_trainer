@@ -286,10 +286,12 @@ class AdaptationRulesTest {
     }
 
     @Test
-    fun `nothing goes up when ill, tired, not cleared or coming back`() {
+    fun `increases wait for clearance, recovery and a full week after illness`() {
         val tests = listOf(arrayOf(strong), arrayOf(easy(1), easy(3), easy(5)))
         tests.forEach { rides ->
             assertNull(propose(*rides, condition = Condition.ILL))
+            assertNull(propose(*rides, lastIll = day(6)))
+            assertEquals(propose(*rides), propose(*rides, lastIll = day(7)))
             assertNull(propose(*rides, condition = Condition.TIRED))
             assertNull(propose(*rides, settings = settings.copy(needsMedicalClearance = true)))
             assertNull(propose(*rides, adaptation = Adaptation(comeback = Comeback(day(2), 95))))
@@ -311,9 +313,10 @@ class AdaptationRulesTest {
     }
 
     @Test
-    fun `easing is still proposed when tired or not cleared`() {
+    fun `easing is still proposed when tired, recently ill or not cleared`() {
         val struggles = arrayOf(struggled(1), struggled(3))
 
+        assertIs<Proposal.Intensity>(propose(*struggles, lastIll = day(2)))
         assertIs<Proposal.Intensity>(propose(*struggles, condition = Condition.TIRED))
         assertIs<Proposal.Intensity>(propose(*struggles, settings = settings.copy(needsMedicalClearance = true)))
         assertNull(propose(*struggles, condition = Condition.ILL))
@@ -428,15 +431,5 @@ class AdaptationRulesTest {
     @Test
     fun `harder needs the last three hard workouts, not just three easy ones at full intensity`() {
         assertNull(propose(easy(1), easy(3), easy(5, start = 95), easy(7)))
-    }
-
-    @Test
-    fun `nothing goes up within a week of being ill`() {
-        val tests = listOf(arrayOf(strong), arrayOf(easy(1), easy(3), easy(5)))
-        tests.forEach { rides ->
-            assertNull(propose(*rides, lastIll = day(6)))
-            assertEquals(propose(*rides), propose(*rides, lastIll = day(7)))
-        }
-        assertIs<Proposal.Intensity>(propose(struggled(1), struggled(3), lastIll = day(2)))
     }
 }

@@ -9,12 +9,8 @@ class MaxHeartRateTest {
     private val rider = RiderSettings(ftpWatts = 250, weightKg = 75.0)
 
     @Test
-    fun `without age or maximum there is no reference`() {
+    fun `the reference uses a known maximum before age and stays unknown without either`() {
         assertNull(rider.maxHeartRate(2027))
-    }
-
-    @Test
-    fun `the maximum is estimated from the age unless the rider knows it`() {
         assertEquals(180, rider.copy(birthYear = 1987).maxHeartRate(2027))
         assertEquals(195, rider.copy(birthYear = 1987, maxHeartRateBpm = 195).maxHeartRate(2027))
     }

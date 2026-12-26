@@ -23,7 +23,7 @@ class TranslationTest {
     private val resources = RuntimeEnvironment.getApplication().resources
 
     @Test
-    fun `every built-in title reads German`() {
+    fun `only built-in titles are translated into German`() {
         val tests = FtpTest.entries.map { WorkoutCatalogue.ftpTest(it).name }
         val titles = WorkoutCatalogue.workouts.map { it.workout.name } + tests + FreeRide.TITLE
         val unchanged = titles.filter { resources.workoutTitle(it) == it }
@@ -32,10 +32,6 @@ class TranslationTest {
         assertEquals("Grundlage 45", resources.workoutTitle("Endurance 45"))
         assertEquals("30/15 × 2 Sätze", resources.workoutTitle("30/15 × 2 sets"))
         assertEquals("Sweetspot 2 × 20", resources.workoutTitle("Sweet spot 2 × 20"))
-    }
-
-    @Test
-    fun `the rider's own titles stay as typed`() {
         assertEquals("Endurance around the lake", resources.workoutTitle("Endurance around the lake"))
     }
 

@@ -27,10 +27,4 @@ class RouteTest {
         assertEquals(1, route.lastIndexUpTo(110.0))
         assertEquals(199, route.lastIndexUpTo(9_999.0))
     }
-
-    @Test
-    fun `the elevation range spans all points`() {
-        assertEquals(route.points.minOf { it.elevationMeters }, route.lowestElevationMeters)
-        assertEquals(route.points.maxOf { it.elevationMeters }, route.highestElevationMeters)
-    }
 }

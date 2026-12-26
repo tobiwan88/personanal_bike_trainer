@@ -146,6 +146,10 @@ abstract class ScreenshotTest {
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
         }
         scrollTo?.let { compose.onNodeWithText(it).performScrollTo() }
+        snapshot(name, dialog)
+    }
+
+    protected fun snapshot(name: String, dialog: Boolean = false) {
         if (java.lang.Boolean.getBoolean("velopace.skipPictures")) {
             compose.waitForIdle()
             inspect()
