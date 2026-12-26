@@ -13,6 +13,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -166,6 +167,32 @@ class FtmsTrainerTest {
 
         assertEquals(true, trainer.connections > 1)
         assertEquals(emptyList(), trainer.requests.filter { it.first() == SIMULATION })
+    }
+
+    @Test
+    fun `a request left unanswered releases the load while the link is still up`() = runTest {
+        connect()
+        apply(TrainerLoad.TargetPower(200))
+        trainer.isSilent = { it == power(220) }
+
+        apply(TrainerLoad.TargetPower(220))
+        advanceTimeBy(3.seconds)
+
+        assertEquals(TrainerLink.LOST, ride.link.value)
+        assertEquals(1, trainer.connections)
+        assertEquals(FLAT_ROAD, trainer.requests.last())
+    }
+
+    @Test
+    fun `stopping while a request is in flight that is never answered releases`() = runTest {
+        val connection = connect()
+        apply(TrainerLoad.TargetPower(200))
+        trainer.isSilent = { it == power(220) }
+        apply(TrainerLoad.TargetPower(220))
+
+        connection.cancelAndJoin()
+
+        assertEquals(FLAT_ROAD, trainer.requests.last())
     }
 
     @Test
@@ -374,6 +401,7 @@ private class ScriptedTrainer : FtmsTransport {
     var readDuration = Duration.ZERO
     var failsReads = false
     var isBroken = false
+    var isSilent: (List<Int>) -> Boolean = { false }
     private val refusals = mutableMapOf<Int, Pair<Int, (List<Int>) -> Boolean>>()
 
     fun refuse(opcode: Int, result: Int, only: (List<Int>) -> Boolean = { true }) {
@@ -406,6 +434,7 @@ private class ScriptedTrainer : FtmsTransport {
         override suspend fun requestControlPoint(request: ByteArray): ByteArray {
             val bytes = request.map { it.toInt() and 0xFF }
             requests += bytes
+            if (isSilent(bytes)) awaitCancellation()
             if (garbled) return byteArrayOf(0x80.toByte())
             val refusal = refusals[bytes.first()]?.takeIf { (_, applies) -> applies(bytes) }
             return byteArrayOf(0x80.toByte(), request[0], (refusal?.first ?: 0x01).toByte())

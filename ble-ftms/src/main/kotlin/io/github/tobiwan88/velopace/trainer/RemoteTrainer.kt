@@ -62,9 +62,15 @@ class RemoteTrainer(
                         publishCapabilities(session)
                         requestedLoad.value = TrainerLoad.Free
                         retryDelay = null
-                        exchangeUntilLost(session)
+                        try {
+                            exchangeUntilLost(session)
+                        } catch (loss: IOException) {
+                            // The link may well be up, and the ride may end before the next connection releases.
+                            withContext(NonCancellable) { releaseBeforeDisconnect(session) }
+                            throw loss
+                        }
                     } catch (failure: Throwable) {
-                        // A loss is retried, and the next connection releases first thing. Anything else ends here.
+                        // An IOException is retried: the exchange has released already, and without control there is no load.
                         if (failure !is IOException) withContext(NonCancellable) { releaseBeforeDisconnect(session) }
                         throw failure
                     }

@@ -210,10 +210,12 @@ class FecTrainerTest {
 
         tacx.commandStatus = 2
         apply(TrainerLoad.Free)
-        advanceTimeBy(600.milliseconds)
+        advanceTimeBy(1500.milliseconds)
 
         val release = FecPages.trackResistance(0.0)
-        assertPages(listOf(release, release, FecPages.basicResistanceOff()), tacx.commands)
+        val attempt = listOf(release, release, FecPages.basicResistanceOff())
+        // Tried once more before the connection is given up.
+        assertPages(attempt + attempt, tacx.commands)
         assertEquals(TrainerLink.LOST, trainer.link.value)
     }
 
