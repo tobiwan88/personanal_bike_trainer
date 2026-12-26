@@ -5,6 +5,7 @@ import io.github.tobiwan88.velopace.domain.Adaptation
 import io.github.tobiwan88.velopace.domain.Comeback
 import io.github.tobiwan88.velopace.domain.Condition
 import io.github.tobiwan88.velopace.domain.FtpChange
+import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.ProposalKind
 import io.github.tobiwan88.velopace.domain.RideEvent
 import io.github.tobiwan88.velopace.domain.RideEventType
@@ -262,6 +263,31 @@ class TrainingDatabaseTest {
 
         assertEquals(emptyList(), database.sessions().observeRidingTimes().first())
         assertEquals(emptyMap(), database.sessions().observeBestWatts().first())
+    }
+
+    @Test
+    fun `a simulated ride stays in the history but not in riding time or best efforts`() = runBlocking {
+        val sessionId = database.sessions().insert(session().copy(endedAtMs = 59_000, simulated = true))
+        database.sessions().insert(List(60) { sample(sessionId).copy(recordedAtMs = it * 1000L, powerWatts = 400) })
+
+        database.sessions().summarizeFinishedRides()
+
+        assertEquals(sessionId, database.sessions().observeFinished().first().single().id)
+        assertEquals(emptyList(), database.sessions().observeRidingTimes().first())
+        assertEquals(emptyMap(), database.sessions().observeBestWatts().first())
+    }
+
+    @Test
+    fun `an FTP test counts as one for proposals only once it was completed`() = runBlocking {
+        val sessionId = database.sessions().insert(session().copy(endedAtMs = 59_000, ftpTest = "RAMP"))
+        database.sessions().summarizeFinishedRides()
+        suspend fun test() = database.sessions().observeRecords(sinceMs = 0).first().single().ftpTest
+
+        assertNull(test())
+
+        database.sessions().completeFtpTest(sessionId)
+
+        assertEquals(FtpTest.RAMP, test())
     }
 
     @Test

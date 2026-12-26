@@ -29,9 +29,14 @@ class FtpEstimateTest {
             ftpWatts = 200,
             weightKg = 75.0,
             ftpTest = FtpTest.RAMP.name,
+            ftpTestCompleted = true,
             simulated = simulated,
         )
         val samples = List(600) { RideSample(start + it * 1000L, powerWatts = 200) }
+        return opened(session, samples)
+    }
+
+    private fun opened(session: SessionEntity, samples: List<RideSample>): HomeDestination.Session {
         val id = runBlocking { app.database.sessions().addUnlessPresent(session, samples).sessionId }
         val viewModel = HomeViewModel(app)
         viewModel.openSession(id)
@@ -41,6 +46,22 @@ class FtpEstimateTest {
             Thread.sleep(10)
         }
         return viewModel.destination.value as HomeDestination.Session
+    }
+
+    @Test
+    fun `a 20 minute test stopped half way through its effort offers no new FTP`() {
+        val start = 1_700_200_000_000
+        val session = SessionEntity(
+            title = "FTP 20 minute test",
+            startedAtMs = start,
+            endedAtMs = start + 2_400_000,
+            ftpWatts = 250,
+            weightKg = 75.0,
+            ftpTest = FtpTest.TWENTY_MINUTES.name,
+        )
+        val samples = List(2400) { RideSample(start + it * 1000L, powerWatts = if (it < 1800) 130 else 260) }
+
+        assertNull(opened(session, samples).estimatedFtpWatts)
     }
 
     @Test

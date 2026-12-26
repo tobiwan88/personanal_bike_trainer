@@ -31,6 +31,8 @@ data class SessionEntity(
     val effort: Int? = null,
     /** Name of the FTP test this ride was. */
     @ColumnInfo("ftp_test") val ftpTest: String? = null,
+    /** Its effort was ridden as the estimate needs it. */
+    @ColumnInfo("ftp_test_completed", defaultValue = "0") val ftpTestCompleted: Boolean = false,
     /** Read from a file, not recorded by this app. */
     @ColumnInfo(defaultValue = "0") val imported: Boolean = false,
     /** Ridden on the simulated trainer, so it is no training. */

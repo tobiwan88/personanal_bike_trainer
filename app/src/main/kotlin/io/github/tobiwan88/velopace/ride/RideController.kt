@@ -121,7 +121,7 @@ class RideController(
             } finally {
                 withContext(NonCancellable) {
                     sessions.closeOpenSessions()
-                    if (session.ftpTest == null) saveOutcome(activeRide.ride, sessionId)
+                    saveResult(activeRide.ride, sessionId)
                 }
                 mutableFinishedSessions.tryEmit(sessionId)
                 mutableActive.value = null
@@ -131,9 +131,15 @@ class RideController(
 
     fun stop() = rideJob.cancel()
 
-    private suspend fun saveOutcome(ride: Ride, sessionId: Long) {
-        val outcome = (ride as? WorkoutRide)?.state?.value?.outcome ?: return
-        if (outcome.hardPlanned.isPositive()) sessions.saveOutcome(outcome.toEntity(sessionId))
+    /** Of an FTP test whether it was completed, of any other workout how its hard parts went. */
+    private suspend fun saveResult(ride: Ride, sessionId: Long) {
+        val state = (ride as? WorkoutRide)?.state?.value ?: return
+        val testEffort = state.testEffort
+        if (testEffort != null) {
+            if (testEffort.isCompleted) sessions.completeFtpTest(sessionId)
+        } else if (state.outcome.hardPlanned.isPositive() && state.outcome.isMeasured) {
+            sessions.saveOutcome(state.outcome.toEntity(sessionId))
+        }
     }
 
     private suspend fun rideAndRecord(activeRide: ActiveRide, sessionId: Long) = coroutineScope {

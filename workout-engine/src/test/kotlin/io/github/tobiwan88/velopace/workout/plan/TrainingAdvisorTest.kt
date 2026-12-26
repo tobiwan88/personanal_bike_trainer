@@ -99,11 +99,10 @@ class TrainingAdvisorTest {
     }
 
     @Test
-    fun `ftp estimate takes the best window and ignores short rides`() {
+    fun `ftp estimate takes the best window`() {
         fun samples(seconds: Int, watts: Int) = List(seconds) { RideSample(it * 1000L, powerWatts = watts) }
 
         assertEquals(225, FtpTest.RAMP.estimateWatts(samples(420, 150) + samples(60, 300)))
-        assertNull(FtpTest.RAMP.estimateWatts(samples(400, 300)))
         assertEquals(190, FtpTest.TWENTY_MINUTES.estimateWatts(samples(1500, 120) + samples(1200, 200)))
     }
 }

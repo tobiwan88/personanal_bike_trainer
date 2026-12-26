@@ -261,11 +261,6 @@ class AdaptationRulesTest {
     }
 
     @Test
-    fun `an abandoned test lowers nothing`() {
-        assertNull(propose(ride(2, 1.minutes to 160, ridingTime = 6.minutes, ftpTest = FtpTest.RAMP)))
-    }
-
-    @Test
     fun `only rides after the last FTP change count, unless the FTP was never changed`() {
         val changed = listOf(FtpChange(day(100), 180), FtpChange(day(3), 200))
 

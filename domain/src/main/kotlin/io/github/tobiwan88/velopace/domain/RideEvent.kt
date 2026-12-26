@@ -16,6 +16,7 @@ enum class RideEventType {
     INTENSITY_CHANGED,
     TARGET_POWER_UNAVAILABLE,
     ROAD_GRADE_UNAVAILABLE,
+    /** No longer recorded. Kept so that rides stored with it can still be read. */
     ROAD_GRADE_AVAILABLE,
     NOT_ENDED_CLEANLY,
     ;

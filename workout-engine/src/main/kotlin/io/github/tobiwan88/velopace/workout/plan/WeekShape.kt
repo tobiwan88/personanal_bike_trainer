@@ -38,17 +38,17 @@ internal object WeekShape {
 
     /**
      * A ride ticks off the slot of the workout it was. Of the other rides, a hard one ticks off a hard
-     * slot, any other one an easy slot.
+     * slot, any other one an easy slot. A workout that missed its hard work ticks off no hard slot.
      */
     fun tick(planned: List<CatalogueWorkout>, ridden: List<PastRide>): List<PlanSlot> {
         val others = ridden.toMutableList()
         val asPlanned = planned.map { slot ->
-            val ride = others.indexOfFirst { it.title == slot.workout.name }
+            val ride = others.indexOfFirst { it.title == slot.workout.name && !it.missedHardWork }
             if (ride >= 0) others.removeAt(ride)
             ride >= 0
         }
-        var hardRidden = others.count { it.isHard }
-        var easyRidden = others.size - hardRidden
+        var hardRidden = others.count { it.isHard && !it.missedHardWork }
+        var easyRidden = others.count { !it.isHard }
         return planned.mapIndexed { index, it ->
             val isDone = asPlanned[index] || if (it.kind.isHard) hardRidden-- > 0 else easyRidden-- > 0
             PlanSlot(it.kind, it.workout, isDone)

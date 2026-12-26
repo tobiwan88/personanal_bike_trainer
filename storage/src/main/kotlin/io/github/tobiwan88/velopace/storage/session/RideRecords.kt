@@ -23,7 +23,7 @@ fun SessionDao.observeRecords(sinceMs: Long): Flow<List<RideRecord>> =
                 ridingTime = ride.ridingMs.milliseconds,
                 bestWatts = bestWatts[ride.id].orEmpty().associate { it.seconds.seconds to it.watts },
                 effort = ride.effort,
-                ftpTest = ride.ftpTest?.let(FtpTest::valueOf),
+                ftpTest = ride.ftpTest?.takeIf { ride.ftpTestCompleted }?.let(FtpTest::valueOf),
                 isImported = ride.imported,
                 outcome = ride.outcome(),
             )

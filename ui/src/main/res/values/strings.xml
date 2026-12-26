@@ -359,7 +359,8 @@
         <item quantity="one">No ride for %1$d day. Workout targets would start at %2$d %%, then rise by 5 %% each week from your first ride back.</item>
         <item quantity="other">No ride for %1$d days. Workout targets would start at %2$d %%, then rise by 5 %% each week from your first ride back.</item>
     </plurals>
-    <string name="ease_back_note">A rule of thumb. If you rode elsewhere, import those rides.</string>
+    <string name="ease_back_note">A rule of thumb.</string>
+    <string name="ease_back_import">Rode outdoors? Import those rides</string>
     <string name="easier_title">Make workouts easier?</string>
     <string name="easier_why">Your recent hard workouts include these struggles:</string>
     <string name="harder_title">Make workouts harder?</string>

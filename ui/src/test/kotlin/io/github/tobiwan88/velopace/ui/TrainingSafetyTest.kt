@@ -147,6 +147,22 @@ class TrainingSafetyTest {
     }
 
     @Test
+    @Config(qualifiers = "w412dp-h892dp")
+    fun `a comeback proposal leads to the import for rides made outdoors`() {
+        var imports = 0
+        val advice = TrainingAdvisor.advise(settings, emptyList(), null, start)
+        val actions = HomeActions(
+            {}, {}, {}, importFile = { imports++ }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+        )
+        val content = HomeContent(today = Today(null, advice, null, proposal = Proposal.EaseBackIn(30, 90)))
+        compose.setContent { VeloPaceTheme { HomeScreen(content, actions) } }
+
+        compose.onNodeWithText("Rode outdoors? Import those rides").performScrollTo().performClick()
+
+        assertEquals(1, imports)
+    }
+
+    @Test
     fun `the workout list hides FTP tests without medical clearance`() {
         var content by mutableStateOf(HomeContent(ftpTests = ftpTests))
         compose.setContent { VeloPaceTheme { WorkoutListScreen(content, WorkoutListActions({}, {}, {}, { _, _ -> }, {})) } }

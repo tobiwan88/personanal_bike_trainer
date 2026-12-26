@@ -52,12 +52,10 @@ class PowerSpikesTest {
     }
 
     @Test
-    fun `a test estimate from kept best efforts needs a long enough ride`() {
-        val bests = mapOf(1.minutes to 300, 20.minutes to 200)
-
-        assertEquals(225, FtpTest.RAMP.estimateWatts(bests, 12.minutes))
-        assertEquals(190, FtpTest.TWENTY_MINUTES.estimateWatts(bests, 55.minutes))
-        assertNull(FtpTest.TWENTY_MINUTES.estimateWatts(bests, 25.minutes))
-        assertNull(FtpTest.RAMP.estimateWatts(emptyMap(), 25.minutes))
+    fun `a test estimate needs an effort as long as its window and a plausible FTP`() {
+        assertEquals(225, FtpTest.RAMP.estimateWatts(mapOf(1.minutes to 300)))
+        assertEquals(190, FtpTest.TWENTY_MINUTES.estimateWatts(mapOf(20.minutes to 200)))
+        assertNull(FtpTest.TWENTY_MINUTES.estimateWatts(mapOf(1.minutes to 300)))
+        assertNull(FtpTest.RAMP.estimateWatts(mapOf(1.minutes to 40)))
     }
 }

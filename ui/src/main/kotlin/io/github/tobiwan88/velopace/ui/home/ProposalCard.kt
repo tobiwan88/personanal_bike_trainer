@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,7 +33,13 @@ import java.time.format.FormatStyle
 
 /** A change the rider can take or leave, with what it is based on. */
 @Composable
-internal fun ProposalCard(proposal: Proposal, intensityPercent: Int, accept: () -> Unit, decline: () -> Unit) {
+internal fun ProposalCard(
+    proposal: Proposal,
+    intensityPercent: Int,
+    accept: () -> Unit,
+    decline: () -> Unit,
+    importRides: () -> Unit,
+) {
     Column(
         Modifier
             .padding(vertical = 4.dp)
@@ -48,6 +55,7 @@ internal fun ProposalCard(proposal: Proposal, intensityPercent: Int, accept: () 
                 val days = proposal.daysWithoutRide
                 Body(pluralStringResource(R.plurals.ease_back_why, days, days, proposal.percent))
                 Quiet(stringResource(R.string.ease_back_note))
+                TextButton(importRides) { Text(stringResource(R.string.ease_back_import)) }
             }
             is Proposal.Intensity -> IntensityReason(proposal)
             is Proposal.Ftp -> {

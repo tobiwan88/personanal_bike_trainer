@@ -17,6 +17,8 @@ data class PastRide(
     val effort: Int? = null,
     val title: String = "",
     val isFtpTest: Boolean = false,
+    /** A workout of which too much of the hard part was left out. */
+    val missedHardWork: Boolean = false,
 ) {
     /** Measured power alone, which is what moves a plan up. */
     val hasHardPower: Boolean get() = hardSeconds >= HARD_SECONDS
@@ -38,27 +40,18 @@ data class PastRide(
 }
 
 /** [share] of the best average power over [window] estimates the FTP. */
-enum class FtpTest(val window: Duration, val share: Double, private val shortestRide: Duration) {
-    RAMP(1.minutes, 0.75, 8.minutes),
-    TWENTY_MINUTES(20.minutes, 0.95, 40.minutes),
+enum class FtpTest(val window: Duration, val share: Double) {
+    RAMP(1.minutes, 0.75),
+    TWENTY_MINUTES(20.minutes, 0.95),
     ;
 
-    /** Null if the ride ended too early to say anything. Expects one sample per second of riding. */
-    fun estimateWatts(samples: List<RideSample>): Int? {
-        if (samples.size < shortestRide.inWholeSeconds) return null
-        val best = samples.powerWithoutSpikes()
-            .asList()
-            .windowed(window.inWholeSeconds.toInt()) { it.average() }
-            .max()
-        return ftpFrom(best)
-    }
+    /**
+     * Only says something about a test whose effort was completed, which the ride alone can tell.
+     * Expects one sample per second of riding.
+     */
+    fun estimateWatts(samples: List<RideSample>): Int? = estimateWatts(RideStats.bestWatts(samples))
 
     /** The same from the best efforts kept of a ride. */
-    fun estimateWatts(bestWatts: Map<Duration, Int>, ridingTime: Duration): Int? {
-        if (ridingTime < shortestRide) return null
-        return bestWatts[window]?.let { ftpFrom(it.toDouble()) }
-    }
-
-    private fun ftpFrom(bestWatts: Double) =
-        (bestWatts * share).roundToInt().takeIf { it in RiderSettings.FTP_RANGE_WATTS }
+    fun estimateWatts(bestWatts: Map<Duration, Int>): Int? =
+        bestWatts[window]?.let { (it * share).roundToInt() }?.takeIf { it in RiderSettings.FTP_RANGE_WATTS }
 }

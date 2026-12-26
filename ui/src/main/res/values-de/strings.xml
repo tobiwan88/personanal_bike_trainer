@@ -329,7 +329,8 @@
         <item quantity="one">%1$d Tag ohne Fahrt. Die Workout-Ziele würden bei %2$d %% starten und ab deiner ersten Fahrt jede Woche um 5 %% steigen.</item>
         <item quantity="other">%1$d Tage ohne Fahrt. Die Workout-Ziele würden bei %2$d %% starten und ab deiner ersten Fahrt jede Woche um 5 %% steigen.</item>
     </plurals>
-    <string name="ease_back_note">Eine Faustregel. Bist du woanders gefahren, importiere diese Fahrten.</string>
+    <string name="ease_back_note">Eine Faustregel.</string>
+    <string name="ease_back_import">Draußen gefahren? Importiere diese Fahrten</string>
     <string name="easier_title">Workouts leichter machen?</string>
     <string name="easier_why">Bei diesen harten Workouts lief es zuletzt schwer:</string>
     <string name="harder_title">Workouts härter machen?</string>

@@ -69,6 +69,7 @@ import io.github.tobiwan88.velopace.storage.workout.WorkoutStepEntity
         AutoMigration(from = 11, to = 12),
         AutoMigration(from = 12, to = 13),
         AutoMigration(from = 13, to = 14),
+        AutoMigration(from = 14, to = 15),
     ],
 )
 abstract class TrainingDatabase : RoomDatabase() {
@@ -81,7 +82,7 @@ abstract class TrainingDatabase : RoomDatabase() {
     abstract fun adaptation(): AdaptationDao
 
     companion object {
-        const val SCHEMA_VERSION = 14
+        const val SCHEMA_VERSION = 15
         private const val FILE_NAME = "training.db"
 
         fun open(context: Context): TrainingDatabase {

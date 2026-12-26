@@ -8,6 +8,10 @@ data class RideRow(
     val effort: Int?,
     @ColumnInfo("ftp_test") val ftpTest: String?,
     @ColumnInfo("hard_seconds") val hardSeconds: Int,
+    /** Null for anything but a workout, as are the two below. */
+    @ColumnInfo("hard_planned_ms") val hardPlannedMs: Long?,
+    @ColumnInfo("hard_ridden_ms") val hardRiddenMs: Long?,
+    @ColumnInfo("hard_erg_off_ms") val hardErgOffMs: Long?,
 )
 
 class HistoryRow(
@@ -35,6 +39,7 @@ data class RecordRow(
     @ColumnInfo("started_at_ms") val startedAtMs: Long,
     val effort: Int?,
     @ColumnInfo("ftp_test") val ftpTest: String?,
+    @ColumnInfo("ftp_test_completed") val ftpTestCompleted: Boolean,
     val imported: Boolean,
     @ColumnInfo("riding_ms") val ridingMs: Long,
     @ColumnInfo("start_intensity_percent") val startIntensityPercent: Int?,

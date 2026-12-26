@@ -45,7 +45,8 @@ import org.json.JSONObject
  * - `ftpWatts`: the rider's FTP when the ride was recorded or imported
  * - `keyFigures`: average, weighted and maximum power, work, training load, average cadence, and with heart
  *   rate its average and maximum
- * - `workoutOutcome`: how the hard parts of a workout went, or null
+ * - `workoutOutcome`: how the hard parts of a workout went, or null. Its ridden time is with the target held
+ *   by ERG or, on a trainer that cannot, met by the rider
  * - `effort`: the rider's rating from 1 to 10, or null
  * - `ftpTest`: `ramp`, `twenty_minutes` or null
  * - `imported`, `simulated`: read from a file, or ridden on the simulated trainer
@@ -96,7 +97,7 @@ suspend fun exportAnalysis(
     }
 }
 
-private const val SCHEMA_VERSION = 2
+private const val SCHEMA_VERSION = 3
 
 private suspend fun SessionDao.chosen(selection: AnalysisSelection): List<SessionEntity> {
     val today = LocalDate.now()

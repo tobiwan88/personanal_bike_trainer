@@ -7,8 +7,11 @@ import io.github.tobiwan88.velopace.domain.Condition
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.RiderSettings
+import io.github.tobiwan88.velopace.domain.WorkoutOutcome
 import io.github.tobiwan88.velopace.storage.adaptation.saveAdaptation
 import io.github.tobiwan88.velopace.storage.session.SessionEntity
+import io.github.tobiwan88.velopace.storage.session.summarizeFinishedRides
+import io.github.tobiwan88.velopace.storage.session.toEntity
 import io.github.tobiwan88.velopace.storage.settings.CheckInEntity
 import io.github.tobiwan88.velopace.storage.settings.saveSettings
 import io.github.tobiwan88.velopace.workout.plan.Reason
@@ -18,9 +21,12 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.produceIn
@@ -41,16 +47,26 @@ class TrainingStateTest {
     @AfterTest
     fun close() = database.close()
 
-    private suspend fun ride(day: LocalDate) {
+    /** [ridingSeconds] of the 30 minutes on the bike were pedalled. */
+    private suspend fun ride(
+        day: LocalDate,
+        title: String = "Ride",
+        ridingSeconds: Int = 1800,
+        outcome: WorkoutOutcome? = null,
+    ) {
         val start = day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val session = SessionEntity(
-            title = "Ride",
+            title = title,
             startedAtMs = start,
             endedAtMs = start + 1_800_000,
             ftpWatts = 200,
             weightKg = 75.0,
         )
-        database.sessions().addUnlessPresent(session, listOf(RideSample(start, powerWatts = 100)))
+        val seconds = (0 until ridingSeconds) + 1800
+        val samples = seconds.map { RideSample(start + it * 1000L, powerWatts = 100) }
+        val id = database.sessions().addUnlessPresent(session, samples).sessionId
+        outcome?.let { database.sessions().saveOutcome(it.toEntity(id)) }
+        database.sessions().summarizeFinishedRides()
     }
 
     private suspend fun ReceiveChannel<TrainingState>.of(day: LocalDate): TrainingState = withTimeout(10_000) {
@@ -84,6 +100,37 @@ class TrainingStateTest {
         assertEquals(WorkoutIntensity(today = 95, chosen = 100, comeback = 95), after.intensity)
         assertEquals(95, after.today.intensityPercent)
         states.cancel()
+    }
+
+    private suspend fun firstState(day: LocalDate): TrainingState = coroutineScope {
+        val states = database.observeTraining(flowOf(day), flowOf(null)).produceIn(this)
+        states.of(day).also { states.cancel() }
+    }
+
+    @Test
+    fun `a workout ticks its slot only if most of its hard work was ridden`() = runBlocking {
+        database.riderSettings().saveSettings(RiderSettings(ftpWatts = 200, weightKg = 75.0), monday)
+        val hard = firstState(monday).today.advice.week.first { it.kind.isHard }.workout.name
+        fun outcome(ridden: Duration) = WorkoutOutcome(100, 16.minutes, ridden)
+
+        ride(monday, hard, outcome = outcome(4.minutes))
+        val skipped = firstState(monday).today.advice.week
+        assertEquals(false, skipped.first { it.workout.name == hard }.isDone)
+
+        ride(monday.plusDays(1), hard, outcome = outcome(12.minutes))
+        val done = firstState(monday.plusDays(1)).today.advice.week
+        assertEquals(true, done.first { it.workout.name == hard }.isDone)
+    }
+
+    @Test
+    fun `a ride counts by its riding time, not the time it was open`() = runBlocking {
+        database.riderSettings().saveSettings(RiderSettings(ftpWatts = 200, weightKg = 75.0), monday)
+
+        ride(monday, ridingSeconds = 300)
+
+        val state = firstState(monday)
+        assertEquals(Reason.NEXT_IN_WEEK, state.today.advice.today.reason)
+        assertEquals(false, state.today.advice.week.any { it.isDone })
     }
 
     @Test

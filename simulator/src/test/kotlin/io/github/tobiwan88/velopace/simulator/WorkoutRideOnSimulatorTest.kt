@@ -1,5 +1,6 @@
 package io.github.tobiwan88.velopace.simulator
 
+import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.StepTarget
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.TrainerLoad
@@ -8,12 +9,14 @@ import io.github.tobiwan88.velopace.domain.WorkoutStep
 import io.github.tobiwan88.velopace.ftms.FtmsTrainer
 import io.github.tobiwan88.velopace.workout.LoadState
 import io.github.tobiwan88.velopace.workout.WorkoutRide
+import io.github.tobiwan88.velopace.workout.plan.WorkoutCatalogue
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
@@ -99,7 +102,7 @@ class WorkoutRideOnSimulatorTest {
     }
 
     @Test
-    fun `without ERG the plan runs on but no target counts as held`() = runTest {
+    fun `without ERG the plan runs on but an easy spin does not count as the target`() = runTest {
         val transport = SimulatedFtmsTransport(hasTargetPower = false)
         val trainer = FtmsTrainer(transport)
         val ride = WorkoutRide(trainer, steady, ftpWatts = 250, timeSource = testTimeSource)
@@ -254,6 +257,35 @@ class WorkoutRideOnSimulatorTest {
     }
 
     @Test
+    fun `a hard part paced by the rider without ERG is no struggle`() = runTest {
+        val ride = ridePacedByHand(cadenceRpm = 210.0)
+
+        val outcome = ride.state.value.outcome
+        // All but the seconds it takes to get the pedals up to speed.
+        assertTrue(outcome.hardRidden > 220.seconds, "${outcome.hardRidden}")
+        assertEquals(Duration.ZERO, outcome.hardErgOff)
+    }
+
+    @Test
+    fun `a hard part ridden far below its target without ERG does not count as ridden`() = runTest {
+        val outcome = ridePacedByHand(cadenceRpm = 90.0).state.value.outcome
+
+        assertTrue(outcome.hardRidden < 2.seconds)
+        assertEquals(Duration.ZERO, outcome.hardErgOff)
+    }
+
+    private fun TestScope.ridePacedByHand(cadenceRpm: Double): WorkoutRide {
+        val transport = SimulatedFtmsTransport(SimulatedRider(preferredCadenceRpm = cadenceRpm), hasTargetPower = false)
+        val trainer = FtmsTrainer(transport)
+        val hard = Workout("hard", listOf(WorkoutStep(4.minutes, StepTarget.FtpPercent(100.0))))
+        val ride = WorkoutRide(trainer, hard, ftpWatts = 250, timeSource = testTimeSource)
+        backgroundScope.launch { trainer.stayConnected() }
+        backgroundScope.launch { ride.run() }
+        advanceTimeBy(5.minutes)
+        return ride
+    }
+
+    @Test
     fun `the outcome holds how the hard part was ridden`() = runTest {
         val ride = startRide(
             WorkoutStep(1.minutes, StepTarget.FtpPercent(50.0)),
@@ -305,6 +337,20 @@ class WorkoutRideOnSimulatorTest {
 
         assertEquals(TrainerLoad.TargetPower(225), transport.load.value)
         assertEquals(90, ride.state.value.playback.intensityPercent)
+    }
+
+    @Test
+    fun `an FTP test ride completes its effort`() = runTest {
+        val workout = WorkoutCatalogue.ftpTest(FtpTest.TWENTY_MINUTES)
+        val ride = WorkoutRide(trainer, workout, ftpWatts = 250, timeSource = testTimeSource, ftpTest = FtpTest.TWENTY_MINUTES)
+        backgroundScope.launch { trainer.stayConnected() }
+        backgroundScope.launch { ride.run() }
+
+        advanceTimeBy(49.minutes)
+        assertFalse(requireNotNull(ride.state.value.testEffort).isCompleted)
+        advanceTimeBy(2.minutes)
+
+        assertTrue(requireNotNull(ride.state.value.testEffort).isCompleted)
     }
 
     private fun TestScope.startRide(

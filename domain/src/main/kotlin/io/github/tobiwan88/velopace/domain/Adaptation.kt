@@ -31,6 +31,7 @@ data class RideRecord(
     /** Highest average power over each window, from [RideStats]. */
     val bestWatts: Map<Duration, Int> = emptyMap(),
     val effort: Int? = null,
+    /** Set only for an FTP test whose effort was completed. */
     val ftpTest: FtpTest? = null,
     val isImported: Boolean = false,
     /** Null for anything but a workout ridden in this app. */

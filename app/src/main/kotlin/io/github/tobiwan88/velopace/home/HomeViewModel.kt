@@ -263,8 +263,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun openSession(id: Long) = launchReporting {
         val session = database.sessions().find(id) ?: return@launchReporting
         val samples = database.sessions().recordedSamples(id)
-        // The simulated trainer's power says nothing about the rider.
-        val test = session.ftpTest?.takeUnless { session.simulated }
+        // The simulated trainer's power says nothing about the rider, an unfinished effort too little.
+        val test = session.ftpTest?.takeIf { session.ftpTestCompleted && !session.simulated }
         val estimate = test?.let { FtpTest.valueOf(it).estimateWatts(samples) }
         navigateTo(
             HomeDestination.Session(
