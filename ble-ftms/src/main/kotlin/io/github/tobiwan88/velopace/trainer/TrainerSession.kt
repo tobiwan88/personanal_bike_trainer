@@ -11,10 +11,13 @@ interface TrainerSession : AutoCloseable {
     /** Never completes; throws [IOException] when the link is lost. */
     val telemetry: Flow<TrainerTelemetry>
 
+    /** Each [telemetry] value holds all the trainer reports, so a missing one is unknown and not unchanged. */
+    val hasCompleteTelemetry: Boolean get() = false
+
     /** Known once [takeControl] returned, and may shrink when the trainer refuses something. */
     val capabilities: TrainerCapabilities
 
-    /** Takes control and releases the resistance. */
+    /** Takes control and releases the resistance, the release as early as the protocol allows. */
     suspend fun takeControl()
 
     /**

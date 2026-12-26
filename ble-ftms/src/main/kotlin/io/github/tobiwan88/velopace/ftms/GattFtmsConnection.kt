@@ -14,8 +14,12 @@ internal class GattFtmsConnection private constructor(
     private val controlPointResponses: Flow<ByteArray>,
     override val indoorBikeData: Flow<ByteArray>,
 ) : FtmsConnection {
-    override suspend fun readSupportedPowerRange(): ByteArray? =
-        client.find(FITNESS_MACHINE_SERVICE, SUPPORTED_POWER_RANGE)?.let { client.read(it) }
+    override suspend fun readSupportedPowerRange(): ByteArray? = read(SUPPORTED_POWER_RANGE)
+
+    override suspend fun readSupportedInclinationRange(): ByteArray? = read(SUPPORTED_INCLINATION_RANGE)
+
+    private suspend fun read(characteristic: UUID): ByteArray? =
+        client.find(FITNESS_MACHINE_SERVICE, characteristic)?.let { client.read(it) }
 
     override suspend fun requestControlPoint(request: ByteArray): ByteArray {
         client.write(controlPoint, request)
@@ -27,6 +31,7 @@ internal class GattFtmsConnection private constructor(
     companion object {
         val INDOOR_BIKE_DATA: UUID = bluetoothUuid(0x2AD2)
         val CONTROL_POINT: UUID = bluetoothUuid(0x2AD9)
+        private val SUPPORTED_INCLINATION_RANGE = bluetoothUuid(0x2AD5)
         private val SUPPORTED_POWER_RANGE = bluetoothUuid(0x2AD8)
 
         /** Null if the device does not offer FTMS control. */

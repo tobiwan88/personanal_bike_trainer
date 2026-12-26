@@ -8,6 +8,7 @@ internal object FecPages {
     const val GENERAL_DATA: Byte = 0x10
     const val TRAINER_DATA: Byte = 0x19
     const val CAPABILITIES: Byte = 0x36
+    const val COMMAND_STATUS: Byte = 0x47
 
     private const val BASIC_RESISTANCE: Byte = 0x30
     private const val TARGET_POWER: Byte = 0x31
@@ -15,6 +16,8 @@ internal object FecPages {
     private const val TRACK_RESISTANCE: Byte = 0x33
     private const val USER_CONFIGURATION: Byte = 0x37
     private const val REQUEST_PAGE: Byte = 0x46
+
+    private const val PASSED: Byte = 0
 
     /** Also the value of a field left unused or unknown. */
     private const val RESERVED: Byte = 0xFF.toByte()
@@ -51,8 +54,11 @@ internal object FecPages {
         return page(USER_CONFIGURATION, 1 to raw, 2 to (raw shr 8), 7 to 0)
     }
 
-    /** Asks the trainer to send [number] four times. */
-    fun request(number: Byte) = page(REQUEST_PAGE, 5 to 4, 6 to number.toInt(), 7 to 1)
+    /** Asks the trainer to send [number] [times] over. */
+    fun request(number: Byte, times: Int = 4) = page(REQUEST_PAGE, 5 to times, 6 to number.toInt(), 7 to 1)
+
+    /** Whether the command status page [status] says that [command] was the last one received and passed. */
+    fun isAccepted(status: ByteArray, command: ByteArray) = status[1] == command[0] && status[3] == PASSED
 
     fun offeredBy(capabilities: ByteArray): Offered {
         val bits = capabilities[7].toInt()

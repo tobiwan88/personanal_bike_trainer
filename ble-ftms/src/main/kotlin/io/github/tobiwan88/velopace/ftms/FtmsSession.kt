@@ -5,6 +5,7 @@ import io.github.tobiwan88.velopace.domain.TrainerLoad
 import io.github.tobiwan88.velopace.domain.TrainerTelemetry
 import io.github.tobiwan88.velopace.trainer.TrainerSession
 import java.util.logging.Logger
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -13,7 +14,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Trainers differ in what they accept, so a refusal only takes away what was refused.
+ * Trainers differ in what they accept. Only what one does not support is taken away from it.
  * Without simulation mode, the resistance is released with the lightest target power.
  */
 internal class FtmsSession(private val connection: FtmsConnection) : TrainerSession {
@@ -23,30 +24,60 @@ internal class FtmsSession(private val connection: FtmsConnection) : TrainerSess
         private set
 
     private var supportedPowerWatts: IntRange? = null
+    private var supportedGradePercent: ClosedFloatingPointRange<Double>? = null
+
+    /** Set by a refused grade, so that a later, different one does not hit the rider out of nowhere. */
+    private var isHeldFlat = false
 
     override suspend fun takeControl() {
-        supportedPowerWatts = readSupportedPower()
         if (request(ControlPoint.requestControl) != ControlPoint.SUCCESS) {
             throw FtmsException("The trainer did not give up control")
         }
         // A trainer that is already running may refuse this.
         request(ControlPoint.startOrResume)
-        if (request(ControlPoint.setLoad(TrainerLoad.Free)) != ControlPoint.SUCCESS) {
-            capabilities = capabilities.copy(roadGrade = false)
-            val canSetPower = release()?.let { request(it) } == ControlPoint.SUCCESS
-            capabilities = capabilities.copy(targetPower = canSetPower)
+        // Release before anything else is asked: the trainer may still hold the load of a lost connection.
+        val flat = request(ControlPoint.setLoad(TrainerLoad.Free))
+        supportedPowerWatts = read(connection::readSupportedPowerRange)?.let(SupportedPowerRange::parse)
+        supportedGradePercent = read(connection::readSupportedInclinationRange)?.let(SupportedInclinationRange::parse)
+        if (flat == ControlPoint.SUCCESS) return
+        // Anything but "not supported" may pass, so it is tried again on a new connection.
+        if (flat != ControlPoint.NOT_SUPPORTED) throw FtmsException("The resistance could not be released")
+        capabilities = capabilities.copy(roadGrade = false)
+        when (release()?.let { request(it) }) {
+            ControlPoint.SUCCESS -> Unit
+            ControlPoint.NOT_SUPPORTED -> capabilities = capabilities.copy(targetPower = false)
+            else -> throw FtmsException("The resistance could not be released")
         }
     }
 
     override suspend fun apply(load: TrainerLoad) {
+        if (load !is TrainerLoad.RoadGrade || abs(load.percent) <= NEARLY_FLAT_PERCENT) isHeldFlat = false
+        if (isHeldFlat) return
         val wanted = requestFor(load) ?: return
         val result = request(wanted)
         if (result == ControlPoint.SUCCESS) return
         // Taken over again on the next connection.
         if (result == ControlPoint.CONTROL_NOT_PERMITTED) throw FtmsException("Control was lost")
-        if (result == ControlPoint.NOT_SUPPORTED) forget(wanted)
-        val release = release() ?: return
-        if (request(release) != ControlPoint.SUCCESS) throw FtmsException("The resistance could not be released")
+        if (result == ControlPoint.NOT_SUPPORTED) {
+            forget(wanted)
+        } else if (load is TrainerLoad.RoadGrade && setWithinSupported(load)) {
+            return
+        }
+        release()?.let {
+            if (request(it) != ControlPoint.SUCCESS) throw FtmsException("The resistance could not be released")
+        }
+        if (result == ControlPoint.NOT_SUPPORTED) return
+        // The ride believes the trainer holds its target. Only a new connection makes it ramp up to it again.
+        if (load is TrainerLoad.TargetPower) throw FtmsException("The target power was refused")
+        if (load is TrainerLoad.RoadGrade) isHeldFlat = true
+    }
+
+    /** Whether a grade beyond what the trainer says it can incline was accepted once limited to that. */
+    private suspend fun setWithinSupported(load: TrainerLoad.RoadGrade): Boolean {
+        val range = supportedGradePercent ?: return false
+        if (!capabilities.roadGrade || load.percent in range) return false
+        val limited = TrainerLoad.RoadGrade(load.percent.coerceIn(range))
+        return request(ControlPoint.setLoad(limited)) == ControlPoint.SUCCESS
     }
 
     private fun requestFor(load: TrainerLoad): ByteArray? = when {
@@ -76,10 +107,9 @@ internal class FtmsSession(private val connection: FtmsConnection) : TrainerSess
     private fun limitToSupported(load: TrainerLoad.TargetPower) =
         supportedPowerWatts?.let { load.copy(watts = load.watts.coerceIn(it)) } ?: load
 
-    private suspend fun readSupportedPower(): IntRange? {
-        val range = withTimeoutOrNull(RESPONSE_TIMEOUT) { connection.readSupportedPowerRange() }
-        return range?.let(SupportedPowerRange::parse)
-    }
+    /** Not cancellable, as the release that follows a stop must not overlap with a read still in flight. */
+    private suspend fun read(value: suspend () -> ByteArray?): ByteArray? =
+        withContext(NonCancellable) { withTimeoutOrNull(RESPONSE_TIMEOUT) { value() } }
 
     /** The result code of the trainer's answer. */
     private suspend fun request(request: ByteArray): Byte {
@@ -102,5 +132,8 @@ internal class FtmsSession(private val connection: FtmsConnection) : TrainerSess
 
         /** Hardly any resistance, for a trainer that does not tell its lowest target. */
         const val LIGHT_WATTS = 25
+
+        /** Going back to a grade this close to the released trainer is no jolt. */
+        const val NEARLY_FLAT_PERCENT = 1.0
     }
 }

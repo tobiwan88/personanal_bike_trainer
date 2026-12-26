@@ -9,6 +9,8 @@ import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -33,12 +35,15 @@ class FecTrainerTest {
         connect()
 
         val asked = listOf(
+            FecPages.basicResistanceOff(),
+            FecPages.trackResistance(0.0),
             FecPages.request(FecPages.CAPABILITIES),
             FecPages.userConfiguration(75.0),
             FecPages.windResistance(),
             FecPages.trackResistance(0.0),
+            FecPages.request(FecPages.COMMAND_STATUS, times = 1),
         )
-        assertPages(asked, tacx.written.take(4))
+        assertPages(asked, tacx.written.take(asked.size))
         assertEquals(TrainerCapabilities(isUntested = true), trainer.capabilities.value)
     }
 
@@ -51,7 +56,7 @@ class FecTrainerTest {
         apply(TrainerLoad.RoadGrade(6.5))
         assertContentEquals(FecPages.trackResistance(6.5), tacx.written.last())
         apply(TrainerLoad.Free)
-        assertContentEquals(FecPages.trackResistance(0.0), tacx.written.last())
+        assertContentEquals(FecPages.trackResistance(0.0), tacx.lastCommand)
     }
 
     @Test
@@ -61,7 +66,7 @@ class FecTrainerTest {
 
         connection.cancelAndJoin()
 
-        assertContentEquals(FecPages.trackResistance(0.0), tacx.written.last())
+        assertContentEquals(FecPages.trackResistance(0.0), tacx.lastCommand)
         assertTrue(tacx.isClosed)
     }
 
@@ -80,7 +85,7 @@ class FecTrainerTest {
         advanceTimeBy(15.seconds)
 
         assertEquals(TrainerLink.READY, trainer.link.value)
-        assertContentEquals(FecPages.trackResistance(0.0), tacx.written.last())
+        assertContentEquals(FecPages.trackResistance(0.0), tacx.lastCommand)
     }
 
     @Test
@@ -118,12 +123,12 @@ class FecTrainerTest {
 
         connect()
         assertEquals(TrainerCapabilities(roadGrade = false, isUntested = true), trainer.capabilities.value)
-        assertContentEquals(FecPages.basicResistanceOff(), tacx.written.last())
+        assertContentEquals(FecPages.basicResistanceOff(), tacx.lastCommand)
 
         apply(TrainerLoad.TargetPower(180))
         assertContentEquals(FecPages.targetPower(180), tacx.written.last())
         apply(TrainerLoad.RoadGrade(4.0))
-        assertContentEquals(FecPages.basicResistanceOff(), tacx.written.last())
+        assertContentEquals(FecPages.basicResistanceOff(), tacx.lastCommand)
     }
 
     @Test
@@ -133,7 +138,7 @@ class FecTrainerTest {
         connect()
         apply(TrainerLoad.TargetPower(180))
 
-        assertContentEquals(FecPages.trackResistance(0.0), tacx.written.last())
+        assertContentEquals(FecPages.trackResistance(0.0), tacx.lastCommand)
         assertEquals(TrainerCapabilities(targetPower = false, isUntested = true), trainer.capabilities.value)
     }
 
@@ -144,6 +149,84 @@ class FecTrainerTest {
         connect()
 
         assertEquals(TrainerCapabilities(isUntested = true), trainer.capabilities.value)
+    }
+
+    @Test
+    fun `an unknown cadence does not keep the last one`() = runTest {
+        connect()
+
+        tacx.cadence = 0xFF
+        tacx.watts = 0
+        advanceTimeBy(1.seconds)
+
+        assertNull(trainer.telemetry.value.cadenceRpm)
+        assertFalse(trainer.telemetry.value.isPedaling)
+    }
+
+    @Test
+    fun `stopping while the trainer is asked what it can do releases it`() = runTest {
+        tacx.capabilities = null
+        val connection = backgroundScope.launch { trainer.stayConnected() }
+        advanceTimeBy(1.seconds)
+        tacx.written.clear()
+
+        connection.cancelAndJoin()
+
+        assertPages(listOf(FecPages.basicResistanceOff(), FecPages.trackResistance(0.0)), tacx.commands)
+        assertTrue(tacx.isClosed)
+    }
+
+    @Test
+    fun `while unknown, both kinds of release are sent`() = runTest {
+        tacx.capabilities = null
+        connect()
+        tacx.written.clear()
+
+        apply(TrainerLoad.TargetPower(200))
+        apply(TrainerLoad.Free)
+
+        assertPages(listOf(FecPages.basicResistanceOff(), FecPages.trackResistance(0.0)), tacx.commands.drop(1))
+    }
+
+    @Test
+    fun `a release the trainer did not accept is sent once more`() = runTest {
+        connect()
+        apply(TrainerLoad.TargetPower(250))
+        tacx.written.clear()
+
+        tacx.commandStatus = 1
+        apply(TrainerLoad.Free)
+        advanceTimeBy(5.seconds)
+
+        assertPages(List(2) { FecPages.trackResistance(0.0) }, tacx.commands)
+        assertEquals(TrainerLink.READY, trainer.link.value)
+    }
+
+    @Test
+    fun `a release that got lost is sent again when stopping`() = runTest {
+        val connection = connect()
+        apply(TrainerLoad.TargetPower(250))
+        tacx.written.clear()
+
+        tacx.losesNextRelease = true
+        connection.cancelAndJoin()
+
+        assertPages(List(2) { FecPages.trackResistance(0.0) }, tacx.commands)
+    }
+
+    @Test
+    fun `a trainer that never tells the command status is not asked over and over`() = runTest {
+        tacx.commandStatus = null
+        connect()
+        apply(TrainerLoad.TargetPower(250))
+        tacx.written.clear()
+
+        apply(TrainerLoad.Free)
+        advanceTimeBy(10.seconds)
+
+        assertPages(listOf(FecPages.trackResistance(0.0)), tacx.commands)
+        assertEquals(2, tacx.written.size)
+        assertEquals(TrainerLink.READY, trainer.link.value)
     }
 
     private fun TestScope.connect(): Job {
@@ -169,9 +252,19 @@ private class FakeTacx {
     var failsWrites = false
     var isSendingRubbish = false
     var capabilities: Int? = 0x07
+    var cadence = 0x5A
+    var watts = 150
     var isClosed = false
+    var commandStatus: Int? = 0
+    var losesNextRelease = false
     val written = mutableListOf<ByteArray>()
+
+    /** What sets a resistance, as opposed to questions and settings. */
+    val commands get() = written.filter { it[0] in 0x30..0x33 && it[0] != 0x32.toByte() }
+    val lastCommand get() = commands.last()
     private var isAsked = false
+    private var isAskedForStatus = false
+    private var lastReceived = 0xFF
 
     fun connect(): FecConnection {
         if (!isReachable) throw IOException("Out of reach")
@@ -189,9 +282,14 @@ private class FakeTacx {
                     isAsked = false
                     emit(broadcast(bytes(0x36, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, offered)))
                 }
+                val status = commandStatus
+                if (isAskedForStatus && status != null) {
+                    isAskedForStatus = false
+                    emit(broadcast(bytes(0x47, lastReceived, 0x01, status, 0xFF, 0xFF, 0xFF, 0xFF)))
+                }
                 if (!sendsData) continue
                 emit(broadcast(bytes(0x10, 0x19, 0x04, 0x00, 0x10, 0x27, 0x8C, 0x24)))
-                emit(broadcast(bytes(0x19, 0x01, 0x5A, 0x00, 0x00, 0x96, 0x00, 0x30)))
+                emit(broadcast(bytes(0x19, 0x01, cadence, 0x00, 0x00, watts, watts shr 8, 0x30)))
             }
         }
 
@@ -199,7 +297,11 @@ private class FakeTacx {
             if (!isReachable || failsWrites) throw IOException("Write failed")
             val page = checkNotNull(AntMessage.pageOf(message))
             written += page
-            if (page[0] == 0x46.toByte()) isAsked = true
+            if (page[0] == 0x46.toByte()) {
+                if (page[6] == 0x47.toByte()) isAskedForStatus = true else isAsked = true
+            } else if (page[0] in 0x30..0x33) {
+                if (losesNextRelease) losesNextRelease = false else lastReceived = page[0].toInt()
+            }
         }
 
         override fun close() {

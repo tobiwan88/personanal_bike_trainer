@@ -5,18 +5,28 @@ import io.github.tobiwan88.velopace.domain.TrainerLoad
 import io.github.tobiwan88.velopace.domain.TrainerTelemetry
 import io.github.tobiwan88.velopace.trainer.TrainerSession
 import java.io.IOException
+import java.util.logging.Logger
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** A Tacx trainer speaking FE-C over Bluetooth. Not yet tried on real hardware. */
 internal class FecSession(private val connection: FecConnection, private val riderWeightKg: Double) : TrainerSession {
+    /** Whoever reads a command status, telemetry or the one waiting for it, leaves it here. */
+    private val commandStatus = MutableStateFlow<ByteArray?>(null)
+
     private val pages: Flow<ByteArray> = connection.messages.mapNotNull(AntMessage::pageOf)
+        .onEach { if (it[0] == FecPages.COMMAND_STATUS) commandStatus.value = it }
 
     /** Speed and heart rate come in a page of their own and go out with the next cadence and power. */
     override val telemetry: Flow<TrainerTelemetry> = flow {
@@ -32,42 +42,66 @@ internal class FecSession(private val connection: FecConnection, private val rid
         }
     }
 
+    override val hasCompleteTelemetry = true
+
     override var capabilities = TrainerCapabilities(isUntested = true)
         private set
 
-    private var hasBasicResistance = false
+    /** Null until the trainer says what it can do. */
+    private var offered: FecPages.Offered? = null
 
     override suspend fun takeControl() {
+        // Release before anything else is asked: the trainer may still hold the load of a lost connection.
+        releasePages().forEach { send(it) }
         // A trainer that does not answer is taken to do what every FE-C trainer should.
-        askForCapabilities()?.let {
+        offered = askForCapabilities()?.also {
             capabilities = capabilities.copy(targetPower = it.targetPower, roadGrade = it.simulation)
-            hasBasicResistance = it.basicResistance
         }
         send(FecPages.userConfiguration(riderWeightKg))
         if (capabilities.roadGrade) send(FecPages.windResistance())
         apply(TrainerLoad.Free)
     }
 
-    override suspend fun apply(load: TrainerLoad) {
-        val page = when {
-            load is TrainerLoad.TargetPower && capabilities.targetPower -> FecPages.targetPower(load.watts)
-            load is TrainerLoad.RoadGrade && capabilities.roadGrade -> FecPages.trackResistance(load.percent)
-            else -> release() ?: return
-        }
-        send(page)
+    override suspend fun apply(load: TrainerLoad) = when {
+        load is TrainerLoad.TargetPower && capabilities.targetPower -> send(FecPages.targetPower(load.watts))
+        load is TrainerLoad.RoadGrade && capabilities.roadGrade -> send(FecPages.trackResistance(load.percent))
+        else -> release()
     }
 
-    private fun release(): ByteArray? = when {
-        capabilities.roadGrade -> FecPages.trackResistance(0.0)
-        hasBasicResistance -> FecPages.basicResistanceOff()
-        capabilities.targetPower -> FecPages.targetPower(0)
-        else -> null
+    /** Sent once more if the trainer says it did not take it. One that does not say is left alone. */
+    private suspend fun release() {
+        val release = releasePages()
+        release.forEach { send(it) }
+        val last = release.lastOrNull() ?: return
+        val status = askForCommandStatus() ?: return
+        if (FecPages.isAccepted(status, last)) return
+        log.warning("The trainer did not accept the release, status %d".format(status[3]))
+        release.forEach { send(it) }
+    }
+
+    private fun releasePages(): List<ByteArray> {
+        val offered = offered
+            ?: return listOf(FecPages.basicResistanceOff(), FecPages.trackResistance(0.0))
+        val page = when {
+            offered.simulation -> FecPages.trackResistance(0.0)
+            offered.basicResistance -> FecPages.basicResistanceOff()
+            offered.targetPower -> FecPages.targetPower(0)
+            else -> null
+        }
+        return listOfNotNull(page)
     }
 
     private suspend fun askForCapabilities(): FecPages.Offered? {
         send(FecPages.request(FecPages.CAPABILITIES))
         val answer = withTimeoutOrNull(ANSWER_TIMEOUT) { pages.first { it[0] == FecPages.CAPABILITIES } }
         return answer?.let(FecPages::offeredBy)
+    }
+
+    private suspend fun askForCommandStatus(): ByteArray? {
+        commandStatus.value = null
+        send(FecPages.request(FecPages.COMMAND_STATUS, times = 1))
+        val read = pages.filter { it[0] == FecPages.COMMAND_STATUS }
+        return withTimeoutOrNull(STATUS_TIMEOUT) { merge(commandStatus.filterNotNull(), read).first() }
     }
 
     /** Not cancellable, so that a release never overlaps with a write still in flight. */
@@ -80,7 +114,9 @@ internal class FecSession(private val connection: FecConnection, private val rid
     override fun close() = connection.close()
 
     private companion object {
+        val log: Logger = Logger.getLogger("VeloPace.Fec")
         val ANSWER_TIMEOUT = 2.seconds
+        val STATUS_TIMEOUT = 1.seconds
         val WRITE_TIMEOUT = 3.seconds
     }
 }

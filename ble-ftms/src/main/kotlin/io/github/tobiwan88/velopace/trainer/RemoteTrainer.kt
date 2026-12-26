@@ -48,11 +48,16 @@ class RemoteTrainer(
             mutableLink.value = TrainerLink.CONNECTING
             try {
                 openSession().use { session ->
-                    session.takeControl()
-                    mutableCapabilities.value = session.capabilities
-                    requestedLoad.value = TrainerLoad.Free
-                    retryDelay = null
-                    exchangeUntilLost(session)
+                    try {
+                        session.takeControl()
+                        mutableCapabilities.value = session.capabilities
+                        requestedLoad.value = TrainerLoad.Free
+                        retryDelay = null
+                        exchangeUntilLost(session)
+                    } catch (cancellation: CancellationException) {
+                        withContext(NonCancellable) { releaseBeforeDisconnect(session) }
+                        throw cancellation
+                    }
                 }
             } catch (_: IOException) {
                 // Lost or unreachable: retried below.
@@ -68,25 +73,18 @@ class RemoteTrainer(
     private suspend fun openSession(): TrainerSession =
         withTimeoutOrNull(CONNECT_TIMEOUT) { connect() } ?: throw IOException("Connecting timed out")
 
-    private suspend fun exchangeUntilLost(session: TrainerSession) {
-        try {
-            coroutineScope {
-                launch {
-                    session.telemetry.collectLatest {
-                        mergeTelemetry(it)
-                        mutableLink.value = TrainerLink.READY
-                        delay(TELEMETRY_SILENCE)
-                        mutableTelemetry.update(TrainerTelemetry::asStandstill)
-                    }
-                }
-                requestedLoad.collect {
-                    session.apply(it)
-                    mutableCapabilities.value = session.capabilities
-                }
+    private suspend fun exchangeUntilLost(session: TrainerSession): Nothing = coroutineScope {
+        launch {
+            session.telemetry.collectLatest {
+                if (session.hasCompleteTelemetry) mutableTelemetry.value = it else mergeTelemetry(it)
+                mutableLink.value = TrainerLink.READY
+                delay(TELEMETRY_SILENCE)
+                mutableTelemetry.update(TrainerTelemetry::asStandstill)
             }
-        } catch (cancellation: CancellationException) {
-            withContext(NonCancellable) { releaseBeforeDisconnect(session) }
-            throw cancellation
+        }
+        requestedLoad.collect {
+            session.apply(it)
+            mutableCapabilities.value = session.capabilities
         }
     }
 

@@ -14,6 +14,9 @@ interface FtmsConnection : AutoCloseable {
     /** Raw Supported Power Range value, or null if the trainer does not offer it. */
     suspend fun readSupportedPowerRange(): ByteArray?
 
+    /** Raw Supported Inclination Range value, or null if the trainer does not offer it. */
+    suspend fun readSupportedInclinationRange(): ByteArray? = null
+
     /** Writes to the control point and returns the matching response indication. */
     suspend fun requestControlPoint(request: ByteArray): ByteArray
 }
