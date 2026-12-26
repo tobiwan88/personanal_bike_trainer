@@ -41,5 +41,7 @@ sealed interface HomeDestination {
         val effort: Int?,
         val estimatedFtpWatts: Int?,
         val isImported: Boolean,
+        /** Set for an FTP test whose effort was not completed, so it has no estimate. */
+        val uncompletedTest: FtpTest? = null,
     ) : HomeDestination
 }

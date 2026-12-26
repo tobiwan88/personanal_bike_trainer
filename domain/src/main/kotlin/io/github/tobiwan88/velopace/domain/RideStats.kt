@@ -30,13 +30,16 @@ data class RideStats(
                 ridingTime = samples.zipWithNext { previous, next -> next.ridingTimeSince(previous) }
                     .fold(Duration.ZERO, Duration::plus),
                 hardSeconds = samples.count { (it.powerWatts ?: 0) >= ftpWatts * PastRide.HARD_FTP_SHARE },
-                bestWatts = if (hasPower) bestWatts(samples) else emptyMap(),
+                bestWatts = bestWatts(samples),
                 profile = if (hasPower) profile(samples, ftpWatts) else emptyList(),
             )
         }
 
-        /** Pauses count as no power, so an effort cannot be stitched together from both sides of a rest. */
-        private fun bestWatts(samples: List<RideSample>): Map<Duration, Int> {
+        /**
+         * Highest average power over each of [BEST_EFFORT_WINDOWS]. Pauses count as no power, so an effort
+         * cannot be stitched together from both sides of a rest. Expects one sample per second of riding.
+         */
+        fun bestWatts(samples: List<RideSample>): Map<Duration, Int> {
             val power = samples.powerWithoutSpikes()
             val totals = ArrayList<Long>(samples.size + 1)
             totals += 0L

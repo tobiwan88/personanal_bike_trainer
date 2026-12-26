@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.RideSummary
 import io.github.tobiwan88.velopace.domain.ridingTimeSince
@@ -56,6 +57,8 @@ fun SessionScreen(
     actions: SessionActions,
     /** Set if using the estimate takes workouts down from this to 100 % of their targets. */
     endsIntensityPercent: Int? = null,
+    /** Set for an FTP test that was not completed, to say why there is no estimate. */
+    uncompletedTest: FtpTest? = null,
 ) = Page(
     workoutTitle(title),
     actions.back,
@@ -77,6 +80,9 @@ fun SessionScreen(
         )
         val digitSize = minOf(64.dp, digitSizeFor(headline.sumOf { it.value.length } + 2, maxWidth))
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { headline.forEach { DigitFigure(it, digitSize) } }
+    }
+    uncompletedTest?.let {
+        Quiet(stringResource(if (it == FtpTest.RAMP) R.string.ramp_not_completed else R.string.test_not_completed))
     }
     estimatedFtpWatts?.let { watts ->
         Text(stringResource(R.string.ftp_estimate, watts, ftpWatts), style = MaterialTheme.typography.titleLarge)

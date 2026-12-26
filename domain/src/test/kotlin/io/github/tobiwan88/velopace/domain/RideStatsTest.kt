@@ -32,6 +32,17 @@ class RideStatsTest {
     }
 
     @Test
+    fun `the FTP estimate from a ride and from its kept best efforts agree across a pause`() {
+        val samples = samples((0 until 2100) + (2400 until 3300)) { if (it in 1500 until 3000) 200 else 100 }
+        val stats = RideStats.of(samples, ftpWatts = 250)
+
+        assertEquals(
+            FtpTest.TWENTY_MINUTES.estimateWatts(stats.bestWatts),
+            FtpTest.TWENTY_MINUTES.estimateWatts(samples),
+        )
+    }
+
+    @Test
     fun `hard seconds count power from just below sweet spot`() {
         val samples = samples(0 until 100) { if (it < 40) 220 else 219 }
 

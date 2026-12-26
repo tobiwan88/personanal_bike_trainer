@@ -177,11 +177,11 @@ class AnalysisExportTest {
 
         val overview = setOf("schemaVersion", "appVersion", "heartRateIncluded", "rides")
         assertEquals(overview, archive.overview.keys().asSequence().toSet())
-        assertEquals(2, archive.overview.getInt("schemaVersion"))
+        assertEquals(3, archive.overview.getInt("schemaVersion"))
         assertEquals("9.8.7", archive.overview.getString("appVersion"))
         val fields = setOf(
             "id", "date", "type", "durationSeconds", "ftpWatts", "keyFigures", "workoutOutcome", "effort",
-            "ftpTest", "imported", "simulated", "appVersion", "events", "samples",
+            "ftpTest", "ftpTestCompleted", "imported", "simulated", "appVersion", "events", "samples",
         )
         val figures = setOf(
             "averagePowerWatts", "weightedPowerWatts", "maxPowerWatts", "workKilojoules", "trainingLoad",
@@ -229,6 +229,8 @@ class AnalysisExportTest {
         assertTrue(rides[1].isNull("workoutOutcome"))
         assertTrue(rides[1].isNull("effort"))
         assertEquals("ramp", rides[3].getString("ftpTest"))
+        assertEquals(false, rides[3].getBoolean("ftpTestCompleted"))
+        assertTrue(rides[0].isNull("ftpTestCompleted"))
         assertTrue(rides[0].isNull("ftpTest"))
     }
 

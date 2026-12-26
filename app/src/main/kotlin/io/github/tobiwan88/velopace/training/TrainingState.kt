@@ -10,6 +10,7 @@ import io.github.tobiwan88.velopace.domain.RideRecord
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.TimeSpan
 import io.github.tobiwan88.velopace.domain.TrainingPlan
+import io.github.tobiwan88.velopace.domain.WorkoutOutcome
 import io.github.tobiwan88.velopace.storage.TrainingDatabase
 import io.github.tobiwan88.velopace.storage.adaptation.observeAdaptation
 import io.github.tobiwan88.velopace.storage.plan.observePlan
@@ -28,6 +29,7 @@ import io.github.tobiwan88.velopace.workout.plan.WorkoutCatalogue
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -136,5 +138,18 @@ private fun trainingState(
     )
 }
 
-private fun RideRow.toPastRide() =
-    PastRide(dayOf(startedAtMs), hardSeconds, effort, title, isFtpTest = ftpTest != null)
+private fun RideRow.toPastRide() = PastRide(
+    dayOf(startedAtMs),
+    hardSeconds,
+    effort,
+    title,
+    isFtpTest = ftpTest != null,
+    missedHardWork = missedHardWork(),
+)
+
+private fun RideRow.missedHardWork(): Boolean {
+    val planned = hardPlannedMs?.milliseconds ?: return false
+    val ridden = hardRiddenMs?.milliseconds ?: return false
+    val ergOff = hardErgOffMs?.milliseconds ?: return false
+    return !WorkoutOutcome.isHardWorkDone(planned, ridden, ergOff)
+}

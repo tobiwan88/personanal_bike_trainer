@@ -1,5 +1,6 @@
 package io.github.tobiwan88.velopace.workout
 
+import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.Ride
 import io.github.tobiwan88.velopace.domain.RideClock
 import io.github.tobiwan88.velopace.domain.RideState
@@ -23,6 +24,8 @@ data class WorkoutRideState(
     /** Switched off, the resistance is released while the plan carries on. */
     val isErgOn: Boolean = true,
     val outcome: WorkoutOutcome = WorkoutOutcome.of(playback.workout, playback.intensityPercent),
+    /** Null unless the ride is an FTP test. */
+    val testEffort: FtpTestEffort? = null,
 ) : RideState {
     override val clock: RideClock get() = playback.clock
     override val load: TrainerLoad get() = loadState.load
@@ -36,10 +39,18 @@ class WorkoutRide(
     private val loadController: LoadController = LoadController(),
     private val timeSource: TimeSource = TimeSource.Monotonic,
     intensityPercent: Int = 100,
+    ftpTest: FtpTest? = null,
 ) : Ride {
-    private val mutableState =
-        MutableStateFlow(WorkoutRideState(WorkoutPlayback(workout, intensityPercent = intensityPercent), ftpWatts))
+    private val mutableState = MutableStateFlow(
+        WorkoutRideState(
+            WorkoutPlayback(workout, intensityPercent = intensityPercent),
+            ftpWatts,
+            testEffort = ftpTest?.let(FtpTestEffort::of),
+        ),
+    )
     override val state: StateFlow<WorkoutRideState> = mutableState.asStateFlow()
+
+    private val pacedTarget = PacedTarget(ftpWatts)
 
     override suspend fun run() = trainer.driveRide(timeSource, ::tick)
 
@@ -47,7 +58,9 @@ class WorkoutRide(
 
     override fun resume() = updatePlayback(WorkoutPlayback::resume)
 
-    fun skipStep() = updatePlayback(WorkoutPlayback::skipStep)
+    fun skipStep() = mutableState.update {
+        it.copy(playback = it.playback.skipStep(), testEffort = it.testEffort?.skip(it.playback))
+    }
 
     fun adjustIntensity(deltaPercent: Int) = updatePlayback { it.adjustIntensity(deltaPercent) }
 
@@ -59,19 +72,29 @@ class WorkoutRide(
     private fun tick(elapsed: Duration, linkReady: Boolean): Boolean {
         val telemetry = trainer.telemetry.value
         val canHoldTarget = trainer.capabilities.value.targetPower
+        val isPacedMet = pacedTarget.isMet(state.value.playback, telemetry.powerWatts, elapsed)
         val next = mutableState.updateAndGet { current ->
             val playback = current.playback.advance(elapsed, linkReady, telemetry.isPedaling)
             val isHeld = current.isErgOn && canHoldTarget
             val target = if (isHeld) playback.targetLoad(ftpWatts) else TrainerLoad.Free
             val loadState = loadController.next(current.loadState, target, linkReady, telemetry, elapsed)
+            val isErgRidden = loadState !is LoadState.CadenceProtection && loadState != LoadState.LinkLost
+            val isRidden = if (canHoldTarget) isErgRidden else isPacedMet
             val outcome = current.outcome.record(
                 current.playback.step.target,
                 playback.position - current.playback.position,
-                isHeld,
-                isReleased = loadState is LoadState.CadenceProtection || loadState == LoadState.LinkLost,
+                // A trainer without ERG says nothing about what the rider chose.
+                isErgOff = !current.isErgOn && canHoldTarget,
+                isRidden = isRidden,
                 intensityPercent = playback.intensityPercent,
             )
-            current.copy(playback = playback, loadState = loadState, outcome = outcome)
+            val testEffort = current.testEffort?.record(
+                current.playback.position,
+                playback,
+                elapsed,
+                isMet = if (isHeld) isErgRidden else isPacedMet == true,
+            )
+            current.copy(playback = playback, loadState = loadState, outcome = outcome, testEffort = testEffort)
         }
         trainer.apply(next.load)
         return next.isFinished

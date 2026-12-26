@@ -87,17 +87,25 @@ interface SessionDao {
     )
     fun observeFinished(): Flow<List<HistoryRow>>
 
-    /** Finished real rides long enough to count as training. */
+    /** Finished real rides long enough to count as training. Until its stats are computed, pauses count too. */
     @Query(
-        "SELECT title, started_at_ms, effort, ftp_test, IFNULL(hard_seconds, 0) AS hard_seconds FROM sessions " +
-            "LEFT JOIN ride_stats ON session_id = id WHERE ended_at_ms - started_at_ms >= :minimumMs AND simulated = 0",
+        "SELECT title, started_at_ms, effort, ftp_test, IFNULL(hard_seconds, 0) AS hard_seconds, " +
+            "hard_planned_ms, hard_ridden_ms, hard_erg_off_ms FROM sessions " +
+            "LEFT JOIN ride_stats ON ride_stats.session_id = id " +
+            "LEFT JOIN workout_outcomes ON workout_outcomes.session_id = id " +
+            "WHERE ended_at_ms IS NOT NULL AND IFNULL(riding_ms, ended_at_ms - started_at_ms) >= :minimumMs " +
+            "AND simulated = 0",
     )
     fun observeRides(minimumMs: Long): Flow<List<RideRow>>
 
-    @Query("SELECT started_at_ms, riding_ms FROM sessions JOIN ride_stats ON session_id = id")
+    /** Of real rides, as are the best efforts. */
+    @Query("SELECT started_at_ms, riding_ms FROM sessions JOIN ride_stats ON session_id = id WHERE simulated = 0")
     fun observeRidingTimes(): Flow<List<RidingTimeRow>>
 
-    @Query("SELECT seconds, MAX(watts) AS watts FROM best_efforts GROUP BY seconds")
+    @Query(
+        "SELECT seconds, MAX(watts) AS watts FROM best_efforts JOIN sessions ON id = session_id " +
+            "WHERE simulated = 0 GROUP BY seconds",
+    )
     fun observeBestEfforts(): Flow<List<BestEffortRow>>
 
     @Query(
@@ -141,7 +149,9 @@ interface SessionDao {
 
     @Query(
         "SELECT id, title, started_at_ms, effort, ftp_test, imported, riding_ms, start_intensity_percent, " +
-            "hard_planned_ms, hard_ridden_ms, hard_erg_off_ms, intensity_drop_percent FROM sessions " +
+            "hard_planned_ms, hard_ridden_ms, hard_erg_off_ms, intensity_drop_percent, ftp_test_completed, " +
+            "(SELECT MIN(recorded_at_ms) FROM ride_events WHERE session_id = id AND type = 'TEST_EFFORT_ENDED') " +
+            "AS test_ended_at_ms FROM sessions " +
             "JOIN ride_stats ON ride_stats.session_id = id " +
             "LEFT JOIN workout_outcomes ON workout_outcomes.session_id = id " +
             "WHERE started_at_ms >= :sinceMs AND simulated = 0",
@@ -160,6 +170,9 @@ interface SessionDao {
 
     @Query("SELECT * FROM workout_outcomes WHERE session_id = :sessionId")
     suspend fun outcome(sessionId: Long): WorkoutOutcomeEntity?
+
+    @Query("UPDATE sessions SET ftp_test_completed = 1 WHERE id = :sessionId")
+    suspend fun completeFtpTest(sessionId: Long)
 
     @Query("UPDATE sessions SET effort = :effort WHERE id = :sessionId")
     suspend fun rate(sessionId: Long, effort: Int)

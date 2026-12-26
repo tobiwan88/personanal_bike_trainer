@@ -46,14 +46,15 @@ data class WorkoutPlayback(
 
     fun targetLoad(ftpWatts: Int): TrainerLoad {
         if (clock.isHalted || isFinished) return TrainerLoad.Free
-        return when (val target = step.target) {
-            StepTarget.FreeRide -> TrainerLoad.Free
-            is StepTarget.FtpPercent -> {
-                val stepProgress = 1 - stepRemaining / step.duration
-                val ftpPercent = target.start + (target.end - target.start) * stepProgress
-                TrainerLoad.TargetPower((ftpWatts * ftpPercent / 100 * intensityPercent / 100).roundToInt())
-            }
-        }
+        return targetWatts(ftpWatts)?.let(TrainerLoad::TargetPower) ?: TrainerLoad.Free
+    }
+
+    /** What the step asks for at this position, whether or not the rider is riding. Null in a free ride step. */
+    fun targetWatts(ftpWatts: Int): Int? {
+        val target = step.target as? StepTarget.FtpPercent ?: return null
+        val stepProgress = 1 - stepRemaining / step.duration
+        val ftpPercent = target.start + (target.end - target.start) * stepProgress
+        return (ftpWatts * ftpPercent / 100 * intensityPercent / 100).roundToInt()
     }
 
     companion object {

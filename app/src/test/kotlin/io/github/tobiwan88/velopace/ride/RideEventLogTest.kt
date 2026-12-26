@@ -1,5 +1,6 @@
 package io.github.tobiwan88.velopace.ride
 
+import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.RideClock
 import io.github.tobiwan88.velopace.domain.RideEvent
 import io.github.tobiwan88.velopace.domain.RideEventType
@@ -8,6 +9,7 @@ import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.Workout
 import io.github.tobiwan88.velopace.domain.WorkoutStep
+import io.github.tobiwan88.velopace.workout.FtpTestEffort
 import io.github.tobiwan88.velopace.workout.WorkoutPlayback
 import io.github.tobiwan88.velopace.workout.WorkoutRideState
 import kotlin.test.Test
@@ -39,6 +41,16 @@ class RideEventLogTest {
     }
 
     private fun types(events: List<RideEvent>) = events.map { it.type }
+
+    @Test
+    fun `the end of a test effort is told once`() {
+        workoutState = workoutState.copy(testEffort = FtpTestEffort.of(FtpTest.RAMP))
+        next { copy(state = workoutState) }
+        workoutState = workoutState.copy(testEffort = workoutState.testEffort?.copy(isOver = true))
+
+        assertEquals(listOf(RideEventType.TEST_EFFORT_ENDED), types(next { copy(state = workoutState) }))
+        assertEquals(emptyList(), next { this })
+    }
 
     @Test
     fun `a ride starts with its first step and target`() {
@@ -119,7 +131,7 @@ class RideEventLogTest {
     }
 
     @Test
-    fun `control the trainer refuses or gives up is told, road grade also when it returns`() {
+    fun `control the trainer refuses or gives up is told`() {
         next { this }
 
         val displayOnly = TrainerCapabilities(targetPower = false, roadGrade = false)
@@ -127,10 +139,20 @@ class RideEventLogTest {
             listOf(RideEventType.TARGET_POWER_UNAVAILABLE, RideEventType.ROAD_GRADE_UNAVAILABLE),
             types(next { copy(capabilities = displayOnly) }),
         )
-        assertEquals(
-            listOf(RideEventType.ROAD_GRADE_AVAILABLE),
-            types(next { copy(capabilities = TrainerCapabilities(targetPower = false)) }),
-        )
+    }
+
+    @Test
+    fun `a refused road grade is told once, however often the trainer reconnects`() {
+        next { copy(link = TrainerLink.READY) }
+        val refused = TrainerCapabilities(roadGrade = false)
+        assertEquals(listOf(RideEventType.ROAD_GRADE_UNAVAILABLE), types(next { copy(capabilities = refused) }))
+
+        next { copy(link = TrainerLink.LOST) }
+        // The new session assumes it can do everything until it is refused again.
+        val back = next { copy(link = TrainerLink.READY, capabilities = TrainerCapabilities()) }
+
+        assertEquals(listOf(RideEventType.TRAINER_BACK), types(back))
+        assertEquals(emptyList(), next { copy(capabilities = refused) })
     }
 
     @Test

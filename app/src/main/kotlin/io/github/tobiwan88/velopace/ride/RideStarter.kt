@@ -32,7 +32,7 @@ class RideStarter(
         intensityPercent: Int,
         settings: RiderSettings,
     ) = start(workout.name, settings, workoutId = workoutId, ftpTest = ftpTest) {
-        WorkoutRide(it, workout, settings.ftpWatts, intensityPercent = intensityPercent)
+        WorkoutRide(it, workout, settings.ftpWatts, intensityPercent = intensityPercent, ftpTest = ftpTest)
     }
 
     fun startRoute(route: Route, routeId: Long, settings: RiderSettings) =

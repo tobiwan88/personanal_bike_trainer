@@ -241,11 +241,29 @@ class TrainingDatabaseMigrationTest {
         assertEquals(1, database.sessions().recordedEvents(sessionId).size)
     }
 
+    @Test
+    fun `a database from before the test results keeps its FTP tests as not completed`() = runBlocking {
+        val sessionId = database.sessions().insert(session().copy(endedAtMs = 599_000, ftpTest = "RAMP"))
+        database.close()
+        downgrade(version = 14, VERSION_14_HASH)
+
+        database = TrainingDatabase.open(context)
+
+        assertEquals(false, database.sessions().find(sessionId)?.ftpTestCompleted)
+
+        database.sessions().completeFtpTest(sessionId)
+
+        assertEquals(true, database.sessions().find(sessionId)?.ftpTestCompleted)
+    }
+
     private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.execSQL("DROP TABLE ride_events")
-            it.execSQL("ALTER TABLE sessions DROP COLUMN app_version")
+            it.execSQL("ALTER TABLE sessions DROP COLUMN ftp_test_completed")
+            if (version < 14) {
+                it.execSQL("DROP TABLE ride_events")
+                it.execSQL("ALTER TABLE sessions DROP COLUMN app_version")
+            }
             if (version < 13) it.execSQL("ALTER TABLE rider_settings DROP COLUMN topo_map")
             if (version < 12) it.execSQL("ALTER TABLE workouts DROP COLUMN folder")
             if (version < 11) COMFORT_COLUMNS.forEach { column -> it.execSQL("ALTER TABLE rider_settings DROP COLUMN $column") }
@@ -272,6 +290,7 @@ private const val VERSION_10_HASH = "3fe3251be341d2d6590736f8efb978dd"
 private const val VERSION_11_HASH = "bd712d6dc6911bdb13a970de825c76c2"
 private const val VERSION_12_HASH = "96b99abfd4e31e670c5f84c1f5107f6f"
 private const val VERSION_13_HASH = "4faf354bd820e9584f4bfdd79a421cf6"
+private const val VERSION_14_HASH = "390abeb044d0944da85f9d05bc0138e9"
 private val COMFORT_COLUMNS =
     listOf("drink_reminder_minutes", "fan_reminder", "reminder_sounds", "max_heart_rate", "birth_year")
 private val TABLES_SINCE_8 = listOf("workout_outcomes", "adaptation", "answered_proposals")

@@ -242,6 +242,14 @@ class AdaptationRulesTest {
     }
 
     @Test
+    fun `a test estimates only from what was ridden until its effort ended`() {
+        val test = ride(1, 1.minutes to 360, ridingTime = 20.minutes, ftpTest = FtpTest.RAMP)
+            .copy(testBestWatts = mapOf(1.minutes to 300))
+
+        assertEquals(210, assertIs<Proposal.Ftp>(propose(test)).toWatts)
+    }
+
+    @Test
     fun `only a test lowers the FTP from efforts, and not against stronger rides`() {
         val weak = ride(3, 20.minutes to 150)
         val test = ride(2, 1.minutes to 240, ridingTime = 12.minutes, ftpTest = FtpTest.RAMP)
@@ -258,11 +266,6 @@ class AdaptationRulesTest {
         val test = ride(2, 1.minutes to 160, ridingTime = 10.minutes, ftpTest = FtpTest.RAMP)
 
         assertEquals(180, assertIs<Proposal.Ftp>(propose(test)).toWatts)
-    }
-
-    @Test
-    fun `an abandoned test lowers nothing`() {
-        assertNull(propose(ride(2, 1.minutes to 160, ridingTime = 6.minutes, ftpTest = FtpTest.RAMP)))
     }
 
     @Test

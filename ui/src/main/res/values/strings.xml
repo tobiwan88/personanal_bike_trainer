@@ -279,6 +279,8 @@
     <string name="effort_hint">1 is very easy, 10 is all out.</string>
     <string name="ftp_estimate">Estimated FTP: %1$d W (now %2$d W)</string>
     <string name="ftp_estimate_hint">A test only estimates. Use it if it feels right.</string>
+    <string name="test_not_completed">Test not completed, so no estimate</string>
+    <string name="ramp_not_completed">Test not completed, so no estimate. Next time, start with a lower FTP.</string>
     <string name="use_ftp">Use %1$d W</string>
     <string name="all_workouts">All workouts</string>
     <string name="all_workouts_detail">By goal and length, plus your own</string>
@@ -363,7 +365,8 @@
         <item quantity="one">No ride for %1$d day. Workout targets would start at %2$d %%, then rise by 5 %% each week from your first ride back.</item>
         <item quantity="other">No ride for %1$d days. Workout targets would start at %2$d %%, then rise by 5 %% each week from your first ride back.</item>
     </plurals>
-    <string name="ease_back_note">A rule of thumb. If you rode elsewhere, import those rides.</string>
+    <string name="ease_back_note">A rule of thumb.</string>
+    <string name="ease_back_import">Rode outdoors? Import those rides</string>
     <string name="easier_title">Make workouts easier?</string>
     <string name="easier_why">Your recent hard workouts include these struggles:</string>
     <string name="harder_title">Make workouts harder?</string>

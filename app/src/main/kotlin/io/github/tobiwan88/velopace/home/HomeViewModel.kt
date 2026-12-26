@@ -24,6 +24,7 @@ import io.github.tobiwan88.velopace.storage.backup.DatabaseBackup
 import io.github.tobiwan88.velopace.storage.plan.savePlan
 import io.github.tobiwan88.velopace.storage.route.load
 import io.github.tobiwan88.velopace.storage.session.recordedSamples
+import io.github.tobiwan88.velopace.storage.session.testSamples
 import io.github.tobiwan88.velopace.storage.settings.CheckInEntity
 import io.github.tobiwan88.velopace.storage.settings.observeSettings
 import io.github.tobiwan88.velopace.training.TrainingState
@@ -263,9 +264,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun openSession(id: Long) = launchReporting {
         val session = database.sessions().find(id) ?: return@launchReporting
         val samples = database.sessions().recordedSamples(id)
-        // The simulated trainer's power says nothing about the rider.
-        val test = session.ftpTest?.takeUnless { session.simulated }
-        val estimate = test?.let { FtpTest.valueOf(it).estimateWatts(samples) }
+        // The simulated trainer's power says nothing about the rider, an unfinished effort too little.
+        val test = session.ftpTest?.takeUnless { session.simulated }?.let(FtpTest::valueOf)
+        val estimate = test?.takeIf { session.ftpTestCompleted }?.estimateWatts(database.sessions().testSamples(id))
         navigateTo(
             HomeDestination.Session(
                 id,
@@ -276,6 +277,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 session.effort,
                 estimate,
                 session.imported,
+                uncompletedTest = test?.takeUnless { session.ftpTestCompleted },
             ),
         )
     }

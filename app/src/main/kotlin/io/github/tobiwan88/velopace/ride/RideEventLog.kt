@@ -8,13 +8,13 @@ import io.github.tobiwan88.velopace.domain.RideEventType.ERG_ON
 import io.github.tobiwan88.velopace.domain.RideEventType.INTENSITY_CHANGED
 import io.github.tobiwan88.velopace.domain.RideEventType.PAUSED
 import io.github.tobiwan88.velopace.domain.RideEventType.RESUMED
-import io.github.tobiwan88.velopace.domain.RideEventType.ROAD_GRADE_AVAILABLE
 import io.github.tobiwan88.velopace.domain.RideEventType.ROAD_GRADE_UNAVAILABLE
 import io.github.tobiwan88.velopace.domain.RideEventType.STEP_SKIPPED
 import io.github.tobiwan88.velopace.domain.RideEventType.STEP_STARTED
 import io.github.tobiwan88.velopace.domain.RideEventType.STRAP_BACK
 import io.github.tobiwan88.velopace.domain.RideEventType.STRAP_LOST
 import io.github.tobiwan88.velopace.domain.RideEventType.TARGET_POWER_UNAVAILABLE
+import io.github.tobiwan88.velopace.domain.RideEventType.TEST_EFFORT_ENDED
 import io.github.tobiwan88.velopace.domain.RideEventType.TRAINER_BACK
 import io.github.tobiwan88.velopace.domain.RideEventType.TRAINER_LOST
 import io.github.tobiwan88.velopace.domain.RideState
@@ -46,6 +46,7 @@ class RideEventLog(private val now: () -> Long = System::currentTimeMillis) {
     private var isTrainerLost = false
     private var isStrapLost = false
     private var isTargetPowerRefused = false
+    private var isRoadGradeRefused = false
 
     fun eventsAt(moment: RideMoment): List<RideEvent> {
         val before = previous
@@ -55,7 +56,7 @@ class RideEventLog(private val now: () -> Long = System::currentTimeMillis) {
         return buildList {
             addTrainerLink(::event, before, moment)
             addStrapLink(::event, before, moment)
-            addControl(::event, before?.capabilities ?: TrainerCapabilities(), moment.capabilities)
+            addControl(::event, moment.capabilities)
             addPause(::event, before?.state?.clock?.isPaused ?: false, moment.state.clock)
             val workout = moment.state as? WorkoutRideState
             if (workout != null) addWorkout(::event, before?.state as? WorkoutRideState, workout)
@@ -83,14 +84,15 @@ class RideEventLog(private val now: () -> Long = System::currentTimeMillis) {
         }
     }
 
-    private fun MutableList<RideEvent>.addControl(event: Stamp, was: TrainerCapabilities, isNow: TrainerCapabilities) {
+    private fun MutableList<RideEvent>.addControl(event: Stamp, capabilities: TrainerCapabilities) {
         // Every new session assumes full capabilities again, so their return tells nothing.
-        if (!isNow.targetPower && !isTargetPowerRefused) {
+        if (!capabilities.targetPower && !isTargetPowerRefused) {
             isTargetPowerRefused = true
             add(event(TARGET_POWER_UNAVAILABLE))
         }
-        if (was.roadGrade != isNow.roadGrade) {
-            add(event(if (isNow.roadGrade) ROAD_GRADE_AVAILABLE else ROAD_GRADE_UNAVAILABLE))
+        if (!capabilities.roadGrade && !isRoadGradeRefused) {
+            isRoadGradeRefused = true
+            add(event(ROAD_GRADE_UNAVAILABLE))
         }
     }
 
@@ -117,6 +119,9 @@ class RideEventLog(private val now: () -> Long = System::currentTimeMillis) {
             if (was.playback.intensityPercent != playback.intensityPercent) {
                 add(event(INTENSITY_CHANGED).copy(intensityPercent = playback.intensityPercent))
             }
+        }
+        if (was?.testEffort?.isOver != true && isNow.testEffort?.isOver == true) {
+            add(event(TEST_EFFORT_ENDED))
         }
         if (was?.playback?.stepIndex != playback.stepIndex) {
             val target = playback.step.target as? StepTarget.FtpPercent

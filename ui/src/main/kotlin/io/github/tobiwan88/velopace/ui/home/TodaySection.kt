@@ -67,6 +67,7 @@ internal fun LazyListScope.today(today: Today, actions: HomeActions) {
                 today.intensityPercent,
                 accept = { actions.acceptProposal(proposal) },
                 decline = { actions.declineProposal(proposal) },
+                importRides = actions.importFile,
             )
         }
     }
