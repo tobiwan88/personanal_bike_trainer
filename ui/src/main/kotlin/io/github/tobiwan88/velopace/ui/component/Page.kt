@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.velopace.ui.R
 
 internal val PagePadding = 20.dp
+internal val ReadablePageWidth = 720.dp
+internal val TwoColumnWidth = 840.dp
+internal val WidePageWidth = 1120.dp
 
 /** A titled, scrollable page with its main action pinned to the bottom. */
 @Composable
@@ -36,9 +40,10 @@ internal fun Page(
     scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        val pageWidth = Modifier.widthIn(max = ReadablePageWidth).fillMaxWidth()
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp),
+            pageWidth.heightIn(min = 56.dp).padding(horizontal = 8.dp),
             Arrangement.SpaceBetween,
             Alignment.CenterVertically,
         ) {
@@ -47,12 +52,12 @@ internal fun Page(
             topAction()
         }
         Column(
-            Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = PagePadding),
+            pageWidth.weight(1f).verticalScroll(scroll).padding(horizontal = PagePadding),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             content()
         }
-        Column(Modifier.padding(PagePadding), Arrangement.spacedBy(12.dp), content = bottomAction)
+        Column(pageWidth.padding(PagePadding), Arrangement.spacedBy(12.dp), content = bottomAction)
     }
 }

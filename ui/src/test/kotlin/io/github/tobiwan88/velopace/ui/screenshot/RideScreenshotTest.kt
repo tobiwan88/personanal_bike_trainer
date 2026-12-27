@@ -267,6 +267,18 @@ abstract class MediumRideScreens : TallRideScreens() {
     @Test
     @Config(qualifiers = LANDSCAPE)
     fun freeRideLandscape() = capture("ride-free-landscape") { FreeRide(free.copy(chosenGradePercent = 5)) }
+
+    @Test
+    @Config(qualifiers = TABLET_PORTRAIT)
+    fun workoutRideTabletPortrait() = capture("ride-workout-tablet-portrait") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = TABLET_LANDSCAPE)
+    fun workoutRideTabletLandscape() = capture("ride-workout-tablet-landscape") { WorkoutRide(LoadState.PowerHold(275)) }
+
+    @Test
+    @Config(qualifiers = TABLET_LANDSCAPE)
+    fun routeRideTabletLandscape() = capture("ride-route-tablet-landscape") { RouteRide(map = fakeMap) }
 }
 
 // Compact screens cap text at 100%. Exercise that limit with the largest requested size.

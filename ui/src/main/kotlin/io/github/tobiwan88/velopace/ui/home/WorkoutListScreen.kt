@@ -1,5 +1,6 @@
 package io.github.tobiwan88.velopace.ui.home
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -15,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,6 +34,7 @@ import io.github.tobiwan88.velopace.ui.chart.WorkoutProfile
 import io.github.tobiwan88.velopace.ui.component.ChoiceRow
 import io.github.tobiwan88.velopace.ui.component.EditFolderDialog
 import io.github.tobiwan88.velopace.ui.component.PagePadding
+import io.github.tobiwan88.velopace.ui.component.ReadablePageWidth
 import io.github.tobiwan88.velopace.ui.component.workoutTitle
 import io.github.tobiwan88.velopace.workout.plan.WorkoutCategory
 import kotlin.math.roundToInt
@@ -49,7 +53,7 @@ class WorkoutListActions(
 /** Recently ridden and own workouts first, then the built-in ones by goal. */
 @Composable
 fun WorkoutListScreen(content: HomeContent, actions: WorkoutListActions) {
-    var longest by rememberSaveable { mutableStateOf(ANY_LENGTH) }
+    var longest by rememberSaveable { mutableIntStateOf(ANY_LENGTH) }
     val fitting = content.workouts.filter { longest == ANY_LENGTH || it.workout.duration <= longest.minutes }
     val recent = content.sessions.map { it.title }.distinct()
         .mapNotNull { title -> fitting.find { it.workout.name == title } }
@@ -66,34 +70,36 @@ fun WorkoutListScreen(content: HomeContent, actions: WorkoutListActions) {
         )
     }
 
-    LazyColumn(
-        Modifier.fillMaxSize().safeDrawingPadding(),
-        contentPadding = PaddingValues(start = PagePadding, end = PagePadding, bottom = PagePadding),
-    ) {
-        item {
-            Column {
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(actions.back) { Text(stringResource(R.string.back)) }
-                    Text("", Modifier.weight(1f))
-                    TextButton(actions.create) { Text(stringResource(R.string.new_workout)) }
-                    TextButton(actions.importFile) { Text(stringResource(R.string.import_file)) }
+    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            Modifier.widthIn(max = ReadablePageWidth).fillMaxSize(),
+            contentPadding = PaddingValues(start = PagePadding, end = PagePadding, bottom = PagePadding),
+        ) {
+            item {
+                Column {
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(actions.back) { Text(stringResource(R.string.back)) }
+                        Text("", Modifier.weight(1f))
+                        TextButton(actions.create) { Text(stringResource(R.string.new_workout)) }
+                        TextButton(actions.importFile) { Text(stringResource(R.string.import_file)) }
+                    }
+                    Text(stringResource(R.string.workouts), style = MaterialTheme.typography.headlineMedium)
+                    val lengths = listOf(
+                        ANY_LENGTH to stringResource(R.string.any_length),
+                        45 to stringResource(R.string.up_to_minutes, 45),
+                        60 to stringResource(R.string.up_to_minutes, 60),
+                    )
+                    Row(Modifier.padding(top = 12.dp)) { ChoiceRow(lengths, longest, { longest = it }) }
                 }
-                Text(stringResource(R.string.workouts), style = MaterialTheme.typography.headlineMedium)
-                val lengths = listOf(
-                    ANY_LENGTH to stringResource(R.string.any_length),
-                    45 to stringResource(R.string.up_to_minutes, 45),
-                    60 to stringResource(R.string.up_to_minutes, 60),
-                )
-                Row(Modifier.padding(top = 12.dp)) { ChoiceRow(lengths, longest, { longest = it }) }
             }
+            group(R.string.recently_ridden, recent, actions)
+            ownWorkouts(fitting.filter { it.id != null }, content.folders, actions) { editedFolder = it }
+            WorkoutCategory.entries.forEach { category ->
+                group(category.label, fitting.filter { it.kind?.category == category }, actions)
+            }
+            // The tests are all-out efforts.
+            if (!content.needsMedicalClearance) group(R.string.ftp_tests, content.ftpTests, actions)
         }
-        group(R.string.recently_ridden, recent, actions)
-        ownWorkouts(fitting.filter { it.id != null }, content.folders, actions) { editedFolder = it }
-        WorkoutCategory.entries.forEach { category ->
-            group(category.label, fitting.filter { it.kind?.category == category }, actions)
-        }
-        // The tests are all-out efforts.
-        if (!content.needsMedicalClearance) group(R.string.ftp_tests, content.ftpTests, actions)
     }
 }
 

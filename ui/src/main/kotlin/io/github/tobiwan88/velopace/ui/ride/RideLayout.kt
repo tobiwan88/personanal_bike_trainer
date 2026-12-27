@@ -61,8 +61,12 @@ internal fun RideLayout(
     controls: @Composable ColumnScope.(RideArrangement) -> Unit,
 ) = FittingBox {
     val isLandscape = maxWidth > maxHeight
+    val isLargeScreen = maxWidth >= LARGE_SCREEN_WIDTH && maxHeight >= LARGE_SCREEN_HEIGHT
+    val isCompactLandscape = isLandscape && !isLargeScreen
     val largestBandDigits = when {
+        isLandscape && isLargeScreen -> 96.dp
         isLandscape -> 64.dp
+        isLargeScreen -> 108.dp
         maxWidth < 400.dp -> 76.dp
         else -> 96.dp
     }
@@ -74,7 +78,7 @@ internal fun RideLayout(
     val covered = if (isLocked) Modifier.clearAndSetSemantics {}.focusProperties { canFocus = false } else Modifier
     val content = Modifier
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-        .padding(horizontal = 20.dp, vertical = if (isLandscape) 8.dp else 16.dp)
+        .padding(horizontal = if (isLargeScreen) 28.dp else 20.dp, vertical = if (isCompactLandscape) 8.dp else 16.dp)
 
     val values: @Composable ColumnScope.() -> Unit = {
         LiveFigure(mainFigure, Modifier.weight(1.9f).fillMaxWidth())
@@ -91,7 +95,7 @@ internal fun RideLayout(
     val controlArea: @Composable () -> Unit = {
         // Room for both hold buttons, also where the controls are a single row.
         Box(if (isLocked && pause != null) Modifier.heightIn(min = LockCoverHeight) else Modifier) {
-            Column(covered, Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp)) {
+            Column(covered, Arrangement.spacedBy(if (isCompactLandscape) 8.dp else 12.dp)) {
                 note?.let { TrainerNote(it) }
                 controls(RideArrangement(isLandscape, isLowLandscape) { isLocked = true })
             }
@@ -100,11 +104,13 @@ internal fun RideLayout(
     }
 
     Column {
-        InstructionBand(instruction, largestBandDigits, if (isLandscape) 8.dp else 14.dp)
+        InstructionBand(instruction, largestBandDigits, if (isCompactLandscape) 8.dp else 14.dp)
         if (isLandscape) {
-            Row(content.weight(1f), Arrangement.spacedBy(28.dp)) {
-                Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(8.dp), content = values)
-                Column(Modifier.weight(1.15f).fillMaxHeight(), Arrangement.spacedBy(8.dp)) {
+            val columnGap = if (isLargeScreen) 32.dp else 28.dp
+            val rowGap = if (isLargeScreen) 12.dp else 8.dp
+            Row(content.weight(1f), Arrangement.spacedBy(columnGap)) {
+                Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(rowGap), content = values)
+                Column(Modifier.weight(1.15f).fillMaxHeight(), Arrangement.spacedBy(rowGap)) {
                     planArea(Modifier.weight(1f))
                     controlArea()
                 }
@@ -137,6 +143,8 @@ private fun FittingBox(content: @Composable BoxWithConstraintsScope.() -> Unit) 
     CompositionLocalProvider(LocalDensity provides used) { content() }
 }
 
+private val LARGE_SCREEN_WIDTH = 600.dp
+private val LARGE_SCREEN_HEIGHT = 550.dp
 private val TALL_SCREEN = 800.dp
 private val SHORT_SCREEN = 700.dp
 private val LOW_SCREEN = 400.dp

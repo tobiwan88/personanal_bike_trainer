@@ -40,31 +40,40 @@ import kotlin.time.Duration.Companion.seconds
 import org.robolectric.annotation.Config
 
 open class HomeScreenshotTest : ScreenshotTest() {
-    @Test fun home() = capture("home") {
-        HomeScreen(
-            HomeContent(
-                trainerName = "DIRETO XR 0412",
-                strapName = "HRM-Dual",
-                workouts = listOf(WorkoutEntry(1, intervals), WorkoutEntry(2, sweetSpot)),
-                routes = listOf(RouteEntry(1, route, route.distanceMeters, route.ascentMeters)),
-                today = Today(
+    @Test fun home() = capture("home") { FullHome() }
+
+    @Test
+    @Config(qualifiers = TABLET_LANDSCAPE)
+    fun homeTabletLandscape() = capture("home-tablet-landscape") { FullHome() }
+
+    @Test
+    @Config(qualifiers = TABLET_PORTRAIT)
+    fun homeTabletPortrait() = capture("home-tablet-portrait") { FullHome() }
+
+    @Composable
+    private fun FullHome() = HomeScreen(
+        HomeContent(
+            trainerName = "DIRETO XR 0412",
+            strapName = "HRM-Dual",
+            workouts = listOf(WorkoutEntry(1, intervals), WorkoutEntry(2, sweetSpot)),
+            routes = listOf(RouteEntry(1, route, route.distanceMeters, route.ascentMeters)),
+            today = Today(
+                Condition.GOOD,
+                TrainingAdvisor.advise(
+                    RiderSettings(ftpWatts = 250, weightKg = 75.0),
+                    listOf(PastRide(LocalDate.of(2027, 1, 4), hardSeconds = 900)),
                     Condition.GOOD,
-                    TrainingAdvisor.advise(
-                        RiderSettings(ftpWatts = 250, weightKg = 75.0),
-                        listOf(PastRide(LocalDate.of(2027, 1, 4), hardSeconds = 900)),
-                        Condition.GOOD,
-                        LocalDate.of(2027, 1, 7),
-                    ),
-                    WorkoutEntry(null, sweetSpot),
+                    LocalDate.of(2027, 1, 7),
                 ),
-                sessions = listOf(
-                    SessionEntry(2, sweetSpot.name, LocalDate.of(2026, 12, 23), "23 Dec 2026", 3000),
-                    SessionEntry(1, route.name, LocalDate.of(2026, 12, 20), "20 Dec 2026", 4260),
-                ),
+                WorkoutEntry(null, sweetSpot),
             ),
-            HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
-        )
-    }
+            sessions = listOf(
+                SessionEntry(2, sweetSpot.name, LocalDate.of(2026, 12, 23), "23 Dec 2026", 3000),
+                SessionEntry(1, route.name, LocalDate.of(2026, 12, 20), "20 Dec 2026", 4260),
+            ),
+        ),
+        HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+    )
 
     private val proposalToday = LocalDate.of(2027, 1, 14)
 

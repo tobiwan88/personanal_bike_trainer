@@ -179,3 +179,5 @@ internal const val NARROW_PHONE = "w360dp-h800dp-port-xhdpi"
 internal const val SMALL_LANDSCAPE = "w640dp-h360dp-land-xhdpi"
 /** A landscape phone once the system bars are taken off. */
 internal const val LOW_LANDSCAPE = "w914dp-h340dp-land-xhdpi"
+internal const val TABLET_PORTRAIT = "w800dp-h1280dp-port-xhdpi"
+internal const val TABLET_LANDSCAPE = "w1280dp-h800dp-land-xhdpi"
