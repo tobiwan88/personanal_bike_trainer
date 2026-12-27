@@ -1,6 +1,7 @@
 package io.github.tobiwan88.velopace.home
 
 import android.content.Context
+import androidx.core.content.edit
 import io.github.tobiwan88.velopace.domain.*
 import io.github.tobiwan88.velopace.fit.FitException
 import io.github.tobiwan88.velopace.ui.R
@@ -43,14 +44,14 @@ class SourceImport(
 
     private fun enable(value: String, expiry: LocalDate?) = change {
         key.save(value)
-        prefs.edit().putString("expiry", expiry?.toString()).apply()
+        prefs.edit { putString("expiry", expiry?.toString()) }
     }
 
     private fun disable() = change {
         mutableHints.value = null
         client = null
         key.delete()
-        prefs.edit().remove("expiry").apply()
+        prefs.edit { remove("expiry") }
     }
 
     private fun change(action: () -> Unit) {
@@ -142,7 +143,7 @@ class SourceImport(
     }
 
     private fun pause(limit: RateLimited): String {
-        prefs.edit().putLong("retry", limit.untilMs).apply()
+        prefs.edit { putLong("retry", limit.untilMs) }
         return context.getString(R.string.source_retry, DateFormat.getDateTimeInstance().format(limit.untilMs))
     }
 }

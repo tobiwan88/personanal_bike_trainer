@@ -3,6 +3,7 @@ package io.github.tobiwan88.velopace.home
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.BLUETOOTH_SCAN
 import android.Manifest.permission.POST_NOTIFICATIONS
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.runtime.Composable
@@ -59,7 +60,12 @@ private fun DevicePickerRoute(
         state,
         DevicePickerActions(
             requestPermission = {
-                permissionRequest.launch(arrayOf(BLUETOOTH_SCAN, BLUETOOTH_CONNECT, POST_NOTIFICATIONS))
+                val permissions = buildList {
+                    add(BLUETOOTH_SCAN)
+                    add(BLUETOOTH_CONNECT)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(POST_NOTIFICATIONS)
+                }.toTypedArray()
+                permissionRequest.launch(permissions)
             },
             select = select,
             back = back,

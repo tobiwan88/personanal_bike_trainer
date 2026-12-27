@@ -53,7 +53,10 @@ android {
 }
 
 // The screenshot tests write here. Declared, so that a test run taken from the cache brings the pictures too.
-tasks.withType<Test>().configureEach { outputs.dir(layout.buildDirectory.dir("screenshots")) }
+tasks.withType<Test>().configureEach {
+    outputs.dir(layout.buildDirectory.dir("screenshots"))
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+}
 
 dependencies {
     api(project(":gpx-sim"))
@@ -62,6 +65,10 @@ dependencies {
     api(libs.compose.material3)
     implementation(libs.activity.compose)
     implementation(libs.compose.tooling.preview)
+    constraints {
+        // Align transitive lifecycle artifacts with :app so Android Lint runs its lifecycle checks.
+        implementation(libs.lifecycle.runtime.compose)
+    }
     debugImplementation(libs.compose.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.compose.ui.test.junit4)

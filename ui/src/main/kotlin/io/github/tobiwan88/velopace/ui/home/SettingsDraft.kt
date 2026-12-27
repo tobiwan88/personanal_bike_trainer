@@ -1,7 +1,9 @@
 package io.github.tobiwan88.velopace.ui.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.tobiwan88.velopace.domain.Problem
@@ -22,12 +24,12 @@ internal class SettingsDraft(
     val intervalSounds: MutableState<Boolean>,
     val onlineMap: MutableState<Boolean>,
     val topoMap: MutableState<Boolean>,
-    val drinkMinutes: MutableState<Int>,
+    val drinkMinutes: MutableIntState,
     val fanReminder: MutableState<Boolean>,
     val reminderSounds: MutableState<Boolean>,
     val maxHeartRate: MutableState<String>,
     val age: MutableState<String>,
-    val intensityPercent: MutableState<Int>,
+    val intensityPercent: MutableIntState,
     private val year: Int,
 ) {
     /** A failure says what is not usable. */
@@ -46,7 +48,7 @@ internal class SettingsDraft(
                 intervalSounds = intervalSounds.value,
                 onlineMap = onlineMap.value,
                 topoMap = onlineMap.value && topoMap.value,
-                drinkReminderMinutes = drinkMinutes.value,
+                drinkReminderMinutes = drinkMinutes.intValue,
                 fanReminder = fanReminder.value,
                 reminderSounds = reminderSounds.value,
                 maxHeartRateBpm = parseMaxHeartRate(maxHeartRate.value),
@@ -69,12 +71,12 @@ internal fun rememberSettingsDraft(settings: RiderSettings, intensityPercent: In
         intervalSounds = rememberSaveable { mutableStateOf(settings.intervalSounds) },
         onlineMap = rememberSaveable { mutableStateOf(settings.onlineMap) },
         topoMap = rememberSaveable { mutableStateOf(settings.topoMap) },
-        drinkMinutes = rememberSaveable { mutableStateOf(settings.drinkReminderMinutes) },
+        drinkMinutes = rememberSaveable { mutableIntStateOf(settings.drinkReminderMinutes) },
         fanReminder = rememberSaveable { mutableStateOf(settings.fanReminder) },
         reminderSounds = rememberSaveable { mutableStateOf(settings.reminderSounds) },
         maxHeartRate = rememberSaveable { mutableStateOf(settings.maxHeartRateBpm?.toString().orEmpty()) },
         age = rememberSaveable { mutableStateOf(settings.birthYear?.let { "${year - it}" }.orEmpty()) },
-        intensityPercent = rememberSaveable { mutableStateOf(intensityPercent) },
+        intensityPercent = rememberSaveable { mutableIntStateOf(intensityPercent) },
         year = year,
     )
 }

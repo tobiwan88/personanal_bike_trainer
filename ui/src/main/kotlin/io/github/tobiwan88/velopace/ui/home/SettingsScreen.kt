@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -60,7 +61,7 @@ fun SettingsScreen(
     val resources = LocalResources.current
     val draft = rememberSettingsDraft(settings, intensity.percent)
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
-    var selected by rememberSaveable { mutableStateOf(0) }
+    var selected by rememberSaveable { mutableIntStateOf(0) }
     val menuScroll = rememberScrollState()
     val toMenu = { page = null }
     BackHandler(page != null, toMenu)
@@ -71,7 +72,7 @@ fun SettingsScreen(
         else -> Unit
     }
     val edited = draft.edited()
-    val isChanged = edited.getOrNull() != settings || draft.intensityPercent.value != intensity.percent
+    val isChanged = edited.getOrNull() != settings || draft.intensityPercent.intValue != intensity.percent
 
     // A page of its own for each, or they would share how far they are scrolled.
     key(page) {
@@ -83,7 +84,7 @@ fun SettingsScreen(
                     edited.exceptionOrNull()?.let { Quiet(resources.explain(it, R.string.enter_ftp)) }
                     if (page == null && edited.isSuccess) Quiet(stringResource(R.string.not_saved))
                     PrimaryButton(stringResource(R.string.save), Modifier.fillMaxWidth(), edited.isSuccess) {
-                        edited.onSuccess { actions.save(it, draft.intensityPercent.value) }
+                        edited.onSuccess { actions.save(it, draft.intensityPercent.intValue) }
                     }
                 }
             },
