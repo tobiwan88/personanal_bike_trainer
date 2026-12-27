@@ -29,6 +29,8 @@ To try a release build on your own phone, sign it with this machine's Android de
 
 Raise `versionCode` and `versionName` in `app/build.gradle.kts`, add `changelogs/<versionCode * 10 + 3>.txt` (at most 500 characters) for every language in `fastlane/metadata/android/`, list the release in `ui/.../home/WhatsNewScreen.kt` so the app shows it too, and tag the commit `v<versionName>`.
 
+To sign a release build locally, provide `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` as environment variables or Gradle properties (`releaseStoreFile`, etc.). Tagging `v<versionName>` runs `.github/workflows/release.yml` to verify, build per-ABI APKs with `SHA256SUMS.txt` (signed if `RELEASE_KEYSTORE_BASE64` and the matching secrets are set), and publish a GitHub Release.
+
 ## Licences
 
 Apache 2.0, see `LICENSE`. Notices of bundled libraries and the font are in `ui/src/main/res/raw/` and shown in the app under Settings, About. Map data © OpenStreetMap contributors (ODbL), served by OpenFreeMap. The topo view shades hills with terrain tiles from [Mapterhorn](https://mapterhorn.com/attribution), which lists the elevation sources and their licences.

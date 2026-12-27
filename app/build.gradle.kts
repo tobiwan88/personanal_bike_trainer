@@ -40,6 +40,22 @@ android {
         isUniversalApk = false
     }
 
+    val releaseStoreFile = providers.environmentVariable("RELEASE_STORE_FILE")
+        .orElse(providers.gradleProperty("releaseStoreFile")).orNull
+    if (!releaseStoreFile.isNullOrBlank()) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = providers.environmentVariable("RELEASE_STORE_PASSWORD")
+                    .orElse(providers.gradleProperty("releaseStorePassword")).orNull
+                keyAlias = providers.environmentVariable("RELEASE_KEY_ALIAS")
+                    .orElse(providers.gradleProperty("releaseKeyAlias")).orNull
+                keyPassword = providers.environmentVariable("RELEASE_KEY_PASSWORD")
+                    .orElse(providers.gradleProperty("releaseKeyPassword")).orNull
+            }
+        }
+    }
+
     buildFeatures.buildConfig = true
     buildTypes {
         debug {
@@ -52,9 +68,11 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // For trying a release on one's own phone. Left unsigned otherwise, as F-Droid signs itself.
-            if (providers.gradleProperty("signWithDebugKey").orNull == "true") {
-                signingConfig = signingConfigs.getByName("debug")
+            // Left unsigned by default so F-Droid signs itself.
+            signingConfig = when {
+                !releaseStoreFile.isNullOrBlank() -> signingConfigs.getByName("release")
+                providers.gradleProperty("signWithDebugKey").orNull == "true" -> signingConfigs.getByName("debug")
+                else -> null
             }
         }
     }
