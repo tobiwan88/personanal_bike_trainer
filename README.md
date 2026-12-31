@@ -14,6 +14,14 @@ Android app that rides workouts and GPX routes on a Bluetooth smart trainer. Loc
 
 The load estimate uses up to 180 days of recorded and imported rides with power. One hour at FTP scores 100. Daily totals feed exponentially smoothed 42-day and 7-day estimates, both starting at zero. Form is their difference including today. Missing days count as zero. After at least six measured riding days and a history reaching back six weeks, a difference of −15 or lower with short-term load above 130% of long-term load can ease a hard suggestion. These are coaching heuristics. The calendar and feedback are included in database backups.
 
+## Workout tools
+
+- In the trainer picker, open PowerMatch and select a separate Bluetooth Cycling Power sensor. During workouts the power label identifies the current source. After three seconds of silence the trainer takes over. The ERG correction follows the difference between the two readings, capped at 2 W/s, 10% of target and 25 W. Free rides and routes use the trainer alone.
+- In workout preparation, enable cadence coaching and choose separate easy and hard targets. The optional spin drill adds 10 rpm for the second half of each easy minute. A cue appears after six seconds outside the ±5 rpm range. FTP tests skip cadence coaching.
+- During ERG efforts, prolonged low cadence with falling power eases resistance. Below 45 rpm the trainer releases the load. After two seconds at 55 rpm or above it returns toward target.
+- In a saved workout, compare the steps with an earlier matching ride. The comparison uses the FTP from each ride and shows skipped steps separately. Perceived effort applies to the whole ride.
+- A session with power and heart rate can show aerobic decoupling. After the first five minutes the app looks for at least 20 continuous steady minutes at 45–85% of FTP and compares watts per heartbeat across the two halves.
+
 ## Trainers
 
 Only the Elite Direto XR has been tried. The others should work, but nobody has ridden them with this app yet.

@@ -33,6 +33,11 @@ fun WorkoutPreparationRoute(
             val folder = content.workouts.find { it.id == id }?.folder
             FolderChoice(folder, content.folders) { viewModel.moveWorkout(id, it) }
         },
+        startWithCadence = if (preparation.ftpTest == null) {
+            { plan -> viewModel.rideWorkout(preparation, settings, plan) }
+        } else {
+            null
+        },
     )
 }
 

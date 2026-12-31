@@ -21,6 +21,10 @@ class NearbyDeviceSearch(private val context: Context) {
 
     fun trainers(): Flow<DeviceSearch> = search { scanner.trainers() }
 
+    fun powerMeters(trainer: String?): Flow<DeviceSearch> = search {
+        scanner.powerMeters().map { devices -> devices.filterNot { it.address == trainer } }
+    }
+
     fun straps(): Flow<DeviceSearch> = search { scanner.heartRateMonitors() }
 
     private fun search(scan: () -> Flow<List<BluetoothPeripheral>>): Flow<DeviceSearch> {

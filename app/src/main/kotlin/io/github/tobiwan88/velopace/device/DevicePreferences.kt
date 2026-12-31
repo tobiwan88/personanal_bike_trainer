@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Remembered Bluetooth devices belong to this phone and stay out of the database backup. */
 class DevicePreferences(context: Context) {
     val trainer = RememberedDevice(context, "trainer")
+    val meter = RememberedDevice(context, "powerMeter")
     val strap = RememberedDevice(context, "strap")
 }
 

@@ -24,8 +24,9 @@ class DevicePickerActions(val requestPermission: () -> Unit, val select: (Nearby
 
 /** [withoutDevice] labels the choice that needs no Bluetooth device. */
 @Composable
-fun DevicePickerScreen(title: String, hint: String, withoutDevice: String, search: DeviceSearch, actions: DevicePickerActions) =
+fun DevicePickerScreen(title: String, hint: String, withoutDevice: String, search: DeviceSearch, actions: DevicePickerActions, extra: @Composable () -> Unit = {}) =
     Page(title, actions.back) {
+        extra()
         when (search) {
             DeviceSearch.PermissionMissing -> {
                 Text(stringResource(R.string.bluetooth_reason))

@@ -1,0 +1,16 @@
+<resources>
+    <string name="cadence_coaching">Kadenz-Coaching</string>
+    <string name="cadence_easy">Lockere Abschnitte</string>
+    <string name="cadence_hard">Harte Abschnitte</string>
+    <string name="cadence_drill">Technikübung · In der zweiten Hälfte jeder lockeren Minute 10 U/min schneller treten</string>
+    <string name="cadence_rpm">%1$d U/min</string>
+    <string name="cadence_range">%1$d–%2$d U/min</string>
+    <string name="cadence_faster">Schneller · %1$d</string>
+    <string name="cadence_slower">Langsamer · %1$d</string>
+    <string name="match_title">PowerMatch</string>
+    <string name="match_hint">Wähle einen separaten Bluetooth-Leistungsmesser für Workouts. ERG passt sich schrittweise an seine Messwerte an. Bei Signalausfall liefert der Trainer wieder die Wattwerte.</string>
+    <string name="match_off">Nur Trainer</string>
+    <string name="match_device">PowerMatch · %1$s</string>
+    <string name="match_meter_watts">Sensor W</string>
+    <string name="match_trainer_watts">Trainer W</string>
+</resources>

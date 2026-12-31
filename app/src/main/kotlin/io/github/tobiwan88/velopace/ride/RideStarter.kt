@@ -11,11 +11,13 @@ import io.github.tobiwan88.velopace.domain.Trainer
 import io.github.tobiwan88.velopace.domain.Workout
 import io.github.tobiwan88.velopace.ftms.FtmsTrainer
 import io.github.tobiwan88.velopace.heartrate.HeartRateStrap
+import io.github.tobiwan88.velopace.power.withPowerMeter
 import io.github.tobiwan88.velopace.route.GradeSettings
 import io.github.tobiwan88.velopace.route.RouteRide
 import io.github.tobiwan88.velopace.simulator.SimulatedFtmsTransport
 import io.github.tobiwan88.velopace.storage.session.SessionEntity
 import io.github.tobiwan88.velopace.trainer.BluetoothTrainer
+import io.github.tobiwan88.velopace.workout.CadencePlan
 import io.github.tobiwan88.velopace.workout.FreeRide
 import io.github.tobiwan88.velopace.workout.WorkoutRide
 
@@ -31,8 +33,9 @@ class RideStarter(
         ftpTest: FtpTest?,
         intensityPercent: Int,
         settings: RiderSettings,
-    ) = start(workout.name, settings, workoutId = workoutId, ftpTest = ftpTest) {
-        WorkoutRide(it, workout, settings.ftpWatts, intensityPercent = intensityPercent, ftpTest = ftpTest)
+        cadencePlan: CadencePlan? = null,
+    ) = start(workout.name, settings, matchPower = true, workoutId = workoutId, ftpTest = ftpTest) {
+        WorkoutRide(it, workout, settings.ftpWatts, intensityPercent = intensityPercent, ftpTest = ftpTest, cadencePlan = cadencePlan)
     }
 
     fun startRoute(route: Route, routeId: Long, settings: RiderSettings) =
@@ -50,10 +53,15 @@ class RideStarter(
         workoutId: Long? = null,
         routeId: Long? = null,
         ftpTest: FtpTest? = null,
+        matchPower: Boolean = false,
         createRide: (Trainer) -> Ride,
     ) {
         val trainerAddress = devices.trainer.device.value?.address
-        val trainer = trainerAddress?.let { BluetoothTrainer(context, it, settings.weightKg) }
+        val meter = devices.meter.device.value?.address?.takeIf { matchPower && it != trainerAddress }
+        val trainer = trainerAddress?.let {
+            val bike = BluetoothTrainer(context, it, settings.weightKg)
+            if (meter == null) bike else bike.withPowerMeter(context, meter)
+        }
             ?: FtmsTrainer(SimulatedFtmsTransport())
         val strap = devices.strap.device.value?.let { HeartRateStrap(context, it.address) }
         controller.start(

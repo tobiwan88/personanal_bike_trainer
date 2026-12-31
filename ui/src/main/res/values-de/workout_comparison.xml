@@ -1,0 +1,11 @@
+<resources>
+    <string name="compare_workout">Mit früherem Workout vergleichen</string>
+    <string name="compare_hint">Mitte · diese Fahrt. Rechts · ausgewählte Fahrt. Die Anstrengung gilt für die gesamte Fahrt. Je Schritt siehst du die mittlere Leistung relativ zur jeweiligen FTP, den Puls und die Trittfrequenz.</string>
+    <string name="compare_ftp">FTP (W)</string>
+    <string name="compare_effort">Anstrengung / 10</string>
+    <string name="compare_power" formatted="false">W · % FTP</string>
+    <string name="compare_bpm">Puls (bpm)</string>
+    <string name="compare_rpm">Kadenz (U/min)</string>
+    <string name="compare_skipped">Übersprungen</string>
+    <string name="compare_close">Vergleich beenden</string>
+</resources>

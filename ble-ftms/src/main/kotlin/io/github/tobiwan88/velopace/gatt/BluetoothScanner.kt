@@ -26,6 +26,8 @@ class BluetoothScanner(private val context: Context) {
         offering(CYCLING_POWER_SERVICE),
     )
 
+    fun powerMeters(): Flow<List<BluetoothPeripheral>> = scan(offering(CYCLING_POWER_SERVICE))
+
     fun heartRateMonitors(): Flow<List<BluetoothPeripheral>> = scan(offering(HEART_RATE_SERVICE))
 
     private fun offering(service: UUID) = ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build()

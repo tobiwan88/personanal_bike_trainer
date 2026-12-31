@@ -1,0 +1,5 @@
+<resources>
+    <string name="decoupling_title">Aerobic decoupling · %1$s %%</string>
+    <string name="decoupling_ratio">Steady riding for %1$d min · Power per heartbeat in the first and second halves: %2$s → %3$s W/bpm.</string>
+    <string name="decoupling_hint">A positive value means fewer watts per heartbeat in the second half. The comparison uses at least 20 continuous minutes at similar power after the first five minutes.</string>
+</resources>

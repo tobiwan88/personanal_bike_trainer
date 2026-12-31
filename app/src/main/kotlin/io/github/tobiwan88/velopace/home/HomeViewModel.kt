@@ -11,6 +11,7 @@ import io.github.tobiwan88.velopace.device.NearbyDeviceSearch
 import io.github.tobiwan88.velopace.domain.Condition
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.HealthData
+import io.github.tobiwan88.velopace.domain.PreviousWorkout
 import io.github.tobiwan88.velopace.domain.RideDifficulty
 import io.github.tobiwan88.velopace.domain.RideLimiter
 import io.github.tobiwan88.velopace.domain.RiderSettings
@@ -44,6 +45,7 @@ import io.github.tobiwan88.velopace.ui.home.HomeContent
 import io.github.tobiwan88.velopace.ui.home.NearbyDevice
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
 import io.github.tobiwan88.velopace.ui.progress.ProgressContent
+import io.github.tobiwan88.velopace.workout.CadencePlan
 import io.github.tobiwan88.velopace.workout.plan.Proposal
 import io.github.tobiwan88.velopace.workout.plan.TrainingCalendar
 import io.github.tobiwan88.velopace.workout.plan.WorkoutCatalogue
@@ -165,9 +167,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun searchTrainers(): Flow<DeviceSearch> = nearbyDevices.trainers()
 
+    val meterDevice = devices.meter.device
+
+    fun searchMeters() = nearbyDevices.powerMeters(trainerDevice.value?.address)
+
+    fun selectMeter(device: NearbyDevice?) {
+        devices.meter.remember(device)
+        navigateTo(HomeDestination.Overview)
+    }
+
     fun searchStraps(): Flow<DeviceSearch> = nearbyDevices.straps()
 
     fun selectTrainer(device: NearbyDevice?) {
+        if (device?.address == meterDevice.value?.address) devices.meter.remember(null)
         devices.trainer.remember(device)
         navigateTo(HomeDestination.Overview)
     }
@@ -268,13 +280,24 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         database.routes().load(id)?.let { navigateTo(HomeDestination.RoutePreparation(id, it)) }
     }
 
+    private var comparisonJob: Job? = null
+
+    fun compareWorkout(id: Long, previous: PreviousWorkout?) {
+        comparisonJob?.cancel()
+        comparisonJob = launchReporting {
+            val result = previous?.let { database.sessions().loadComparison(it) }
+            updateSession(id) { it.copy(comparison = result) }
+        }
+    }
+
     fun openSession(id: Long) = launchReporting {
+        comparisonJob?.cancel()
         database.sessions().loadSession(id)?.let(::navigateTo)
     }
 
-    fun rideWorkout(preparation: HomeDestination.WorkoutPreparation, settings: RiderSettings) {
+    fun rideWorkout(preparation: HomeDestination.WorkoutPreparation, settings: RiderSettings, cadencePlan: CadencePlan? = null) {
         val percent = (training.value?.intensity ?: WorkoutIntensity()).startingPercent(preparation.ftpTest)
-        rideStarter.startWorkout(preparation.workout, preparation.id, preparation.ftpTest, percent, settings)
+        rideStarter.startWorkout(preparation.workout, preparation.id, preparation.ftpTest, percent, settings, cadencePlan)
     }
 
     fun rideRoute(preparation: HomeDestination.RoutePreparation, settings: RiderSettings) =

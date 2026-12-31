@@ -1,0 +1,11 @@
+<resources>
+    <string name="compare_workout">Compare with a previous workout</string>
+    <string name="compare_hint">Middle column · this ride. Right column · selected ride. Effort is for the whole ride. Each step shows average power relative to its own FTP, heart rate and pedalling cadence.</string>
+    <string name="compare_ftp">FTP (W)</string>
+    <string name="compare_effort">Effort / 10</string>
+    <string name="compare_power" formatted="false">W · % FTP</string>
+    <string name="compare_bpm">Heart rate (bpm)</string>
+    <string name="compare_rpm">Cadence (rpm)</string>
+    <string name="compare_skipped">Skipped</string>
+    <string name="compare_close">End comparison</string>
+</resources>

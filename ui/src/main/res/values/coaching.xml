@@ -1,0 +1,16 @@
+<resources>
+    <string name="cadence_coaching">Cadence coaching</string>
+    <string name="cadence_easy">Easy steps</string>
+    <string name="cadence_hard">Hard steps</string>
+    <string name="cadence_drill">Spin drill · add 10 rpm for the second half of every easy minute</string>
+    <string name="cadence_rpm">%1$d rpm</string>
+    <string name="cadence_range">%1$d–%2$d rpm</string>
+    <string name="cadence_faster">Faster · %1$d rpm</string>
+    <string name="cadence_slower">Slower · %1$d rpm</string>
+    <string name="match_title">PowerMatch</string>
+    <string name="match_hint">Choose a separate Bluetooth power meter for workouts. ERG follows its readings gradually. If the signal drops, the trainer supplies power again.</string>
+    <string name="match_off">Trainer only</string>
+    <string name="match_device">PowerMatch · %1$s</string>
+    <string name="match_meter_watts">Meter W</string>
+    <string name="match_trainer_watts">Trainer W</string>
+</resources>

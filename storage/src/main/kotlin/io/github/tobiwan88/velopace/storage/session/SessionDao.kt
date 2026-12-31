@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
+import io.github.tobiwan88.velopace.domain.PreviousWorkout
 import io.github.tobiwan88.velopace.domain.RideDifficulty
 import io.github.tobiwan88.velopace.domain.RideLimiter
 import io.github.tobiwan88.velopace.domain.RideSample
@@ -187,6 +188,27 @@ interface SessionDao {
 
     @Query("UPDATE sessions SET note = :note WHERE id = :sessionId")
     suspend fun saveNote(sessionId: Long, note: String?)
+
+    /**
+     * Built-ins have no workout id. Check the original percentage targets of all common steps
+     * as well as identity, so FTP changes and early stops are fine but edited targets are not.
+     */
+    @Query(
+        """
+        SELECT p.id, p.started_at_ms AS startedAtMs, p.ftp_watts AS ftpWatts, p.effort
+        FROM sessions AS s JOIN sessions AS p ON p.started_at_ms < s.started_at_ms
+        JOIN ride_events AS old ON old.session_id = p.id AND old.type = 'STEP_STARTED'
+        JOIN ride_events AS cur ON cur.session_id = s.id AND cur.type = 'STEP_STARTED' AND cur.step = old.step
+        WHERE s.id = :sessionId AND s.simulated = 0 AND p.simulated = 0
+          AND s.ended_at_ms IS NOT NULL AND p.ended_at_ms IS NOT NULL
+          AND p.workout_id IS s.workout_id AND (s.workout_id IS NOT NULL OR p.title = s.title)
+        GROUP BY p.id
+        HAVING MAX(old.target_start_percent IS NOT cur.target_start_percent
+                OR old.target_end_percent IS NOT cur.target_end_percent) = 0
+        ORDER BY p.started_at_ms DESC, p.id DESC
+        """,
+    )
+    suspend fun previousWorkouts(sessionId: Long): List<PreviousWorkout>
 
     @Query("SELECT * FROM sessions WHERE id = :sessionId")
     suspend fun find(sessionId: Long): SessionEntity?

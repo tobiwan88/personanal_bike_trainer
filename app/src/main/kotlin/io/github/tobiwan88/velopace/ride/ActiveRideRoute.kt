@@ -2,6 +2,7 @@ package io.github.tobiwan88.velopace.ride
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,7 +25,7 @@ import kotlinx.coroutines.delay
 fun ActiveRideRoute(activeRide: ActiveRide, stop: () -> Unit) {
     val link by activeRide.trainer.link.collectAsStateWithLifecycle()
     val live by activeRide.telemetry.collectAsStateWithLifecycle(TrainerTelemetry())
-    val telemetry = live.copy(powerWatts = steadyPower(live.powerWatts))
+    val telemetry = live.copy(powerWatts = key(live.powerSource) { steadyPower(live.powerWatts) })
     val notice by activeRide.notice.collectAsStateWithLifecycle()
     val capabilities by activeRide.trainer.capabilities.collectAsStateWithLifecycle()
     val actions = RideActions(activeRide.ride::pause, activeRide.ride::resume, stop)

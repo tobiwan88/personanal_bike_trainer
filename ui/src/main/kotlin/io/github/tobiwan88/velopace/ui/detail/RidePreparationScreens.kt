@@ -48,6 +48,7 @@ import io.github.tobiwan88.velopace.ui.home.Quiet
 import io.github.tobiwan88.velopace.ui.home.ValueRow
 import io.github.tobiwan88.velopace.ui.theme.NumberStyle
 import io.github.tobiwan88.velopace.ui.theme.TrainingZone
+import io.github.tobiwan88.velopace.workout.CadencePlan
 import io.github.tobiwan88.velopace.workout.RepeatedSteps
 import io.github.tobiwan88.velopace.workout.foldRepeats
 import kotlin.math.roundToInt
@@ -71,16 +72,23 @@ fun WorkoutPreparationScreen(
     actions: RidePreparationActions,
     intensityPercent: Int = 100,
     folder: FolderChoice? = null,
-) =
-    PreparationPage(workoutTitle(workout.name), trainerName, actions) {
+    startWithCadence: ((CadencePlan) -> Unit)? = null,
+) {
+    val cadence = if (startWithCadence == null) null else rememberCadenceSelection(workout)
+    PreparationPage(workoutTitle(workout.name), trainerName, actions, start = {
+        val plan = cadence?.plan
+        if (startWithCadence != null && plan != null) startWithCadence(plan) else actions.start()
+    }) {
         Quiet(stringResource(R.string.plan_summary, workout.duration.inWholeMinutes, ftpWatts))
         if (intensityPercent != 100) Quiet(stringResource(R.string.targets_at, intensityPercent))
         folder?.let { FolderRow(it) }
         WorkoutProfile(workout, Modifier.fillMaxWidth().height(140.dp))
+        if (cadence != null) CadenceControls(cadence)
         val targetFtpWatts = (ftpWatts * intensityPercent / 100.0).roundToInt()
         val repeats = remember(workout) { workout.foldRepeats() }
         Column { repeats.forEach { RepeatRow(it, targetFtpWatts) } }
     }
+}
 
 @Composable
 private fun FolderRow(choice: FolderChoice) {
@@ -129,7 +137,7 @@ fun RoutePreparationScreen(
     }
 
 @Composable
-private fun PreparationPage(title: String, trainerName: String?, actions: RidePreparationActions, content: @Composable () -> Unit) = Page(
+private fun PreparationPage(title: String, trainerName: String?, actions: RidePreparationActions, start: () -> Unit = actions.start, content: @Composable () -> Unit) = Page(
     title,
     actions.back,
     topAction = { actions.delete?.let { DeleteButton(stringResource(R.string.delete_question, title), it) } },
@@ -139,7 +147,7 @@ private fun PreparationPage(title: String, trainerName: String?, actions: RidePr
             OutlineButton(label, Modifier.fillMaxWidth(), it)
         }
         Quiet(stringResource(R.string.rides_on, trainerName ?: stringResource(R.string.simulated_trainer)))
-        PrimaryButton(stringResource(R.string.start), Modifier.fillMaxWidth(), onClick = actions.start)
+        PrimaryButton(stringResource(R.string.start), Modifier.fillMaxWidth(), onClick = start)
     },
 ) { content() }
 

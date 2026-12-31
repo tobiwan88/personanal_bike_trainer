@@ -1,6 +1,8 @@
 package io.github.tobiwan88.velopace.home
 
 import io.github.tobiwan88.velopace.domain.FtpTest
+import io.github.tobiwan88.velopace.domain.PreviousWorkout
+import io.github.tobiwan88.velopace.domain.WorkoutComparison
 import io.github.tobiwan88.velopace.domain.intervalReviews
 import io.github.tobiwan88.velopace.storage.session.SessionDao
 import io.github.tobiwan88.velopace.storage.session.recordedEvents
@@ -13,6 +15,7 @@ internal suspend fun SessionDao.loadSession(id: Long): HomeDestination.Session? 
     val session = find(id) ?: return@withContext null
     val samples = recordedSamples(id)
     val test = session.ftpTest?.takeUnless { session.simulated }?.let(FtpTest::valueOf)
+    val reviews = intervalReviews(samples, recordedEvents(id))
     HomeDestination.Session(
         id,
         session.title,
@@ -25,7 +28,12 @@ internal suspend fun SessionDao.loadSession(id: Long): HomeDestination.Session? 
         difficulty = session.difficulty,
         limiter = session.limiter,
         note = session.note.orEmpty(),
-        intervals = intervalReviews(samples, recordedEvents(id)),
+        intervals = reviews,
+        previousWorkouts = if (reviews.isEmpty() || session.simulated) emptyList() else previousWorkouts(id),
         uncompletedTest = test?.takeUnless { session.ftpTestCompleted },
     )
+}
+
+internal suspend fun SessionDao.loadComparison(previous: PreviousWorkout): WorkoutComparison = withContext(Dispatchers.Default) {
+    WorkoutComparison(previous, intervalReviews(recordedSamples(previous.id), recordedEvents(previous.id)))
 }

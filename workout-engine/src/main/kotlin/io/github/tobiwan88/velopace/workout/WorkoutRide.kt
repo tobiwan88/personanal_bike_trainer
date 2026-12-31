@@ -27,6 +27,7 @@ data class WorkoutRideState(
     /** Null unless the ride is an FTP test. */
     val testEffort: FtpTestEffort? = null,
     val coach: LiveCoach = LiveCoach(),
+    val cadenceCoach: CadenceCoach? = null,
 ) : RideState {
     override val clock: RideClock get() = playback.clock
     override val load: TrainerLoad get() = loadState.load
@@ -41,12 +42,14 @@ class WorkoutRide(
     private val timeSource: TimeSource = TimeSource.Monotonic,
     intensityPercent: Int = 100,
     ftpTest: FtpTest? = null,
+    cadencePlan: CadencePlan? = null,
 ) : Ride {
     private val mutableState = MutableStateFlow(
         WorkoutRideState(
             WorkoutPlayback(workout, intensityPercent = intensityPercent),
             ftpWatts,
             testEffort = ftpTest?.let(FtpTestEffort::of),
+            cadenceCoach = if (ftpTest == null) cadencePlan?.let { CadenceCoach(it) } else null,
         ),
     )
     override val state: StateFlow<WorkoutRideState> = mutableState.asStateFlow()
@@ -98,7 +101,8 @@ class WorkoutRide(
                 isMet = if (isHeld) isErgRidden else isPacedMet == true,
             )
             val coach = current.coach.observe(current, playback, loadState, telemetry, elapsed)
-            current.copy(playback = playback, loadState = loadState, outcome = outcome, testEffort = testEffort, coach = coach)
+            val cadenceCoach = current.cadenceCoach?.observe(playback, loadState, telemetry, elapsed)
+            current.copy(playback = playback, loadState = loadState, outcome = outcome, testEffort = testEffort, coach = coach, cadenceCoach = cadenceCoach)
         }
         trainer.apply(next.load)
         return next.isFinished

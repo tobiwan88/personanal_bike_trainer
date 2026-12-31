@@ -18,10 +18,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.IntervalReview
+import io.github.tobiwan88.velopace.domain.PreviousWorkout
 import io.github.tobiwan88.velopace.domain.RideDifficulty
 import io.github.tobiwan88.velopace.domain.RideLimiter
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.RideSummary
+import io.github.tobiwan88.velopace.domain.WorkoutComparison
 import io.github.tobiwan88.velopace.domain.ridingTimeSince
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.chart.ChartPoint
@@ -74,6 +76,9 @@ fun SessionScreen(
     setLimiter: (RideLimiter?) -> Unit = {},
     note: String = "",
     saveNote: (String) -> Unit = {},
+    previousWorkouts: List<PreviousWorkout> = emptyList(),
+    comparison: WorkoutComparison? = null,
+    compareWorkout: (PreviousWorkout?) -> Unit = {},
 ) = Page(
     workoutTitle(title),
     actions.back,
@@ -119,7 +124,13 @@ fun SessionScreen(
     )
     if (draft != note) OutlineButton(stringResource(R.string.save), Modifier.fillMaxWidth()) { saveNote(draft) }
     FigureGrid(summary.details(ftpWatts))
-    if (intervals.isNotEmpty()) {
+    if (uncompletedTest == null && estimatedFtpWatts == null && limiter != RideLimiter.EQUIPMENT) {
+        Decoupling(samples, ftpWatts)
+    }
+    if (intervals.isNotEmpty() && previousWorkouts.isNotEmpty()) {
+        WorkoutComparisonSection(previousWorkouts, comparison, compareWorkout, intervals, ftpWatts, effort)
+    }
+    if (intervals.isNotEmpty() && comparison == null) {
         Text(stringResource(R.string.interval_review), style = MaterialTheme.typography.titleLarge)
         Quiet(stringResource(R.string.interval_hint))
         intervals.forEach { interval ->

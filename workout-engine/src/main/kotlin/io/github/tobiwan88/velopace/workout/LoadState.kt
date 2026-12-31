@@ -23,11 +23,11 @@ sealed interface LoadState {
             get() = TrainerLoad.TargetPower((fromWatts + (toWatts - fromWatts) * (elapsed / duration)).roundToInt())
     }
 
-    data class PowerHold(val watts: Int) : LoadState {
+    data class PowerHold(val watts: Int, val strugglingFor: Duration = Duration.ZERO) : LoadState {
         override val load = TrainerLoad.TargetPower(watts)
     }
 
-    data class CadenceProtection(val recoveredFor: Duration = Duration.ZERO) : LoadState {
-        override val load = TrainerLoad.Free
+    data class CadenceProtection(val recoveredFor: Duration = Duration.ZERO, val reliefWatts: Int? = null, val powerOnlyFor: Duration = Duration.ZERO) : LoadState {
+        override val load = reliefWatts?.let { TrainerLoad.TargetPower(it) } ?: TrainerLoad.Free
     }
 }

@@ -1,0 +1,5 @@
+<resources>
+    <string name="decoupling_title">Aerobe Entkopplung · %1$s %%</string>
+    <string name="decoupling_ratio">%1$d min gleichmäßig gefahren · Verhältnis von Leistung zu Puls in der ersten und zweiten Hälfte: %2$s → %3$s W/bpm.</string>
+    <string name="decoupling_hint">Ein positiver Wert bedeutet weniger Watt pro Herzschlag in der zweiten Hälfte. Nach den ersten fünf Minuten zählen mindestens 20 Minuten am Stück mit ähnlicher Leistung.</string>
+</resources>

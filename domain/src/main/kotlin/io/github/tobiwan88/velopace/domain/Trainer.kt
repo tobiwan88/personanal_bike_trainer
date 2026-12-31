@@ -34,11 +34,14 @@ sealed interface TrainerLoad {
     data class RoadGrade(val percent: Double) : TrainerLoad
 }
 
+enum class PowerSource { TRAINER, METER, FALLBACK }
+
 data class TrainerTelemetry(
     val powerWatts: Int? = null,
     val cadenceRpm: Double? = null,
     val speedKph: Double? = null,
     val heartRateBpm: Int? = null,
+    val powerSource: PowerSource = PowerSource.TRAINER,
 ) {
     /** Power stands in for trainers that report no cadence. */
     val isPedaling: Boolean get() = cadenceRpm?.let { it > 0 } ?: ((powerWatts ?: 0) > 0)

@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.tobiwan88.velopace.domain.PowerSource
 import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.TrainerLoad
@@ -42,6 +43,8 @@ import io.github.tobiwan88.velopace.ui.component.WrappingRow
 import io.github.tobiwan88.velopace.ui.component.describe
 import io.github.tobiwan88.velopace.ui.component.toClock
 import io.github.tobiwan88.velopace.ui.theme.TrainingZone
+import io.github.tobiwan88.velopace.workout.CadenceCoach
+import io.github.tobiwan88.velopace.workout.CadenceCue
 import io.github.tobiwan88.velopace.workout.ComfortNotice
 import io.github.tobiwan88.velopace.workout.EaseReason
 import io.github.tobiwan88.velopace.workout.LiveCoach
@@ -75,7 +78,7 @@ fun WorkoutRideScreen(
         },
         mainFigure = powerFigure(telemetry, (target as? TrainerLoad.TargetPower)?.watts.takeIf { notice == null }),
         figures = listOf(
-            cadenceFigure(telemetry).copy(isAlert = isSpinningUp),
+            cadenceFigure(telemetry, ride.cadenceCoach.takeIf { notice == null }, isSpinningUp),
             heartRateFigure(telemetry),
         ),
         plan = { chart, covered ->
@@ -224,7 +227,13 @@ private val COUNTDOWN_ALERT = 3.seconds
 @Composable
 internal fun powerFigure(telemetry: TrainerTelemetry, targetWatts: Int? = null): Figure {
     val watts = telemetry.powerWatts
-    val unit = stringResource(R.string.your_power)
+    val unit = stringResource(
+        when (telemetry.powerSource) {
+            PowerSource.TRAINER -> R.string.your_power
+            PowerSource.METER -> R.string.match_meter_watts
+            PowerSource.FALLBACK -> R.string.match_trainer_watts
+        },
+    )
     val label = if (watts != null && targetWatts != null) {
         stringResource(R.string.power_off_target, unit, watts - targetWatts)
     } else {
@@ -234,8 +243,18 @@ internal fun powerFigure(telemetry: TrainerTelemetry, targetWatts: Int? = null):
 }
 
 @Composable
-internal fun cadenceFigure(telemetry: TrainerTelemetry) =
-    Figure("${telemetry.cadenceRpm?.roundToInt() ?: NO_VALUE}", stringResource(R.string.cadence))
+internal fun cadenceFigure(telemetry: TrainerTelemetry, coach: CadenceCoach? = null, spinningUp: Boolean = false): Figure {
+    val rpm = telemetry.cadenceRpm?.takeIf { it in 0.0..250.0 }
+    val target = coach?.target?.takeIf { rpm != null && rpm > 0 && !spinningUp }
+    val cue = coach?.cue?.takeIf { target != null }
+    val label = when {
+        target == null -> stringResource(R.string.cadence)
+        cue == CadenceCue.FASTER -> stringResource(R.string.cadence_faster, target)
+        cue == CadenceCue.SLOWER -> stringResource(R.string.cadence_slower, target)
+        else -> stringResource(R.string.cadence_range, target - 5, target + 5)
+    }
+    return Figure("${rpm?.roundToInt() ?: NO_VALUE}", label, isAlert = spinningUp || cue != null)
+}
 
 @Composable
 internal fun heartRateFigure(telemetry: TrainerTelemetry) =
