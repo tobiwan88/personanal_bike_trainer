@@ -1,0 +1,16 @@
+<resources>
+    <string name="difficulty_question">Wie war das Training?</string>
+    <string name="too_easy">Zu leicht</string>
+    <string name="just_right">Genau richtig</string>
+    <string name="too_hard">Zu schwer</string>
+    <string name="limiter_question">Was hat dich gebremst oder zum Abbruch bewegt?</string>
+    <string name="limit_legs">Beine</string>
+    <string name="limit_breath">Atmung</string>
+    <string name="limit_heat">Hitze</string>
+    <string name="limit_time">Zeitmangel</string>
+    <string name="limit_equipment">Technik</string>
+    <string name="limit_motivation">Motivation</string>
+    <string name="limit_none">Nichts</string>
+    <string name="limiter_hint">Erneut antippen, um die Auswahl zu löschen. Dein Feedback hilft, die Intensität harter Workouts anzupassen.</string>
+    <string name="limiter_external">Diese Fahrt zählt bei der Anpassung der Workout-Intensität nicht mit. Erneut antippen, um die Auswahl zu löschen.</string>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="calendar_auto">Automatisch</string>
+    <string name="calendar_today">Zeit heute</string>
+    <string name="calendar_edit">Zeiten und Event bearbeiten</string>
+    <string name="calendar_hint">Lege bevorzugte Tage und Zeitlimits fest. Automatische Tage füllen freie Plätze bis zum Wochenziel. Gilt auch ohne laufenden Plan.</string>
+    <plurals name="calendar_countdown">
+        <item quantity="one">Noch ein Tag · Kurze, lockere Fahrten in den letzten sieben Tagen.</item>
+        <item quantity="other">Noch %1$d Tage · Kurze, lockere Fahrten in den letzten sieben Tagen.</item>
+    </plurals>
+    <string name="calendar_date">Eventdatum festlegen</string>
+    <string name="calendar_route">GPX-Strecke auswählen, um den Schwerpunkt aus Distanz und Anstieg abzuleiten.</string>
+    <string name="calendar_clear">Event entfernen</string>
+    <string name="calendar_distance">Distanz</string>
+    <string name="calendar_climb">Berge</string>
+    <string name="calendar_race">Rennen</string>
+    <string name="calendar_rest">Heute ist keine Einheit geplant.</string>
+    <string name="calendar_event_day">Heute ist dein Event. Keine zusätzliche Einheit geplant.</string>
+    <string name="calendar_fatigue">Die jüngste Belastung ist hoch im Vergleich zu deinem üblichen Training. Heute locker fahren.</string>
+</resources>

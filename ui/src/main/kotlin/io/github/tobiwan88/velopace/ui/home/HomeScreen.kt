@@ -51,6 +51,7 @@ import io.github.tobiwan88.velopace.ui.component.toClock
 import io.github.tobiwan88.velopace.ui.component.toDecimals
 import io.github.tobiwan88.velopace.ui.component.workoutTitle
 import io.github.tobiwan88.velopace.workout.plan.Proposal
+import io.github.tobiwan88.velopace.workout.plan.TrainingCalendar
 import io.github.tobiwan88.velopace.workout.plan.WorkoutKind
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.seconds
@@ -107,6 +108,7 @@ class HomeActions(
     val openTrainingPlan: () -> Unit,
     val acceptProposal: (Proposal) -> Unit,
     val declineProposal: (Proposal) -> Unit,
+    val saveCalendar: (TrainingCalendar) -> Unit = {},
 )
 
 @Composable

@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.velopace.domain.FtpChange
 import io.github.tobiwan88.velopace.domain.RideStats
+import io.github.tobiwan88.velopace.domain.TrainingInsights
 import io.github.tobiwan88.velopace.domain.TrainingWeek
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.chart.LabelledChart
@@ -39,6 +40,7 @@ data class ProgressContent(
     val weeks: List<TrainingWeek> = emptyList(),
     val bestWatts: Map<Duration, Int> = emptyMap(),
     val ftpChanges: List<FtpChange> = emptyList(),
+    val insights: TrainingInsights? = null,
 )
 
 private enum class Range(val weeks: Int, val label: Int) {
@@ -49,6 +51,7 @@ private enum class Range(val weeks: Int, val label: Int) {
 
 @Composable
 fun ProgressScreen(content: ProgressContent, back: () -> Unit) = Page(stringResource(R.string.progress), back) {
+    content.insights?.let { Insights(it) }
     SectionTitle(R.string.weekly_minutes)
     if (content.weeks.isNotEmpty()) WeeklyMinutes(content.weeks)
     SectionTitle(R.string.best_power)
@@ -99,7 +102,7 @@ private fun FtpHistory(changes: List<FtpChange>) {
 }
 
 @Composable
-private fun SectionTitle(title: Int) = Text(
+internal fun SectionTitle(title: Int) = Text(
     stringResource(title),
     Modifier.padding(top = 8.dp),
     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -107,7 +110,7 @@ private fun SectionTitle(title: Int) = Text(
 )
 
 @Composable
-private fun Duration.label(): String =
+internal fun Duration.label(): String =
     if (inWholeMinutes == 0L) stringResource(R.string.seconds, inWholeSeconds) else stringResource(R.string.minutes, inWholeMinutes)
 
-private fun LocalDate.toText(): String = format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+internal fun LocalDate.toText(): String = format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))

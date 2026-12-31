@@ -22,6 +22,21 @@ data class Adaptation(
     }
 }
 
+enum class RideDifficulty { TOO_EASY, JUST_RIGHT, TOO_HARD }
+
+enum class RideLimiter {
+    LEGS,
+    BREATH,
+    MOTIVATION,
+    TIME,
+    HEAT,
+    EQUIPMENT,
+    NONE,
+    ;
+
+    val external: Boolean get() = this == TIME || this == EQUIPMENT || this == HEAT || this == MOTIVATION
+}
+
 /** A finished ride as far as proposals look at it. */
 data class RideRecord(
     val startedAtMs: Long,
@@ -38,4 +53,7 @@ data class RideRecord(
     val outcome: WorkoutOutcome? = null,
     /** The best efforts up to where the effort of an FTP test ended, which alone speak for the test. */
     val testBestWatts: Map<Duration, Int> = bestWatts,
+    val trainingLoad: Int? = null,
+    val difficulty: RideDifficulty? = null,
+    val limiter: RideLimiter? = null,
 )

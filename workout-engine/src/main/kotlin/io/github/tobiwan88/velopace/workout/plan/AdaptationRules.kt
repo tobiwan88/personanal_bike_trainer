@@ -7,6 +7,7 @@ import io.github.tobiwan88.velopace.domain.FtpChange
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.PastRide
 import io.github.tobiwan88.velopace.domain.ProposalKind
+import io.github.tobiwan88.velopace.domain.RideDifficulty
 import io.github.tobiwan88.velopace.domain.RideRecord
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import java.time.LocalDate
@@ -15,7 +16,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
 /** What made a hard workout a struggle. */
-enum class StruggleSign { CUT_SHORT, ERG_OFF, EASED, ALL_OUT }
+enum class StruggleSign { CUT_SHORT, ERG_OFF, EASED, ALL_OUT, TOO_HARD }
 
 /** [rideDays] are those of all training rides, [records] need to reach back [AdaptationRules.LOOKBACK_DAYS]. */
 data class AdaptationInput(
@@ -27,6 +28,7 @@ data class AdaptationInput(
     val condition: Condition?,
     val today: LocalDate,
     val lastIllDay: LocalDate? = null,
+    val holdBack: Boolean = false,
 )
 
 /**
@@ -127,6 +129,7 @@ object AdaptationRules {
     }
 
     private fun mayGoUp(input: AdaptationInput): Boolean {
+        if (input.holdBack) return false
         val daysSinceRide = daysSinceRide(input)
         val daysSinceIll = input.lastIllDay?.let { ChronoUnit.DAYS.between(it, input.today) }
         return !input.settings.needsMedicalClearance &&
@@ -175,6 +178,7 @@ object AdaptationRules {
     }
 
     private fun hardWorkouts(records: List<RideRecord>) = records
+        .filter { it.limiter?.external != true }
         .filter { it.ftpTest == null && it.ridingTime >= PastRide.SHORTEST_TRAINING }
         .filter { ride -> ride.outcome.let { it != null && it.hardPlanned >= PastRide.HARD_SECONDS.seconds } }
         .sortedByDescending { it.startedAtMs }
@@ -183,12 +187,14 @@ object AdaptationRules {
         hardWorkouts(recent(input)).take(RECENT_HARD_WORKOUTS).count { struggleSigns(it).isNotEmpty() } >= STRUGGLES_NEEDED
 
     fun struggleSigns(ride: RideRecord): List<StruggleSign> {
+        if (ride.limiter?.external == true) return emptyList()
         val outcome = ride.outcome ?: return emptyList()
         val attempted = outcome.hardRidden + outcome.hardErgOff
         return listOfNotNull(
             StruggleSign.CUT_SHORT.takeIf { attempted < outcome.hardPlanned * CUT_SHORT_SHARE },
             StruggleSign.ERG_OFF.takeIf { outcome.hardErgOff >= ERG_OFF_TOLERATED },
             StruggleSign.EASED.takeIf { outcome.intensityDropPercent >= DROP_PERCENT },
+            StruggleSign.TOO_HARD.takeIf { ride.difficulty == RideDifficulty.TOO_HARD },
             StruggleSign.ALL_OUT.takeIf { (ride.effort ?: 0) >= ALL_OUT_EFFORT },
         )
     }
@@ -198,7 +204,11 @@ object AdaptationRules {
         return outcome.hardRidden >= outcome.hardPlanned * COMPLETE_SHARE &&
             !outcome.hardErgOff.isPositive() &&
             outcome.intensityDropPercent <= 0 &&
-            ride.effort.let { it != null && it <= EASY_EFFORT }
+            when (ride.difficulty) {
+                RideDifficulty.TOO_EASY -> (ride.effort ?: 0) <= EASY_EFFORT
+                RideDifficulty.JUST_RIGHT, RideDifficulty.TOO_HARD -> false
+                null -> ride.effort.let { it != null && it <= EASY_EFFORT }
+            }
     }
 
     private fun easier(input: AdaptationInput): Proposal? {

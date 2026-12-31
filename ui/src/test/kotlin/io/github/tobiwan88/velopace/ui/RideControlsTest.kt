@@ -50,7 +50,9 @@ import io.github.tobiwan88.velopace.ui.ride.RouteRideScreen
 import io.github.tobiwan88.velopace.ui.ride.WorkoutActions
 import io.github.tobiwan88.velopace.ui.ride.WorkoutRideScreen
 import io.github.tobiwan88.velopace.ui.theme.VeloPaceTheme
+import io.github.tobiwan88.velopace.workout.EaseReason
 import io.github.tobiwan88.velopace.workout.FreeRideState
+import io.github.tobiwan88.velopace.workout.LiveCoach
 import io.github.tobiwan88.velopace.workout.LoadState
 import io.github.tobiwan88.velopace.workout.WorkoutPlayback
 import io.github.tobiwan88.velopace.workout.WorkoutRideState
@@ -352,12 +354,25 @@ class RideControlsTest {
         compose.onNodeWithText("2D").assertExists()
     }
 
+    @Test
+    fun `live adjustment waits for a decision and respects the screen lock`() {
+        compose.setContent { Workout(riding, coach = LiveCoach(EaseReason.POWER)) }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(emptyList(), used)
+        tap("Lock")
+        compose.onNodeWithText("To 95 %").assertDoesNotExist()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(2)
+        hold("Hold to unlock")
+        tap("To 95 %")
+        assertEquals(listOf("coach true"), used)
+    }
+
     private fun showWorkout(clock: RideClock = riding) = compose.setContent { Workout(clock) }
 
     @Composable
-    private fun Workout(clock: RideClock, pause: () -> Unit = {}) = VeloPaceTheme {
+    private fun Workout(clock: RideClock, pause: () -> Unit = {}, coach: LiveCoach = LiveCoach()) = VeloPaceTheme {
         WorkoutRideScreen(
-            WorkoutRideState(WorkoutPlayback(steady, clock = clock), ftpWatts = 250, LoadState.PowerHold(225)),
+            WorkoutRideState(WorkoutPlayback(steady, clock = clock), ftpWatts = 250, LoadState.PowerHold(225), coach = coach),
             TrainerLink.READY,
             TrainerTelemetry(),
             RideActions(
@@ -368,7 +383,7 @@ class RideControlsTest {
                 { used += "resume" },
                 { used += "finish" },
             ),
-            WorkoutActions({ used += "skip" }, { used += "intensity $it" }, { used += "erg $it" }),
+            WorkoutActions({ used += "skip" }, { used += "intensity $it" }, { used += "erg $it" }, { used += "coach $it" }),
         )
     }
 

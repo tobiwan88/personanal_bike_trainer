@@ -4,8 +4,10 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import io.github.tobiwan88.velopace.domain.Adaptation
 import io.github.tobiwan88.velopace.domain.FtpChange
+import io.github.tobiwan88.velopace.domain.RideDifficulty
 import io.github.tobiwan88.velopace.domain.RideEvent
 import io.github.tobiwan88.velopace.domain.RideEventType
+import io.github.tobiwan88.velopace.domain.RideLimiter
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.StepTarget
 import io.github.tobiwan88.velopace.domain.TrainingGoal
@@ -17,6 +19,7 @@ import io.github.tobiwan88.velopace.storage.plan.observePlan
 import io.github.tobiwan88.velopace.storage.plan.savePlan
 import io.github.tobiwan88.velopace.storage.route.add
 import io.github.tobiwan88.velopace.storage.session.observeBestWatts
+import io.github.tobiwan88.velopace.storage.session.observeRecords
 import io.github.tobiwan88.velopace.storage.session.record
 import io.github.tobiwan88.velopace.storage.session.recordedEvents
 import io.github.tobiwan88.velopace.storage.session.summarizeFinishedRides
@@ -265,16 +268,48 @@ class TrainingDatabaseMigrationTest {
         val sessions = database.sessions()
         assertEquals(true, sessions.find(id)?.ftpTestCompleted)
         assertEquals(null, sessions.find(id)?.note)
+        assertNull(sessions.find(id)?.difficulty)
+        assertNull(sessions.find(id)?.limiter)
+        sessions.setDifficulty(id, RideDifficulty.JUST_RIGHT)
+        sessions.setLimiter(id, RideLimiter.TIME)
+        assertEquals(RideDifficulty.JUST_RIGHT, sessions.find(id)?.difficulty)
+        assertEquals(RideLimiter.TIME, sessions.find(id)?.limiter)
         sessions.saveNote(id, "Felt strong")
         assertEquals("Felt strong", sessions.find(id)?.note)
         sessions.saveNote(id, null)
         assertEquals(null, sessions.find(id)?.note)
     }
 
+    @Test
+    fun `version 16 keeps notes and recomputes load before applying feedback`() = runBlocking {
+        val id = database.sessions().insert(session().copy(endedAtMs = 599_000, note = "Out of time"))
+        database.sessions().insert(List(600) { sample(id).copy(recordedAtMs = it * 1000L, powerWatts = 200) })
+        database.sessions().summarizeFinishedRides()
+        database.close()
+        downgrade(16, "d0c793bc09f0c60718a3ade1fe5b5be0")
+        database = TrainingDatabase.open(context)
+        val sessions = database.sessions()
+        assertEquals("Out of time", sessions.find(id)?.note)
+        assertEquals(emptyMap(), sessions.observeBestWatts().first())
+        sessions.summarizeFinishedRides()
+        sessions.setDifficulty(id, RideDifficulty.JUST_RIGHT)
+        sessions.setLimiter(id, RideLimiter.TIME)
+        val record = sessions.observeRecords(0).first().single()
+        assertEquals(true, (record.trainingLoad ?: 0) > 0)
+        assertEquals(RideDifficulty.JUST_RIGHT, record.difficulty)
+        assertEquals(RideLimiter.TIME, record.limiter)
+        sessions.setLimiter(id, null)
+        assertNull(sessions.observeRecords(0).first().single().limiter)
+    }
+
     private fun downgrade(version: Int, identityHash: String, vararg addedColumns: Pair<String, String>) {
         val path = context.getDatabasePath("training.db").path
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.execSQL("ALTER TABLE sessions DROP COLUMN note")
+            it.execSQL("DROP TABLE training_calendar")
+            it.execSQL("ALTER TABLE sessions DROP COLUMN difficulty")
+            it.execSQL("ALTER TABLE sessions DROP COLUMN limiter")
+            it.execSQL("ALTER TABLE ride_stats DROP COLUMN training_load")
+            if (version < 16) it.execSQL("ALTER TABLE sessions DROP COLUMN note")
             if (version < 15) it.execSQL("ALTER TABLE sessions DROP COLUMN ftp_test_completed")
             if (version < 14) {
                 it.execSQL("DROP TABLE ride_events")

@@ -43,6 +43,10 @@ fun SessionRoute(
         endsIntensityPercent = session.estimatedFtpWatts?.let { training?.intensityEndedByFtp(it) },
         uncompletedTest = session.uncompletedTest,
         intervals = session.intervals,
+        difficulty = session.difficulty,
+        limiter = session.limiter,
+        setDifficulty = { viewModel.setDifficulty(session.id, it) },
+        setLimiter = { viewModel.setLimiter(session.id, it) },
         note = session.note,
         saveNote = { viewModel.saveNote(session.id, it) },
     )

@@ -11,6 +11,8 @@ import io.github.tobiwan88.velopace.device.NearbyDeviceSearch
 import io.github.tobiwan88.velopace.domain.Condition
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.HealthData
+import io.github.tobiwan88.velopace.domain.RideDifficulty
+import io.github.tobiwan88.velopace.domain.RideLimiter
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.TrainingPlan
 import io.github.tobiwan88.velopace.garmin.Garmin
@@ -31,6 +33,7 @@ import io.github.tobiwan88.velopace.training.ftpTestEntries
 import io.github.tobiwan88.velopace.training.observeCurrentDay
 import io.github.tobiwan88.velopace.training.observeProgress
 import io.github.tobiwan88.velopace.training.observeTraining
+import io.github.tobiwan88.velopace.training.toEntity
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.component.explain
 import io.github.tobiwan88.velopace.ui.component.workoutTitle
@@ -42,6 +45,7 @@ import io.github.tobiwan88.velopace.ui.home.NearbyDevice
 import io.github.tobiwan88.velopace.ui.home.WorkoutEntry
 import io.github.tobiwan88.velopace.ui.progress.ProgressContent
 import io.github.tobiwan88.velopace.workout.plan.Proposal
+import io.github.tobiwan88.velopace.workout.plan.TrainingCalendar
 import io.github.tobiwan88.velopace.workout.plan.WorkoutCatalogue
 import io.github.tobiwan88.velopace.workout.toBlocks
 import java.io.IOException
@@ -115,6 +119,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
     }
+
+    fun saveCalendar(calendar: TrainingCalendar) = launchReporting { database.trainingPlan().saveCalendar(calendar.toEntity()) }
 
     /** Null until it is read, and before the rider has a profile. */
     val training: StateFlow<TrainingState?> = database.observeTraining(currentDay, healthData)
@@ -207,6 +213,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun rate(session: HomeDestination.Session, effort: Int) = launchReporting {
         database.sessions().rate(session.id, effort)
         updateSession(session.id) { it.copy(effort = effort) }
+    }
+
+    fun setDifficulty(id: Long, difficulty: RideDifficulty?) = launchReporting {
+        database.sessions().setDifficulty(id, difficulty)
+        updateSession(id) { it.copy(difficulty = difficulty) }
+    }
+
+    fun setLimiter(id: Long, limiter: RideLimiter?) = launchReporting {
+        database.sessions().setLimiter(id, limiter)
+        updateSession(id) { it.copy(limiter = limiter) }
     }
 
     fun saveNote(id: Long, note: String) = launchReporting {

@@ -64,7 +64,7 @@ fun HomeRoute(viewModel: HomeViewModel, restartApp: () -> Unit) {
         is HomeDestination.Editor -> EditorRoute(viewModel, current)
         HomeDestination.Settings -> SettingsRoute(viewModel, settings, intensity, content.sessions, restartApp)
         HomeDestination.Progress -> ProgressRoute(viewModel, toOverview)
-        HomeDestination.TrainingPlan -> TrainingPlanRoute(viewModel, training?.plan, toOverview)
+        HomeDestination.TrainingPlan -> TrainingPlanRoute(viewModel, training?.plan?.copy(routes = content.routes.orEmpty()), toOverview)
         HomeDestination.TrainerPicker -> TrainerPickerRoute(viewModel, toOverview)
         HomeDestination.StrapPicker -> StrapPickerRoute(viewModel, toOverview)
         is HomeDestination.WorkoutPreparation ->
@@ -87,6 +87,7 @@ private fun OverviewRoute(viewModel: HomeViewModel, content: HomeContent, settin
             importFile = importFiles,
             openWorkout = viewModel::openWorkout,
             reportCondition = viewModel::reportCondition,
+            saveCalendar = viewModel::saveCalendar,
             openWorkouts = { viewModel.navigateTo(HomeDestination.Workouts) },
             openRoute = viewModel::openRoute,
             openSession = viewModel::openSession,
@@ -111,6 +112,7 @@ private fun TrainingPlanRoute(viewModel: HomeViewModel, content: TrainingPlanCon
         val actions = TrainingPlanActions(
             start = viewModel::startTrainingPlan,
             stop = viewModel::stopTrainingPlan,
+            saveCalendar = viewModel::saveCalendar,
             openWorkout = viewModel::openWorkout,
             back = back,
         )

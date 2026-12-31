@@ -26,6 +26,7 @@ data class WorkoutRideState(
     val outcome: WorkoutOutcome = WorkoutOutcome.of(playback.workout, playback.intensityPercent),
     /** Null unless the ride is an FTP test. */
     val testEffort: FtpTestEffort? = null,
+    val coach: LiveCoach = LiveCoach(),
 ) : RideState {
     override val clock: RideClock get() = playback.clock
     override val load: TrainerLoad get() = loadState.load
@@ -59,15 +60,17 @@ class WorkoutRide(
     override fun resume() = updatePlayback(WorkoutPlayback::resume)
 
     fun skipStep() = mutableState.update {
-        it.copy(playback = it.playback.skipStep(), testEffort = it.testEffort?.skip(it.playback))
+        it.copy(coach = it.coach.interrupt(), playback = it.playback.skipStep(), testEffort = it.testEffort?.skip(it.playback))
     }
 
     fun adjustIntensity(deltaPercent: Int) = updatePlayback { it.adjustIntensity(deltaPercent) }
 
-    fun setErg(isOn: Boolean) = mutableState.update { it.copy(isErgOn = isOn) }
+    fun setErg(isOn: Boolean) = mutableState.update { it.copy(isErgOn = isOn, coach = it.coach.interrupt()) }
+
+    fun answerCoach(accept: Boolean) = mutableState.update { it.answerCoach(accept) }
 
     private fun updatePlayback(change: (WorkoutPlayback) -> WorkoutPlayback) =
-        mutableState.update { it.copy(playback = change(it.playback)) }
+        mutableState.update { it.copy(playback = change(it.playback), coach = it.coach.interrupt()) }
 
     private fun tick(elapsed: Duration, linkReady: Boolean): Boolean {
         val telemetry = trainer.telemetry.value
@@ -94,7 +97,8 @@ class WorkoutRide(
                 elapsed,
                 isMet = if (isHeld) isErgRidden else isPacedMet == true,
             )
-            current.copy(playback = playback, loadState = loadState, outcome = outcome, testEffort = testEffort)
+            val coach = current.coach.observe(current, playback, loadState, telemetry, elapsed)
+            current.copy(playback = playback, loadState = loadState, outcome = outcome, testEffort = testEffort, coach = coach)
         }
         trainer.apply(next.load)
         return next.isFinished

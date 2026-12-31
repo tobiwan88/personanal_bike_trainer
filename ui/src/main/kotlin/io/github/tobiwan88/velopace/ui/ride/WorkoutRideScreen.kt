@@ -1,10 +1,12 @@
 package io.github.tobiwan88.velopace.ui.ride
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -14,11 +16,14 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.TrainerLoad
@@ -26,6 +31,7 @@ import io.github.tobiwan88.velopace.domain.TrainerTelemetry
 import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.chart.WorkoutProfile
 import io.github.tobiwan88.velopace.ui.component.ButtonShape
+import io.github.tobiwan88.velopace.ui.component.ControlButton
 import io.github.tobiwan88.velopace.ui.component.ControlStroke
 import io.github.tobiwan88.velopace.ui.component.Figure
 import io.github.tobiwan88.velopace.ui.component.HoldButton
@@ -37,6 +43,8 @@ import io.github.tobiwan88.velopace.ui.component.describe
 import io.github.tobiwan88.velopace.ui.component.toClock
 import io.github.tobiwan88.velopace.ui.theme.TrainingZone
 import io.github.tobiwan88.velopace.workout.ComfortNotice
+import io.github.tobiwan88.velopace.workout.EaseReason
+import io.github.tobiwan88.velopace.workout.LiveCoach
 import io.github.tobiwan88.velopace.workout.LoadState
 import io.github.tobiwan88.velopace.workout.WorkoutPlayback
 import io.github.tobiwan88.velopace.workout.WorkoutRideState
@@ -70,10 +78,15 @@ fun WorkoutRideScreen(
             cadenceFigure(telemetry).copy(isAlert = isSpinningUp),
             heartRateFigure(telemetry),
         ),
-        plan = { chart, _ ->
-            val remaining = (playback.workout.duration - playback.position).toClock()
-            PlanLine(nextStepText(ride), stringResource(R.string.total_left, remaining))
-            WorkoutProfile(playback.workout, chart, playback.position)
+        plan = { chart, covered ->
+            val reason = ride.coach.reason
+            if (reason != null && notice == null && !isSpinningUp && comfort == null) {
+                CoachOffer(reason, playback.intensityPercent, workoutActions.answerCoach, covered)
+            } else {
+                val remaining = (playback.workout.duration - playback.position).toClock()
+                PlanLine(nextStepText(ride), stringResource(R.string.total_left, remaining))
+                WorkoutProfile(playback.workout, chart, playback.position)
+            }
         },
         note = trainerNote(capabilities),
         pause = actions.pause.takeUnless { playback.clock.isPaused },
@@ -101,6 +114,28 @@ fun WorkoutRideScreen(
                 PauseButton(actions.pause)
                 if (arrangement.isLandscape) erg()
                 SkipButton(workoutActions.skipStep)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoachOffer(reason: EaseReason, percent: Int, answer: (Boolean) -> Unit, modifier: Modifier) {
+    val armed = isPastDoubleTap()
+    Column(modifier) {
+        Text(
+            stringResource(if (reason == EaseReason.POWER) R.string.coach_power else R.string.coach_cadence),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.titleMedium,
+            autoSize = TextAutoSize.StepBased(11.sp, 16.sp),
+            maxLines = 1,
+        )
+        ControlRow {
+            ControlButton(stringResource(R.string.coach_reduce, percent - LiveCoach.REDUCTION), Modifier.weight(1f)) {
+                if (armed) answer(true)
+            }
+            ControlButton(stringResource(R.string.coach_keep, percent), Modifier.weight(1f)) {
+                if (armed) answer(false)
             }
         }
     }

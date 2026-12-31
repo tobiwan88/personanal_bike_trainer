@@ -12,6 +12,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -22,10 +23,12 @@ import io.github.tobiwan88.velopace.ui.R
 import io.github.tobiwan88.velopace.ui.component.ChoiceRow
 import io.github.tobiwan88.velopace.ui.component.toClock
 import io.github.tobiwan88.velopace.ui.component.workoutTitle
+import io.github.tobiwan88.velopace.ui.plan.TimeChoice
 import io.github.tobiwan88.velopace.workout.plan.Advice
 import io.github.tobiwan88.velopace.workout.plan.PlanSlot
 import io.github.tobiwan88.velopace.workout.plan.Proposal
 import io.github.tobiwan88.velopace.workout.plan.Reason
+import io.github.tobiwan88.velopace.workout.plan.TrainingCalendar
 import io.github.tobiwan88.velopace.workout.plan.WorkoutKind
 import kotlin.time.Duration
 
@@ -42,10 +45,20 @@ data class Today(
     val intensityPercent: Int = 100,
     val health: HealthData? = null,
     val timeRidden: Duration = Duration.ZERO,
+    val calendar: TrainingCalendar = TrainingCalendar(),
+    val date: java.time.LocalDate = java.time.LocalDate.now(),
 )
 
 internal fun LazyListScope.today(today: Today, actions: HomeActions) {
-    section(R.string.today)
+    item {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text(stringResource(R.string.today), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TimeChoice(
+                stringResource(R.string.calendar_today),
+                today.calendar.limit(today.date),
+            ) { actions.saveCalendar(today.calendar.copy(overrideDate = today.date, overrideMinutes = it)) }
+        }
+    }
     item {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val conditions = listOf(
@@ -121,7 +134,8 @@ private fun SlotRow(name: String, slot: PlanSlot, modifier: Modifier = Modifier)
     Column(modifier) {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.SpaceBetween) {
             val color = MaterialTheme.colorScheme.run { if (slot.isDone) onSurfaceVariant else onSurface }
-            Text(name, Modifier.weight(1f), color = color, style = MaterialTheme.typography.titleMedium)
+            val prefix = slot.date?.format(java.time.format.DateTimeFormatter.ofPattern("EEE · ")).orEmpty()
+            Text(prefix + name, Modifier.weight(1f), color = color, style = MaterialTheme.typography.titleMedium)
             if (slot.isDone) Quiet(stringResource(R.string.done))
         }
         HorizontalDivider()
@@ -154,6 +168,9 @@ private fun reasonText(reason: Reason, health: HealthData?): String = when (reas
 
 private val Reason.text: Int
     get() = when (this) {
+        Reason.FATIGUE -> R.string.calendar_fatigue
+        Reason.REST_DAY -> R.string.calendar_rest
+        Reason.EVENT_DAY -> R.string.calendar_event_day
         Reason.ILL -> R.string.reason_ill
         Reason.ALREADY_RIDDEN -> R.string.reason_already_ridden
         Reason.MEDICAL_CLEARANCE -> R.string.reason_medical

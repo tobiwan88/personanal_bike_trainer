@@ -39,6 +39,7 @@ import io.github.tobiwan88.velopace.ui.home.WorkoutRow
 import io.github.tobiwan88.velopace.workout.plan.PlanSlot
 import io.github.tobiwan88.velopace.workout.plan.PlanWeek
 import io.github.tobiwan88.velopace.workout.plan.Reason
+import io.github.tobiwan88.velopace.workout.plan.TrainingCalendar
 import io.github.tobiwan88.velopace.workout.plan.TrainingPlanner
 import io.github.tobiwan88.velopace.workout.plan.withOutsideRides
 import java.time.LocalDate
@@ -58,6 +59,8 @@ data class TrainingPlanContent(
     val outsideRideDays: List<LocalDate> = emptyList(),
     /** Health Connect gives a reason against anything hard today. */
     val isHeldBack: Boolean = false,
+    val calendar: TrainingCalendar = TrainingCalendar(),
+    val routes: List<io.github.tobiwan88.velopace.ui.home.RouteEntry> = emptyList(),
 )
 
 /** [start] also restarts a running plan. */
@@ -66,6 +69,7 @@ class TrainingPlanActions(
     val stop: () -> Unit,
     val openWorkout: (WorkoutEntry) -> Unit,
     val back: () -> Unit,
+    val saveCalendar: (TrainingCalendar) -> Unit = {},
 )
 
 @Composable
@@ -76,7 +80,7 @@ fun TrainingPlanScreen(content: TrainingPlanContent, actions: TrainingPlanAction
     // Without a running plan, the weeks show what starting today would look like.
     val shown = running ?: TrainingPlan.of(content.settings, content.today, chosenWeeks)
     val outside = content.outsideRideDays.filter { it <= content.today }
-    val weeks = TrainingPlanner.weeks(shown, content.settings, content.rides, content.today)
+    val weeks = TrainingPlanner.weeks(shown, content.settings, content.rides, content.today, content.calendar)
         .map { it.withOutsideRides(outside) }
     val current = running?.weekOf(content.today)
     Page(
@@ -102,6 +106,7 @@ fun TrainingPlanScreen(content: TrainingPlanContent, actions: TrainingPlanAction
             }
         },
     ) {
+        CalendarEditor(content, actions.saveCalendar)
         Quiet(shown.summary())
         if (!shown.isBasedOn(content.settings)) {
             Text(stringResource(R.string.plan_settings_changed), style = MaterialTheme.typography.titleLarge)
@@ -164,6 +169,7 @@ private fun PlannedRow(slot: PlanSlot, onClick: () -> Unit) {
         ) {
             Column(Modifier.weight(1f)) {
                 val color = MaterialTheme.colorScheme.run { if (slot.isDone) onSurfaceVariant else onSurface }
+                slot.date?.let { Quiet(it.format(DateTimeFormatter.ofPattern("EEE d MMM"))) }
                 Text(workoutTitle(slot.workout.name), color = color, style = MaterialTheme.typography.titleMedium)
                 val minutes = stringResource(R.string.minutes, slot.workout.duration.inWholeMinutes)
                 Quiet(if (slot.isDone) "$minutes · ${stringResource(R.string.done)}" else minutes)

@@ -30,8 +30,33 @@ data class TrainingPlanEntity(
     }
 }
 
+@Entity(tableName = "training_calendar")
+data class CalendarEntity(
+    @PrimaryKey val id: Int = 1,
+    val monday: Int?,
+    val tuesday: Int?,
+    val wednesday: Int?,
+    val thursday: Int?,
+    val friday: Int?,
+    val saturday: Int?,
+    val sunday: Int?,
+    val overrideDay: Long?,
+    val overrideMinutes: Int?,
+    val eventDay: Long?,
+    val focus: String?,
+    val route: String?,
+    val distanceKm: Int?,
+    val ascentMeters: Int?,
+)
+
 @Dao
 interface TrainingPlanDao {
+    @Query("SELECT * FROM training_calendar WHERE id = 1")
+    fun observeCalendar(): Flow<CalendarEntity?>
+
+    @Upsert
+    suspend fun saveCalendar(calendar: CalendarEntity)
+
     @Query("SELECT * FROM training_plan")
     fun observe(): Flow<TrainingPlanEntity?>
 

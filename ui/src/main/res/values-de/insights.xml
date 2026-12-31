@@ -1,0 +1,21 @@
+<resources>
+    <string name="report_title">Wochenbericht</string>
+    <string name="report_previous">Vorwoche</string>
+    <string name="report_since">Woche ab %1$s</string>
+    <string name="report_sessions">Fahrten ab 10 min</string>
+    <string name="report_target">%1$d %% der geplanten harten Intervallzeit im Zielbereich gefahren.</string>
+    <string name="report_gain">Über %1$s lag deine beste Leistung %2$d W höher als in der Woche davor.</string>
+    <string name="report_basis">Zeit für alle Fahrten, Trainingslast nur für Fahrten mit Leistungsmessung.</string>
+    <string name="profile_title">Dein Leistungsprofil</string>
+    <string name="profile_hint">Beste Durchschnittsleistung der letzten 6 Wochen und Änderung gegenüber den 6 Wochen davor.</string>
+    <string name="profile_empty">Nach der ersten Fahrt mit Leistungsmessung siehst du hier deine Bestwerte.</string>
+    <string name="profile_focus">Über %1$s ist dein Bestwert prozentual am stärksten gesunken. Bist du zuletzt ähnlich hart gefahren? Vergleiche diesen Abschnitt bei der nächsten passenden Einheit.</string>
+    <string name="balance_title">Belastung heute</string>
+    <string name="balance_fitness">Fitness (CTL)</string>
+    <string name="balance_fatigue">Ermüdung (ATL)</string>
+    <string name="balance_form">Form (TSB)</string>
+    <string name="balance_basis">Schätzung aus %1$d von %2$d Fahrten mit verwertbarer Leistung in 180 Tagen. Fitness und Ermüdung glätten die tägliche Trainingslast über 42 und 7 Tage. Form ist die Differenz. Fehlende Daten zählen wie Ruhetage.</string>
+    <string name="balance_early">Für eine Anpassung braucht es mindestens 6 Fahrtage mit Leistungsdaten über mindestens 6 Wochen.</string>
+    <string name="balance_rest">Deine kurzfristige Belastung liegt deutlich über deinem üblichen Niveau. Heute lieber locker fahren oder pausieren.</string>
+    <string name="profile_gain">Über %1$s hast du dich prozentual am stärksten verbessert.</string>
+</resources>

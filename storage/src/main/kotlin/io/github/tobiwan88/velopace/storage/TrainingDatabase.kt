@@ -12,6 +12,7 @@ import io.github.tobiwan88.velopace.storage.adaptation.AdaptationEntity
 import io.github.tobiwan88.velopace.storage.adaptation.AnsweredProposalEntity
 import io.github.tobiwan88.velopace.storage.adaptation.RecomputeRideStats
 import io.github.tobiwan88.velopace.storage.backup.StagedRestore
+import io.github.tobiwan88.velopace.storage.plan.CalendarEntity
 import io.github.tobiwan88.velopace.storage.plan.CompletePlanAndStats
 import io.github.tobiwan88.velopace.storage.plan.TrainingPlanDao
 import io.github.tobiwan88.velopace.storage.plan.TrainingPlanEntity
@@ -51,6 +52,7 @@ import io.github.tobiwan88.velopace.storage.workout.WorkoutStepEntity
         BestEffortEntity::class,
         FtpChangeEntity::class,
         TrainingPlanEntity::class,
+        CalendarEntity::class,
         WorkoutOutcomeEntity::class,
         AdaptationEntity::class,
         AnsweredProposalEntity::class,
@@ -71,6 +73,7 @@ import io.github.tobiwan88.velopace.storage.workout.WorkoutStepEntity
         AutoMigration(from = 13, to = 14),
         AutoMigration(from = 14, to = 15),
         AutoMigration(from = 15, to = 16),
+        AutoMigration(from = 16, to = 17, spec = RecomputeRideStats::class),
     ],
 )
 abstract class TrainingDatabase : RoomDatabase() {
@@ -83,7 +86,7 @@ abstract class TrainingDatabase : RoomDatabase() {
     abstract fun adaptation(): AdaptationDao
 
     companion object {
-        const val SCHEMA_VERSION = 16
+        const val SCHEMA_VERSION = 17
         private const val FILE_NAME = "training.db"
 
         fun open(context: Context): TrainingDatabase {

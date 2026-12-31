@@ -18,6 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.IntervalReview
+import io.github.tobiwan88.velopace.domain.RideDifficulty
+import io.github.tobiwan88.velopace.domain.RideLimiter
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.RideSummary
 import io.github.tobiwan88.velopace.domain.ridingTimeSince
@@ -66,6 +68,10 @@ fun SessionScreen(
     /** Set for an FTP test that was not completed, to say why there is no estimate. */
     uncompletedTest: FtpTest? = null,
     intervals: List<IntervalReview> = emptyList(),
+    difficulty: RideDifficulty? = null,
+    limiter: RideLimiter? = null,
+    setDifficulty: (RideDifficulty?) -> Unit = {},
+    setLimiter: (RideLimiter?) -> Unit = {},
     note: String = "",
     saveNote: (String) -> Unit = {},
 ) = Page(
@@ -102,6 +108,7 @@ fun SessionScreen(
     Text(stringResource(R.string.effort), style = MaterialTheme.typography.titleLarge)
     listOf(1..5, 6..10).forEach { row -> ChoiceRow(row.map { it to "$it" }, effort, actions.rate) }
     Quiet(stringResource(R.string.effort_hint))
+    RideFeedback(difficulty, limiter, setDifficulty, setLimiter)
     var draft by rememberSaveable(startedAt, note) { mutableStateOf(note) }
     OutlinedTextField(
         value = draft,
@@ -138,6 +145,36 @@ fun SessionScreen(
             HeartRateChart(heartRate, stringResource(R.string.heart_rate), it)
         }
     }
+}
+
+@Composable
+private fun RideFeedback(
+    difficulty: RideDifficulty?,
+    limiter: RideLimiter?,
+    setDifficulty: (RideDifficulty?) -> Unit,
+    setLimiter: (RideLimiter?) -> Unit,
+) {
+    Text(stringResource(R.string.difficulty_question), style = MaterialTheme.typography.titleLarge)
+    val levels = listOf(
+        RideDifficulty.TOO_EASY to stringResource(R.string.too_easy),
+        RideDifficulty.JUST_RIGHT to stringResource(R.string.just_right),
+        RideDifficulty.TOO_HARD to stringResource(R.string.too_hard),
+    )
+    ChoiceRow(levels, difficulty, { setDifficulty(it.takeUnless { level -> level == difficulty }) })
+    Text(stringResource(R.string.limiter_question), style = MaterialTheme.typography.titleLarge)
+    val reasons = listOf(
+        RideLimiter.LEGS to stringResource(R.string.limit_legs),
+        RideLimiter.BREATH to stringResource(R.string.limit_breath),
+        RideLimiter.HEAT to stringResource(R.string.limit_heat),
+        RideLimiter.TIME to stringResource(R.string.limit_time),
+        RideLimiter.EQUIPMENT to stringResource(R.string.limit_equipment),
+        RideLimiter.MOTIVATION to stringResource(R.string.limit_motivation),
+        RideLimiter.NONE to stringResource(R.string.limit_none),
+    )
+    reasons.chunked(3).forEach { row ->
+        ChoiceRow(row, limiter, { setLimiter(it.takeUnless { reason -> reason == limiter }) })
+    }
+    Quiet(stringResource(if (limiter?.external == true) R.string.limiter_external else R.string.limiter_hint))
 }
 
 @Composable

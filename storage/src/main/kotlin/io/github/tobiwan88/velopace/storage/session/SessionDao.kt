@@ -4,6 +4,8 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
+import io.github.tobiwan88.velopace.domain.RideDifficulty
+import io.github.tobiwan88.velopace.domain.RideLimiter
 import io.github.tobiwan88.velopace.domain.RideSample
 import kotlinx.coroutines.flow.Flow
 
@@ -148,8 +150,8 @@ interface SessionDao {
     suspend fun insert(outcome: WorkoutOutcomeEntity)
 
     @Query(
-        "SELECT id, title, started_at_ms, effort, ftp_test, imported, riding_ms, start_intensity_percent, " +
-            "hard_planned_ms, hard_ridden_ms, hard_erg_off_ms, intensity_drop_percent, ftp_test_completed, " +
+        "SELECT id, title, started_at_ms, effort, ftp_test, imported, riding_ms, training_load, start_intensity_percent, " +
+            "difficulty, limiter, hard_planned_ms, hard_ridden_ms, hard_erg_off_ms, intensity_drop_percent, ftp_test_completed, " +
             "(SELECT MIN(recorded_at_ms) FROM ride_events WHERE session_id = id AND type = 'TEST_EFFORT_ENDED') " +
             "AS test_ended_at_ms FROM sessions " +
             "JOIN ride_stats ON ride_stats.session_id = id " +
@@ -173,6 +175,12 @@ interface SessionDao {
 
     @Query("UPDATE sessions SET ftp_test_completed = 1 WHERE id = :sessionId")
     suspend fun completeFtpTest(sessionId: Long)
+
+    @Query("UPDATE sessions SET difficulty = :difficulty WHERE id = :sessionId")
+    suspend fun setDifficulty(sessionId: Long, difficulty: RideDifficulty?)
+
+    @Query("UPDATE sessions SET limiter = :limiter WHERE id = :sessionId")
+    suspend fun setLimiter(sessionId: Long, limiter: RideLimiter?)
 
     @Query("UPDATE sessions SET effort = :effort WHERE id = :sessionId")
     suspend fun rate(sessionId: Long, effort: Int)

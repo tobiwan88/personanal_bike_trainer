@@ -4,6 +4,16 @@ Android app that rides workouts and GPX routes on a Bluetooth smart trainer. Loc
 
 <img src="docs/demo.gif" width="360" alt="VeloPace demo with made-up data: home with today's suggestion, workout list, workout ride with interval countdown, route ride with map line, free ride, training plan, progress and settings">
 
+## Personal training
+
+- In Training plan, set time limits or rest days by weekday. Pick an event date and a distance, climbing or racing focus. Selecting an imported GPX route suggests a focus from ascent per kilometre. The final seven days favour shorter, easy sessions. The event stays in effect across plan blocks.
+- On Home, change the time available today without changing future weeks. A missed session can move to another available day in the same week.
+- During hard intervals, sustained low power or repeated cadence protection can trigger one offer to reduce intensity by five percentage points. Accept to change the remaining workout. FTP tests are excluded.
+- After a ride, record difficulty and what limited you. Time pressure, equipment, heat and motivation exclude the workout from difficulty-based intensity adjustments.
+- Progress shows this week and last week, and compares best efforts across two consecutive six-week periods. A lower best can simply mean the rider made no comparable effort.
+
+The load estimate uses up to 180 days of recorded and imported rides with power. One hour at FTP scores 100. Daily totals feed exponentially smoothed 42-day and 7-day estimates, both starting at zero. Form is their difference including today. Missing days count as zero. After at least six measured riding days and a history reaching back six weeks, a difference of −15 or lower with short-term load above 130% of long-term load can ease a hard suggestion. These are coaching heuristics. The calendar and feedback are included in database backups.
+
 ## Trainers
 
 Only the Elite Direto XR has been tried. The others should work, but nobody has ridden them with this app yet.

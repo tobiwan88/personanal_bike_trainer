@@ -1,0 +1,16 @@
+<resources>
+    <string name="difficulty_question">How did the workout feel?</string>
+    <string name="too_easy">Too easy</string>
+    <string name="just_right">Just right</string>
+    <string name="too_hard">Too hard</string>
+    <string name="limiter_question">What limited you or made you stop?</string>
+    <string name="limit_legs">Legs</string>
+    <string name="limit_breath">Breathing</string>
+    <string name="limit_heat">Heat</string>
+    <string name="limit_time">Time</string>
+    <string name="limit_equipment">Equipment</string>
+    <string name="limit_motivation">Motivation</string>
+    <string name="limit_none">Nothing</string>
+    <string name="limiter_hint">Tap a choice again to clear it. Your feedback helps adjust the intensity of hard workouts.</string>
+    <string name="limiter_external">This ride will not count towards workout intensity changes. Tap again to clear.</string>
+</resources>

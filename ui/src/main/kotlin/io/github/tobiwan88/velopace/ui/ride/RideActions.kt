@@ -8,6 +8,7 @@ class WorkoutActions(
     val skipStep: () -> Unit,
     val adjustIntensity: (deltaPercent: Int) -> Unit,
     val setErg: (isOn: Boolean) -> Unit,
+    val answerCoach: (accept: Boolean) -> Unit = {},
 )
 
 class FreeRideActions(val select: (FreeRideMode) -> Unit, val adjust: (steps: Int) -> Unit)

@@ -14,7 +14,11 @@ import io.github.tobiwan88.velopace.storage.session.summarizeFinishedRides
 import io.github.tobiwan88.velopace.storage.session.toEntity
 import io.github.tobiwan88.velopace.storage.settings.CheckInEntity
 import io.github.tobiwan88.velopace.storage.settings.saveSettings
+import io.github.tobiwan88.velopace.workout.plan.EventFocus
 import io.github.tobiwan88.velopace.workout.plan.Reason
+import io.github.tobiwan88.velopace.workout.plan.RideEventGoal
+import io.github.tobiwan88.velopace.workout.plan.TrainingCalendar
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.test.AfterTest
@@ -28,6 +32,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.runBlocking
@@ -73,6 +78,26 @@ class TrainingStateTest {
         var state = receive()
         while (state.plan.today != day) state = receive()
         state
+    }
+
+    @Test
+    fun `saved calendar drives home and plan and a ride populates progress`() = runBlocking {
+        database.riderSettings().saveSettings(RiderSettings(200, 75.0), monday)
+        val calendar = TrainingCalendar(
+            mapOf(DayOfWeek.MONDAY to 0, DayOfWeek.SUNDAY to 120),
+            monday,
+            20,
+            RideEventGoal(monday.plusWeeks(3), EventFocus.CLIMB, "Hill", 45, 600),
+        )
+        database.trainingPlan().saveCalendar(calendar.toEntity())
+        val state = firstState(monday)
+        assertEquals(calendar, state.plan.calendar)
+        assertEquals(20.minutes, state.today.advice.workout?.duration)
+        ride(monday)
+        val insights = requireNotNull(database.observeProgress(flowOf(monday)).first().insights)
+        assertEquals(1, insights.current.rides)
+        assertEquals(13, insights.current.load)
+        assertEquals(100, insights.profile.first().watts)
     }
 
     @Test

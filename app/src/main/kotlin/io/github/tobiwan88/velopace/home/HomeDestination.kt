@@ -2,6 +2,8 @@ package io.github.tobiwan88.velopace.home
 
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.IntervalReview
+import io.github.tobiwan88.velopace.domain.RideDifficulty
+import io.github.tobiwan88.velopace.domain.RideLimiter
 import io.github.tobiwan88.velopace.domain.RideSample
 import io.github.tobiwan88.velopace.domain.Route
 import io.github.tobiwan88.velopace.domain.Workout
@@ -46,5 +48,7 @@ sealed interface HomeDestination {
         val uncompletedTest: FtpTest? = null,
         val note: String = "",
         val intervals: List<IntervalReview> = emptyList(),
+        val difficulty: RideDifficulty? = null,
+        val limiter: RideLimiter? = null,
     ) : HomeDestination
 }

@@ -87,7 +87,7 @@
     <string name="session_size">%1$s · %2$s</string>
 
     <string name="progress">Fortschritt</string>
-    <string name="progress_detail">Wochenzeit, Bestleistung und FTP</string>
+    <string name="progress_detail">Wochenbericht, Trainingslast und Leistungsprofil</string>
     <string name="weekly_minutes">Fahrzeit pro Woche</string>
     <string name="most_minutes">max. %1$d min</string>
     <string name="twelve_weeks">12 Wochen</string>

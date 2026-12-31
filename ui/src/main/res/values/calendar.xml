@@ -1,0 +1,19 @@
+<resources>
+    <string name="calendar_auto">Automatic</string>
+    <string name="calendar_today">Time today</string>
+    <string name="calendar_edit">Edit availability and event</string>
+    <string name="calendar_hint">Set preferred days and time limits. Automatic fills open slots up to your weekly goal. Changes also apply without a running plan.</string>
+    <plurals name="calendar_countdown">
+        <item quantity="one">1 day left · Short, easy rides in the last seven days.</item>
+        <item quantity="other">%1$d days left · Short, easy rides in the last seven days.</item>
+    </plurals>
+    <string name="calendar_date">Set event date</string>
+    <string name="calendar_route">Choose a GPX route to suggest a focus from distance and ascent.</string>
+    <string name="calendar_clear">Remove event</string>
+    <string name="calendar_distance">Distance</string>
+    <string name="calendar_climb">Climbing</string>
+    <string name="calendar_race">Race</string>
+    <string name="calendar_rest">No session scheduled today.</string>
+    <string name="calendar_event_day">Event day. No additional workout planned.</string>
+    <string name="calendar_fatigue">High recent load relative to your usual training. Take it easy today.</string>
+</resources>

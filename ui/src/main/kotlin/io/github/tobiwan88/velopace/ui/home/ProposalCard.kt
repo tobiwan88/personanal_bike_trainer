@@ -174,6 +174,7 @@ private fun StruggleSign.text(ride: RideRecord): String = when (this) {
     StruggleSign.CUT_SHORT -> stringResource(R.string.sign_cut_short)
     StruggleSign.ERG_OFF -> stringResource(R.string.erg_off)
     StruggleSign.EASED -> stringResource(R.string.sign_eased, ride.outcome?.intensityDropPercent ?: 0)
+    StruggleSign.TOO_HARD -> stringResource(R.string.too_hard)
     StruggleSign.ALL_OUT -> stringResource(R.string.rated, ride.effort ?: 0)
 }
 

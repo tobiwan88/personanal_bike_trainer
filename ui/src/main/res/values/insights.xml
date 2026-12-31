@@ -1,0 +1,21 @@
+<resources>
+    <string name="report_title">Weekly report</string>
+    <string name="report_previous">Last week</string>
+    <string name="report_since">Week starting %1$s</string>
+    <string name="report_sessions">Rides ≥ 10 min</string>
+    <string name="report_target">%1$d %% of planned hard interval time on target.</string>
+    <string name="report_gain">Your best %1$s effort was %2$d W higher than the week before.</string>
+    <string name="report_basis">Time includes all rides. Training load only includes rides with power.</string>
+    <string name="profile_title">Your power profile</string>
+    <string name="profile_hint">Best average power over the last 6 weeks and change from the previous 6 weeks.</string>
+    <string name="profile_empty">Ride with a power meter to see your best efforts here.</string>
+    <string name="profile_focus">Your %1$s best fell most in percentage terms. Have you ridden as hard lately? Compare this effort on your next similar ride.</string>
+    <string name="balance_title">Training load today</string>
+    <string name="balance_fitness">Fitness (CTL)</string>
+    <string name="balance_fatigue">Fatigue (ATL)</string>
+    <string name="balance_form">Form (TSB)</string>
+    <string name="balance_basis">Rides with usable power in 180 days: %1$d / %2$d. Fitness and fatigue smooth daily load over 42 and 7 days. Form is their difference. Missing data counts as rest.</string>
+    <string name="balance_early">Suggestions only adjust after at least 6 days of power data spanning at least 6 weeks.</string>
+    <string name="balance_rest">Your recent load is well above your usual level. Consider an easy ride or rest today.</string>
+    <string name="profile_gain">Your biggest relative gain was over %1$s.</string>
+</resources>

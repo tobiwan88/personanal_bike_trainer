@@ -5,7 +5,9 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import io.github.tobiwan88.velopace.domain.RideDifficulty
 import io.github.tobiwan88.velopace.domain.RideEventType
+import io.github.tobiwan88.velopace.domain.RideLimiter
 import io.github.tobiwan88.velopace.storage.route.RouteEntity
 import io.github.tobiwan88.velopace.storage.workout.WorkoutEntity
 
@@ -40,6 +42,8 @@ data class SessionEntity(
     @ColumnInfo(defaultValue = "0") val simulated: Boolean = false,
     /** Of the app that recorded the ride. Null for imported rides and those from before it was kept. */
     @ColumnInfo("app_version") val appVersion: String? = null,
+    val difficulty: RideDifficulty? = null,
+    val limiter: RideLimiter? = null,
 )
 
 @Entity(
@@ -95,6 +99,7 @@ data class RideStatsEntity(
     @ColumnInfo("hard_seconds") val hardSeconds: Int,
     /** One byte of percent of FTP per slice of the ride. */
     val profile: ByteArray,
+    @ColumnInfo("training_load") val trainingLoad: Int? = null,
 )
 
 @Entity(

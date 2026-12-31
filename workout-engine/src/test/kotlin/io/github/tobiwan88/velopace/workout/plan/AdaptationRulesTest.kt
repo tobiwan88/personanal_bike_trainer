@@ -6,6 +6,8 @@ import io.github.tobiwan88.velopace.domain.Condition
 import io.github.tobiwan88.velopace.domain.FtpChange
 import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.ProposalKind
+import io.github.tobiwan88.velopace.domain.RideDifficulty
+import io.github.tobiwan88.velopace.domain.RideLimiter
 import io.github.tobiwan88.velopace.domain.RideRecord
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import io.github.tobiwan88.velopace.domain.WorkoutOutcome
@@ -70,6 +72,23 @@ class AdaptationRulesTest {
     ) = AdaptationRules.propose(
         AdaptationInput(settings, adaptation, rideDays, records.toList(), ftpChanges, condition, today, lastIll),
     )
+
+    @Test
+    fun `external interruptions do not count as a struggle`() {
+        for (reason in listOf(RideLimiter.EQUIPMENT, RideLimiter.TIME, RideLimiter.HEAT, RideLimiter.MOTIVATION)) {
+            assertNull(propose(struggled(1).copy(limiter = reason), struggled(3)))
+        }
+    }
+
+    @Test
+    fun `feedback adjusts completed workouts while respecting conflicting effort`() {
+        val hard = workout(1).copy(difficulty = RideDifficulty.TOO_HARD, limiter = RideLimiter.LEGS)
+        assertEquals(95, assertIs<Proposal.Intensity>(propose(hard, struggled(3))).toPercent)
+        val light = workout(1, effort = null).copy(difficulty = RideDifficulty.TOO_EASY)
+        assertEquals(105, assertIs<Proposal.Intensity>(propose(light, easy(3), easy(5))).toPercent)
+        assertNull(propose(light.copy(effort = 8), easy(3), easy(5)))
+        assertNull(propose(easy(1).copy(difficulty = RideDifficulty.JUST_RIGHT), easy(3), easy(5)))
+    }
 
     private fun breakOf(days: Long, adaptation: Adaptation = Adaptation()) =
         propose(adaptation = adaptation, rideDays = listOf(day(days)))

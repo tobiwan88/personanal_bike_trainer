@@ -1,6 +1,8 @@
 package io.github.tobiwan88.velopace.storage.session
 
 import androidx.room3.ColumnInfo
+import io.github.tobiwan88.velopace.domain.RideDifficulty
+import io.github.tobiwan88.velopace.domain.RideLimiter
 
 data class RideRow(
     val title: String,
@@ -48,6 +50,9 @@ data class RecordRow(
     @ColumnInfo("hard_erg_off_ms") val hardErgOffMs: Long?,
     @ColumnInfo("intensity_drop_percent") val intensityDropPercent: Int?,
     @ColumnInfo("test_ended_at_ms") val testEndedAtMs: Long?,
+    @ColumnInfo("training_load") val trainingLoad: Int? = null,
+    val difficulty: RideDifficulty? = null,
+    val limiter: RideLimiter? = null,
 )
 
 data class RideEffortRow(@ColumnInfo("session_id") val sessionId: Long, val seconds: Int, val watts: Int)

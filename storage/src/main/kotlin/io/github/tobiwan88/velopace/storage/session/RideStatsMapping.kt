@@ -1,6 +1,7 @@
 package io.github.tobiwan88.velopace.storage.session
 
 import io.github.tobiwan88.velopace.domain.RideStats
+import io.github.tobiwan88.velopace.domain.RideSummary
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,8 @@ private suspend fun SessionDao.summarize(ride: UnsummarizedRide): Pair<RideStats
     return withContext(Dispatchers.Default) {
         val stats = RideStats.of(samples, ride.ftpWatts)
         val profile = ByteArray(stats.profile.size) { stats.profile[it].toByte() }
-        RideStatsEntity(ride.id, stats.ridingTime.inWholeMilliseconds, stats.hardSeconds, profile) to
+        val load = RideSummary.of(samples).trainingLoad(ride.ftpWatts)
+        RideStatsEntity(ride.id, stats.ridingTime.inWholeMilliseconds, stats.hardSeconds, profile, load) to
             stats.bestWatts.map { (window, watts) -> BestEffortEntity(ride.id, window.inWholeSeconds.toInt(), watts) }
     }
 }

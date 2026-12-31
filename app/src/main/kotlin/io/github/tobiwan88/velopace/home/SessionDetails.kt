@@ -22,6 +22,8 @@ internal suspend fun SessionDao.loadSession(id: Long): HomeDestination.Session? 
         session.effort,
         test?.takeIf { session.ftpTestCompleted }?.estimateWatts(testSamples(id)),
         session.imported,
+        difficulty = session.difficulty,
+        limiter = session.limiter,
         note = session.note.orEmpty(),
         intervals = intervalReviews(samples, recordedEvents(id)),
         uncompletedTest = test?.takeUnless { session.ftpTestCompleted },

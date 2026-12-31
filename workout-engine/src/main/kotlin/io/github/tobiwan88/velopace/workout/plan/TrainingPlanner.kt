@@ -16,7 +16,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.time.Duration.Companion.minutes
 
-data class PlanSlot(val kind: WorkoutKind, val workout: Workout, val isDone: Boolean)
+data class PlanSlot(val kind: WorkoutKind, val workout: Workout, val isDone: Boolean, val date: LocalDate? = null)
 
 /** [index] counts from 0. */
 data class PlanWeek(val index: Int, val firstDay: LocalDate, val slots: List<PlanSlot>, val isEasier: Boolean)
@@ -35,14 +35,14 @@ fun PlanWeek.withOutsideRides(days: List<LocalDate>): PlanWeek {
  * without rides takes it one step back, and nothing missed is made up.
  */
 object TrainingPlanner {
-    fun weeks(plan: TrainingPlan, settings: RiderSettings, rides: List<PastRide>, today: LocalDate): List<PlanWeek> {
+    fun weeks(plan: TrainingPlan, settings: RiderSettings, rides: List<PastRide>, today: LocalDate, calendar: TrainingCalendar = TrainingCalendar()): List<PlanWeek> {
         val current = Math.floorDiv(ChronoUnit.DAYS.between(plan.start, today), 7L)
         val buildWeeks = plan.weeks - 1
         // Sized from what the catalogue can fill, so that the easier week is shorter for long rides too.
         // Medical clearance stays as it is now, everything else as the plan was started.
         val basis = settings.copy(goal = plan.goal, ridesPerWeek = plan.ridesPerWeek, minutesPerRide = plan.minutesPerRide)
-        val longestRide = WorkoutCatalogue.of(ENDURANCE).last().workout.duration.inWholeMinutes.toInt()
-        val easierMinutes = minOf(basis.minutesPerRide, longestRide) * 2 / 3
+        // Keep replacement endurance rides short even when the normal budget permits three hours.
+        val easierMinutes = minOf(basis.minutesPerRide * 2 / 3, 60)
         var easySteps = 0
         var hardSteps = 0
         return List(plan.weeks) { index ->
@@ -65,7 +65,9 @@ object TrainingPlanner {
                 easySteps++
                 if (index >= current || ridden.any { it.hasHardPower }) hardSteps++
             }
-            PlanWeek(index, plan.start.plusWeeks(index.toLong()), WeekShape.tick(planned, ridden), isEasier)
+            val firstDay = plan.start.plusWeeks(index.toLong())
+            val slots = calendar.schedule(firstDay, planned, basis.minutesPerRide, today, ridden, isEasier)
+            PlanWeek(index, firstDay, slots, isEasier)
         }
     }
 

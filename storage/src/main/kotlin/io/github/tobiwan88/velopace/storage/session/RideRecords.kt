@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Finished real rides since [sinceMs] whose stats are computed. */
-fun SessionDao.observeRecords(sinceMs: Long): Flow<List<RideRecord>> =
+fun SessionDao.observeRecords(sinceMs: Long, testsSinceMs: Long = sinceMs): Flow<List<RideRecord>> =
     combine(observeRecordRows(sinceMs), observeRecordEfforts(sinceMs)) { rides, efforts ->
         val bestWatts = efforts.groupBy { it.sessionId }
         rides.map { ride ->
@@ -28,10 +28,13 @@ fun SessionDao.observeRecords(sinceMs: Long): Flow<List<RideRecord>> =
                 ridingTime = ride.ridingMs.milliseconds,
                 bestWatts = rideBestWatts,
                 effort = ride.effort,
+                difficulty = ride.difficulty,
+                limiter = ride.limiter,
                 ftpTest = test,
                 isImported = ride.imported,
                 outcome = ride.outcome(),
-                testBestWatts = if (test != null && ride.testEndedAtMs != null) {
+                trainingLoad = ride.trainingLoad,
+                testBestWatts = if (test != null && ride.testEndedAtMs != null && ride.startedAtMs >= testsSinceMs) {
                     RideStats.bestWatts(testSamples(ride.id, ride.testEndedAtMs))
                 } else {
                     rideBestWatts

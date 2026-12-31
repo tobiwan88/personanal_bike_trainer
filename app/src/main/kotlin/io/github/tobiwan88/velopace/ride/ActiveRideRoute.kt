@@ -32,7 +32,7 @@ fun ActiveRideRoute(activeRide: ActiveRide, stop: () -> Unit) {
     when (val ride = activeRide.ride) {
         is WorkoutRide -> {
             val state by ride.state.collectAsStateWithLifecycle()
-            val workoutActions = WorkoutActions(ride::skipStep, ride::adjustIntensity, ride::setErg)
+            val workoutActions = WorkoutActions(ride::skipStep, ride::adjustIntensity, ride::setErg, ride::answerCoach)
             WorkoutRideScreen(state, link, telemetry, actions, workoutActions, notice, capabilities)
         }
         is RouteRide -> {
