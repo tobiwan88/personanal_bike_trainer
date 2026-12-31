@@ -29,6 +29,33 @@ class RideSummaryTest {
     }
 
     @Test
+    fun `a short burst of power does not determine the load for an hour of missing readings`() {
+        val ride = List(3601) { RideSample(it * 1000L, powerWatts = if (it < 30) 400 else null) }
+        assertNull(RideSummary.of(ride).weightedPowerWatts)
+        assertNull(RideSummary.trainingLoad(ride, 3600.seconds, 200))
+    }
+
+    @Test
+    fun `a spike cannot inflate the summary or the stored load`() {
+        val ride = List(3601) { RideSample(it * 1000L, powerWatts = if (it == 700) 5000 else 200) }
+        val summary = RideSummary.of(ride)
+        assertEquals(200, summary.weightedPowerWatts)
+        assertEquals(100, summary.trainingLoad(200))
+        assertEquals(100, RideSummary.trainingLoad(ride, summary.ridingTime, 200))
+    }
+
+    @Test
+    fun `power windows restart after pauses and sensor gaps`() {
+        val first = List(30) { RideSample(it * 1000L, powerWatts = 100) }
+        val second = List(30) { RideSample((it + 31) * 1000L, powerWatts = 300) }
+        val paused = second.map { it.copy(recordedAtMs = it.recordedAtMs + 60_000) }
+        // Exactly two complete windows, the fourth root of the mean of 100^4 and 300^4.
+        assertEquals(253, RideSummary.of(first + paused).weightedPowerWatts)
+        assertEquals(253, RideSummary.of(first + second).weightedPowerWatts)
+        assertEquals(253, RideSummary.of(first + RideSample(30_000) + second).weightedPowerWatts)
+    }
+
+    @Test
     fun `empty ride has no values`() {
         assertNull(RideSummary.of(emptyList()).averagePowerWatts)
     }

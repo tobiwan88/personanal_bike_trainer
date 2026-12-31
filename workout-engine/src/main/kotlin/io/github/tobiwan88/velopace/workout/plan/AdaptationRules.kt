@@ -8,6 +8,7 @@ import io.github.tobiwan88.velopace.domain.FtpTest
 import io.github.tobiwan88.velopace.domain.PastRide
 import io.github.tobiwan88.velopace.domain.ProposalKind
 import io.github.tobiwan88.velopace.domain.RideDifficulty
+import io.github.tobiwan88.velopace.domain.RideLimiter
 import io.github.tobiwan88.velopace.domain.RideRecord
 import io.github.tobiwan88.velopace.domain.RiderSettings
 import java.time.LocalDate
@@ -165,7 +166,8 @@ object AdaptationRules {
         val ftpChanged = input.ftpChanges.takeIf { it.size > 1 }?.last()?.day
         val after = listOfNotNull(since, ftpChanged).maxOrNull()
         val oldest = input.today.minusDays(LOOKBACK_DAYS - 1)
-        return input.records.filter { it.day >= oldest && it.day <= input.today && (after == null || it.day > after) }
+        // An equipment fault can invalidate measured power, including a completed FTP test.
+        return input.records.filter { it.limiter != RideLimiter.EQUIPMENT && it.day in oldest..input.today && (after == null || it.day > after) }
     }
 
     /** Rides from before the latest break say nothing about going up. */

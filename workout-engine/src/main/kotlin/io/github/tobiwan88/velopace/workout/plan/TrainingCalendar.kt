@@ -38,14 +38,27 @@ data class TrainingCalendar(
     fun schedule(firstDay: LocalDate, slots: List<CatalogueWorkout>, minutes: Int, today: LocalDate, ridden: List<PastRide>, easier: Boolean = false): List<PlanSlot> {
         val goal = event?.takeIf { it.date >= firstDay }
         val dates = (0L..6L).map(firstDay::plusDays)
-        if (goal == null && dates.none { limit(it) != null }) return WeekShape.tick(slots, ridden)
-        // Keep earlier rides in this week, but move missed slots to remaining days.
-        val current = today in dates
-        val available = dates.filter { limit(it) != 0 && goal?.date != it }
-            .filter { !current || it >= today || ridden.any { ride -> ride.day == it } }
-        val days = selectDays(available, slots.size, today)
+        val hasOverride = today == overrideDate && overrideMinutes != null && today in dates
+        if (goal == null && availability.isEmpty() && !hasOverride) {
+            return WeekShape.tick(slots.map { it.within(minutes) }, ridden)
+        }
+        // Assign completed rides to their actual dates before redistributing open workouts.
         val pending = slots.toMutableList()
-        var lastHard: LocalDate? = null
+        val completed = ridden.sortedBy { it.day }.mapNotNull { ride ->
+            val budget = limit(ride.day)?.takeIf { it > 0 } ?: minutes
+            val candidates = pending.map { fit(it, ride.day, budget, goal, afterHard = false) }
+            val index = candidates.indexOfFirst { it.workout.name == ride.title && !ride.missedHardWork }
+                .takeIf { it >= 0 } ?: candidates.indexOfFirst { it.kind.isHard == ride.isHard && !ride.missedHardWork }
+            if (index < 0) return@mapNotNull null
+            pending.removeAt(index)
+            val chosen = candidates[index]
+            PlanSlot(chosen.kind, chosen.workout, isDone = true, date = ride.day)
+        }
+        val available = dates.filter { day ->
+            (today !in dates || day >= today) && limit(day) != 0 && goal?.date != day && ridden.none { it.day == day }
+        }
+        val days = selectDays(available, pending.size, today)
+        var lastHard = ridden.filter { it.isHard }.maxOfOrNull { it.day }
         val scheduled = days.map { day ->
             val budget = limit(day) ?: minutes
             val preferEasy = budget < 30 || lastHard == day.minusDays(1)
@@ -54,13 +67,13 @@ data class TrainingCalendar(
             val cap = if (easier) minOf(budget, slot.workout.duration.inWholeMinutes.toInt()) else budget
             val choice = fit(slot, day, cap, goal, lastHard == day.minusDays(1))
             if (choice.kind.isHard) lastHard = day
-            choice
+            PlanSlot(choice.kind, choice.workout, isDone = false, date = day)
         }
-        return WeekShape.tick(scheduled, ridden).mapIndexed { i, slot -> slot.copy(date = days[i]) }
+        return (completed + scheduled).sortedBy { it.date }
     }
 
     private fun selectDays(available: List<LocalDate>, count: Int, today: LocalDate): List<LocalDate> {
-        val selected = available.filter { it < today || limit(it) != null }
+        val selected = available.filter { limit(it) != null }
             .sortedBy { it != today || today != overrideDate }
             .take(count).toMutableList()
         while (selected.size < count) {
@@ -80,10 +93,12 @@ data class TrainingCalendar(
             left > 56 -> minOf(budget, 45)
             else -> budget
         }
-        if (kind == slot.kind && goal == null && limit(day) == null && slot.workout.duration <= cap.minutes) return slot
-        val result = WorkoutCatalogue.entry(kind, cap)
-        return if (result.workout.duration <= cap.minutes) result else WorkoutCatalogue.entry(WorkoutKind.ENDURANCE, cap)
+        if (kind == slot.kind && slot.workout.duration <= cap.minutes) return slot
+        return WorkoutCatalogue.entry(kind, cap).within(cap)
     }
+
+    private fun CatalogueWorkout.within(minutes: Int) =
+        if (workout.duration <= minutes.minutes) this else WorkoutCatalogue.entry(WorkoutKind.ENDURANCE, minutes)
 
     private fun focusKind(kind: WorkoutKind, focus: EventFocus?, left: Long, afterHard: Boolean): WorkoutKind = when {
         left in 0..2 -> WorkoutKind.RECOVERY

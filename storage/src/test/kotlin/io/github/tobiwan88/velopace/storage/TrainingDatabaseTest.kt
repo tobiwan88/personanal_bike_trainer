@@ -282,6 +282,8 @@ class TrainingDatabaseTest {
         database.sessions().insert(
             List(180) { sample(sessionId).copy(recordedAtMs = it * 1000L, powerWatts = if (it < 120) 200 else 320) },
         )
+        // The end event has its own id, unrelated to the session id.
+        database.sessions().record(sessionId, RideEvent(RideEventType.STEP_STARTED, recordedAtMs = 0))
         database.sessions().record(sessionId, RideEvent(RideEventType.TEST_EFFORT_ENDED, recordedAtMs = 119_500))
         database.sessions().completeFtpTest(sessionId)
         database.sessions().summarizeFinishedRides()

@@ -211,6 +211,15 @@ class AdaptationRulesTest {
     private val strong = ride(3, 20.minutes to 230)
 
     @Test
+    fun `equipment faults can neither raise nor lower FTP nor outweigh a valid test`() {
+        val lowTest = ride(1, 1.minutes to 240, ftpTest = FtpTest.RAMP)
+        val faultyEffort = strong.copy(limiter = RideLimiter.EQUIPMENT)
+        assertNull(propose(faultyEffort))
+        assertNull(propose(lowTest.copy(limiter = RideLimiter.EQUIPMENT)))
+        assertEquals(ProposalKind.LOWER_FTP, assertIs<Proposal.Ftp>(propose(faultyEffort, lowTest)).kind)
+    }
+
+    @Test
     fun `a best 20 minutes well above the FTP proposes a small step up`() {
         val proposal = assertIs<Proposal.Ftp>(propose(strong))
 

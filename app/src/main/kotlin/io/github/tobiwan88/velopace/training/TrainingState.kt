@@ -35,11 +35,13 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 /** Percent of their targets that workouts start with. [comeback] is set while easing back in after a break. */
@@ -100,7 +102,7 @@ fun TrainingDatabase.observeTraining(days: Flow<LocalDate>, health: Flow<HealthD
             val condition = checkIn?.let { Condition.valueOf(it.condition) }
             trainingState(day, settings, rides, condition, plan, evidence, health, calendar)
         }
-    }
+    }.flowOn(Dispatchers.Default)
 }
 
 /** What the proposals are built from, besides the rides and the check-in. */

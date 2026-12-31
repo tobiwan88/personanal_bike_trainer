@@ -9,6 +9,8 @@ import io.github.tobiwan88.velopace.gatt.ReconnectBackoff
 import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -25,6 +27,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class RemoteTrainer(
     private val connect: suspend () -> TrainerSession,
     private val backoff: ReconnectBackoff = ReconnectBackoff(),
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : Trainer {
     private val mutableLink = MutableStateFlow(TrainerLink.CONNECTING)
     override val link: StateFlow<TrainerLink> = mutableLink.asStateFlow()
@@ -94,10 +97,18 @@ class RemoteTrainer(
 
     private suspend fun exchangeUntilLost(session: TrainerSession): Nothing = coroutineScope {
         launch {
-            session.telemetry.collectLatest {
-                if (session.hasCompleteTelemetry) mutableTelemetry.value = it else mergeTelemetry(it)
-                mutableLink.value = TrainerLink.READY
-                delay(TELEMETRY_SILENCE)
+            var lastPower: TimeMark? = null
+            var lastCadence: TimeMark? = null
+            session.telemetry.collectLatest { packet ->
+                if (packet.powerWatts != null) lastPower = timeSource.markNow()
+                if (packet.cadenceRpm != null) lastCadence = timeSource.markNow()
+                if (session.hasCompleteTelemetry) {
+                    mutableTelemetry.value = packet
+                    mutableLink.value = TrainerLink.READY
+                    delay(TELEMETRY_SILENCE)
+                } else {
+                    mergeTelemetry(packet, lastPower.remaining(), lastCadence.remaining())
+                }
                 mutableTelemetry.update(TrainerTelemetry::asStandstill)
             }
         }
@@ -135,14 +146,34 @@ class RemoteTrainer(
         }
     }
 
-    private fun mergeTelemetry(update: TrainerTelemetry) {
+    private fun TimeMark?.remaining() = this?.let { TELEMETRY_SILENCE - it.elapsedNow() } ?: Duration.ZERO
+
+    /** Partial FTMS packets must not keep another field alive when its sensor stops reporting.
+     * Each new packet cancels these timers and uses the original measurement times.
+     */
+    private suspend fun mergeTelemetry(update: TrainerTelemetry, powerLeft: Duration, cadenceLeft: Duration) = coroutineScope {
         val previous = mutableTelemetry.value
-        mutableTelemetry.value = TrainerTelemetry(
-            powerWatts = update.powerWatts ?: previous.powerWatts,
-            cadenceRpm = update.cadenceRpm ?: previous.cadenceRpm,
+        val merged = TrainerTelemetry(
+            powerWatts = update.powerWatts ?: previous.powerWatts.takeIf { powerLeft.isPositive() },
+            cadenceRpm = update.cadenceRpm ?: previous.cadenceRpm.takeIf { cadenceLeft.isPositive() },
             speedKph = update.speedKph ?: previous.speedKph,
             heartRateBpm = update.heartRateBpm ?: previous.heartRateBpm,
         )
+        mutableTelemetry.value = merged
+        mutableLink.value = TrainerLink.READY
+        if (update.powerWatts == null && merged.powerWatts != null) {
+            launch {
+                delay(powerLeft)
+                mutableTelemetry.update { it.copy(powerWatts = null) }
+            }
+        }
+        if (update.cadenceRpm == null && merged.cadenceRpm != null) {
+            launch {
+                delay(cadenceLeft)
+                mutableTelemetry.update { it.copy(cadenceRpm = null) }
+            }
+        }
+        delay(TELEMETRY_SILENCE)
     }
 
     private companion object {

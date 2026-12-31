@@ -1,7 +1,9 @@
 package io.github.tobiwan88.velopace.workout.plan
 
 import io.github.tobiwan88.velopace.domain.Condition
+import io.github.tobiwan88.velopace.domain.PastRide
 import io.github.tobiwan88.velopace.domain.RiderSettings
+import io.github.tobiwan88.velopace.domain.TrainingPlan
 import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.test.Test
@@ -16,6 +18,35 @@ class TrainingCalendarTest {
 
     private fun advice(calendar: TrainingCalendar, day: LocalDate = monday, condition: Condition? = null, tired: Boolean = false) =
         TrainingAdvisor.advise(settings, emptyList(), condition, day, calendar = calendar, highFatigue = tired)
+
+    @Test
+    fun swappedRideStaysOnItsActualDay() {
+        val calendar = TrainingCalendar(listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY).associateWith { 60 })
+        val rides = listOf(PastRide(monday, hardSeconds = 0))
+        val result = TrainingAdvisor.advise(settings, rides, null, monday.plusDays(2), calendar = calendar)
+        assertEquals(monday, result.week.single { it.isDone }.date)
+        assertEquals(WorkoutKind.LONG_INTERVALS, result.today.kind)
+        assertEquals(monday.plusDays(2), result.week.first { !it.isDone }.date)
+    }
+
+    @Test
+    fun availabilityDoesNotSkipProgressionOrPersistYesterdayOverride() {
+        val plan = TrainingPlan.of(settings, monday, 6)
+        val calendar = TrainingCalendar(mapOf(DayOfWeek.MONDAY to 60))
+        val original = TrainingPlanner.weeks(plan, settings, emptyList(), monday)
+        val dated = TrainingPlanner.weeks(plan, settings, emptyList(), monday, calendar)
+        assertEquals(original.map { it.slots.first().workout }, dated.map { it.slots.first().workout })
+        val expired = TrainingCalendar(overrideDate = monday, overrideMinutes = 0)
+        assertEquals(advice(TrainingCalendar(), monday.plusDays(1)), advice(expired, monday.plusDays(1)))
+    }
+
+    @Test
+    fun automaticWorkoutsFitEvenTheSmallestBudget() {
+        val short = settings.copy(minutesPerRide = 20)
+        val result = TrainingAdvisor.advise(short, emptyList(), null, monday)
+        assertEquals(WorkoutKind.ENDURANCE, result.today.kind)
+        assertTrue(result.week.all { it.workout.duration <= 20.minutes })
+    }
 
     @Test
     fun overrideOnlyAppliesToday() {

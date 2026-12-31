@@ -3,6 +3,7 @@ package io.github.tobiwan88.velopace.ftms
 import io.github.tobiwan88.velopace.domain.TrainerCapabilities
 import io.github.tobiwan88.velopace.domain.TrainerLink
 import io.github.tobiwan88.velopace.domain.TrainerLoad
+import io.github.tobiwan88.velopace.trainer.RemoteTrainer
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.testTimeSource
 
 private const val REQUEST_CONTROL = 0x00
 private const val SET_TARGET_POWER = 0x05
@@ -41,6 +43,28 @@ private fun power(watts: Int) = listOf(SET_TARGET_POWER, watts and 0xFF, watts s
 class FtmsTrainerTest {
     private val trainer = ScriptedTrainer()
     private val ride = FtmsTrainer(trainer)
+
+    @Test
+    fun `split packets keep recent power but ongoing cadence cannot prolong missing power`() = runTest {
+        val remote = RemoteTrainer({ FtmsSession(trainer.connect()) }, timeSource = testTimeSource)
+        backgroundScope.launch { remote.stayConnected() }
+        advanceTimeBy(1.seconds)
+        trainer.onlyCadence = true
+        advanceTimeBy(2.seconds)
+        assertEquals(150, remote.telemetry.value.powerWatts)
+        assertEquals(85.0, remote.telemetry.value.cadenceRpm)
+        advanceTimeBy(3.seconds)
+        assertEquals(null, remote.telemetry.value.powerWatts)
+        assertEquals(85.0, remote.telemetry.value.cadenceRpm)
+        assertEquals(TrainerLink.READY, remote.link.value)
+        trainer.onlyCadence = false
+        advanceTimeBy(1.seconds)
+        assertEquals(150, remote.telemetry.value.powerWatts)
+        assertEquals(85.0, remote.telemetry.value.cadenceRpm)
+        advanceTimeBy(4.seconds)
+        assertEquals(null, remote.telemetry.value.cadenceRpm)
+        assertEquals(150, remote.telemetry.value.powerWatts)
+    }
 
     @Test
     fun `a trainer that refuses to start is ridden all the same`() = runTest {
@@ -401,6 +425,7 @@ private class ScriptedTrainer : FtmsTransport {
     var readDuration = Duration.ZERO
     var failsReads = false
     var isBroken = false
+    var onlyCadence = false
     var isSilent: (List<Int>) -> Boolean = { false }
     private val refusals = mutableMapOf<Int, Pair<Int, (List<Int>) -> Boolean>>()
 
@@ -420,8 +445,12 @@ private class ScriptedTrainer : FtmsTransport {
             while (true) {
                 delay(250.milliseconds)
                 check(!isBroken) { "Unexpected" }
-                // Power only: speed absent, instantaneous power 150 W.
-                emit(byteArrayOf(0x41, 0x00, 0x96.toByte(), 0x00))
+                // Speed absent, either 85 rpm or 150 W.
+                if (onlyCadence) {
+                    emit(byteArrayOf(0x05, 0x00, 0xAA.toByte(), 0x00))
+                } else {
+                    emit(byteArrayOf(0x41, 0x00, 0x96.toByte(), 0x00))
+                }
             }
         }
 

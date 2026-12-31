@@ -19,8 +19,9 @@ class LiveCoachTest {
         seconds: Int,
         power: Int? = 160,
         load: LoadState = LoadState.PowerHold(200),
+        cadence: Double = if (load is LoadState.CadenceProtection) 40.0 else 85.0,
     ): WorkoutRideState = (1..seconds).fold(this) { previous, _ ->
-        val telemetry = TrainerTelemetry(power, if (load is LoadState.CadenceProtection) 40.0 else 85.0)
+        val telemetry = TrainerTelemetry(power, cadence)
         val next = previous.playback.advance(1.seconds, load != LoadState.LinkLost, telemetry.isPedaling)
         val coach = previous.coach.observe(previous, next, load, telemetry, 1.seconds)
         previous.copy(playback = next, loadState = load, coach = coach)
@@ -38,6 +39,16 @@ class LiveCoachTest {
         assertEquals(100, declined.playback.intensityPercent)
         assertNull(declined.ride(40).coach.reason)
         assertEquals(100, ask.ride(30).answerCoach(true).playback.intensityPercent)
+    }
+
+    @Test
+    fun `a stale offer cannot be accepted after power disappears or pedalling stops`() {
+        val ask = riding.ride(20)
+        assertEquals(EaseReason.POWER, ask.coach.reason)
+        listOf(ask.ride(1, power = null), ask.ride(1, cadence = 0.0)).forEach {
+            assertNull(it.coach.reason)
+            assertEquals(100, it.answerCoach(true).playback.intensityPercent)
+        }
     }
 
     @Test

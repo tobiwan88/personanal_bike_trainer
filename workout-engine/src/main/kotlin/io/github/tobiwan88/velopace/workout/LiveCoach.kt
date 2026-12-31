@@ -35,7 +35,10 @@ data class LiveCoach(
         }
         val watts = next.targetWatts(before.ftpWatts) ?: return interrupt()
         if (watts < before.ftpWatts * PastRide.HARD_FTP_SHARE || next.intensityPercent < MIN_START) return interrupt()
-        if (expires != null) return if (next.position < expires) this else interrupt()
+        if (expires != null) {
+            val missingPower = reason == EaseReason.POWER && telemetry.powerWatts == null
+            return if (next.position >= expires || missingPower || !telemetry.isPedaling) interrupt() else this
+        }
 
         return measure(before.loadState, next, load, telemetry, elapsed, watts)
     }

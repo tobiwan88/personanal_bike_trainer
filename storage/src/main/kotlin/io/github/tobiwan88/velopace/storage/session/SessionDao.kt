@@ -152,7 +152,7 @@ interface SessionDao {
     @Query(
         "SELECT id, title, started_at_ms, effort, ftp_test, imported, riding_ms, training_load, start_intensity_percent, " +
             "difficulty, limiter, hard_planned_ms, hard_ridden_ms, hard_erg_off_ms, intensity_drop_percent, ftp_test_completed, " +
-            "(SELECT MIN(recorded_at_ms) FROM ride_events WHERE session_id = id AND type = 'TEST_EFFORT_ENDED') " +
+            "(SELECT MIN(recorded_at_ms) FROM ride_events WHERE ride_events.session_id = sessions.id AND type = 'TEST_EFFORT_ENDED') " +
             "AS test_ended_at_ms FROM sessions " +
             "JOIN ride_stats ON ride_stats.session_id = id " +
             "LEFT JOIN workout_outcomes ON workout_outcomes.session_id = id " +
@@ -162,7 +162,7 @@ interface SessionDao {
 
     @Query(
         "SELECT session_id, seconds, watts FROM best_efforts JOIN sessions ON id = session_id " +
-            "WHERE started_at_ms >= :sinceMs",
+            "WHERE started_at_ms >= :sinceMs AND simulated = 0",
     )
     fun observeRecordEfforts(sinceMs: Long): Flow<List<RideEffortRow>>
 

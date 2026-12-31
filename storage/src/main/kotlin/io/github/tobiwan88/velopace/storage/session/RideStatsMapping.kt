@@ -31,7 +31,7 @@ private suspend fun SessionDao.summarize(ride: UnsummarizedRide): Pair<RideStats
     return withContext(Dispatchers.Default) {
         val stats = RideStats.of(samples, ride.ftpWatts)
         val profile = ByteArray(stats.profile.size) { stats.profile[it].toByte() }
-        val load = RideSummary.of(samples).trainingLoad(ride.ftpWatts)
+        val load = RideSummary.trainingLoad(samples, stats.ridingTime, ride.ftpWatts)
         RideStatsEntity(ride.id, stats.ridingTime.inWholeMilliseconds, stats.hardSeconds, profile, load) to
             stats.bestWatts.map { (window, watts) -> BestEffortEntity(ride.id, window.inWholeSeconds.toInt(), watts) }
     }
